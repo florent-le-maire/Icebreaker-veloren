@@ -192,7 +192,11 @@ impl Attack {
         damage: f32,
         msm: &MaterialStatManifest,
         time: Time,
-        emitters: &mut (impl EmitExt<ParryHookEvent> + EmitExt<PoiseChangeEvent>),
+        emitters: &mut (
+                 impl EmitExt<ParryHookEvent>
+                 + EmitExt<PoiseChangeEvent>
+                 + EmitExt<EnergyChangeEvent>
+             ),
         mut emit_outcome: impl FnMut(Outcome),
     ) -> f32 {
         if blockable && damage > 0.0 {
@@ -207,6 +211,48 @@ impl Attack {
                     && (is_parry || is_block)
                     && block_strength > 0.0
                 {
+                    // Icebreaker : la garde d'un joueur coûte de l'endurance à la place
+                    // de l'équilibre ; à sec, elle est brisée (EN.3). La parade reste gratuite.
+                    if !is_parry
+                        && target.player.is_some()
+                        && let Some(endurance) =
+                            crate::icebreaker_endurance::IcebreakerEndurance::actuelle()
+                    {
+                        let courant = target.energy.map_or(0.0, |e| e.current());
+                        return match endurance.garde(courant, block_strength.min(damage)) {
+                            crate::icebreaker_endurance::Garde::Tient { cout } => {
+                                emitters.emit(EnergyChangeEvent {
+                                    entity: target.entity,
+                                    change: -cout,
+                                    reset_rate: true,
+                                });
+                                emit_outcome(Outcome::Block {
+                                    parry: false,
+                                    pos: target.pos,
+                                    uid: target.uid,
+                                });
+                                block_strength
+                            },
+                            crate::icebreaker_endurance::Garde::Brisee => {
+                                emitters.emit(EnergyChangeEvent {
+                                    entity: target.entity,
+                                    change: -courant,
+                                    reset_rate: true,
+                                });
+                                emitters.emit(PoiseChangeEvent {
+                                    entity: target.entity,
+                                    change: PoiseChange {
+                                        amount: -endurance.equilibre_garde_brisee,
+                                        impulse: *dir,
+                                        by: attacker.map(|x| (*x).into()),
+                                        cause: Some(DamageSource::from(source)),
+                                        time,
+                                    },
+                                });
+                                0.0
+                            },
+                        };
+                    }
                     if is_parry {
                         block_strength = damage;
 

@@ -11,4 +11,10 @@
     cout_coup: 15.0,
     // Part de l'endurance que Veloren rend quand un coup touche : 0 = rien (façon FromSoftware), 1 = comme Veloren.
     gain_au_coup: 0.0,
+    // Garde (bouclier ou arme levés) : l'endurance paie chaque point de dégât arrêté (un coup de gnarling
+    // contre un joueur fait ~30). Elle remplace la perte d'équilibre de Veloren. Si elle ne suffit plus,
+    // la garde est brisée : le coup passe en entier et l'on perd `equilibre_garde_brisee` d'équilibre
+    // (vaciller). La parade parfaite reste gratuite.
+    cout_par_degat_pare: 1.0,
+    equilibre_garde_brisee: 30.0,
 )

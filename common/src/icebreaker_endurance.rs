@@ -24,9 +24,24 @@ pub struct IcebreakerEndurance {
     /// (0 : rien, façon FromSoftware ; 1 : comme Veloren).
     #[serde(default = "un")]
     pub gain_au_coup: f32,
+    /// Endurance payée par point de dégât arrêté par la garde (EN.3).
+    #[serde(default)]
+    pub cout_par_degat_pare: f32,
+    /// Équilibre perdu quand la garde est brisée, pour vaciller (EN.3).
+    #[serde(default)]
+    pub equilibre_garde_brisee: f32,
 }
 
 fn un() -> f32 { 1.0 }
+
+/// Ce que devient la garde d'un joueur qui reçoit un coup (EN.3).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Garde {
+    /// Elle tient et coûte `cout` d'endurance.
+    Tient { cout: f32 },
+    /// L'endurance ne suffit plus : le coup passe.
+    Brisee,
+}
 
 impl IcebreakerEndurance {
     /// Endurance regagnée pendant `dt` secondes par une barre de `maximum`,
@@ -53,6 +68,17 @@ impl IcebreakerEndurance {
             true
         } else {
             false
+        }
+    }
+
+    /// Garde d'un joueur qui a `courant` d'endurance devant un coup dont elle
+    /// arrêterait `degats_arretes` (EN.3).
+    pub fn garde(&self, courant: f32, degats_arretes: f32) -> Garde {
+        let cout = degats_arretes.max(0.0) * self.cout_par_degat_pare;
+        if courant > 0.0 && cout <= courant {
+            Garde::Tient { cout }
+        } else {
+            Garde::Brisee
         }
     }
 
@@ -92,6 +118,8 @@ mod tests {
             delai_s: 0.8,
             cout_coup: 15.0,
             gain_au_coup: 0.0,
+            cout_par_degat_pare: 1.0,
+            equilibre_garde_brisee: 30.0,
         }
     }
 
@@ -201,6 +229,24 @@ mod tests {
         // le 2026-11-27 ; réglable dans le fichier).
         let r = IcebreakerEndurance::actuelle().expect("endurance.ron");
         assert_eq!(r.gain_au_coup, 0.0);
+    }
+
+    #[test]
+    fn la_garde_tient_tant_que_l_endurance_paie_les_degats_arretes() {
+        // EN.3 : « l'endurance paie les dégâts arrêtés (`cout_par_degat_pare`
+        // par point) ; si elle ne suffit plus, la garde est brisée ».
+        let r = reglages();
+        assert_eq!(r.garde(100.0, 20.0), Garde::Tient { cout: 20.0 });
+        assert_eq!(r.garde(20.0, 20.0), Garde::Tient { cout: 20.0 });
+        assert_eq!(r.garde(19.0, 20.0), Garde::Brisee);
+        assert_eq!(r.garde(0.0, 1.0), Garde::Brisee);
+        // Un coup plus fort coûte plus cher.
+        let (Garde::Tient { cout: faible }, Garde::Tient { cout: fort }) =
+            (r.garde(100.0, 10.0), r.garde(100.0, 30.0))
+        else {
+            panic!("la garde devait tenir");
+        };
+        assert!(fort > faible);
     }
 
     #[test]
