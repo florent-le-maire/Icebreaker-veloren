@@ -6,7 +6,7 @@
 
 use crate::{
     assets::{AssetExt, Ron},
-    comp::Alignment,
+    comp::{Alignment, Energy},
     uid::Uid,
 };
 use serde::Deserialize;
@@ -17,7 +17,16 @@ pub struct IcebreakerEndurance {
     pub remplissage_s: f32,
     /// Secondes sans dépense avant que l'endurance remonte.
     pub delai_s: f32,
+    /// Prix minimal d'un coup de mêlée d'un joueur (EN.2).
+    #[serde(default)]
+    pub cout_coup: f32,
+    /// Part de l'endurance de Veloren rendue à un joueur dont le coup touche
+    /// (0 : rien, façon FromSoftware ; 1 : comme Veloren).
+    #[serde(default = "un")]
+    pub gain_au_coup: f32,
 }
+
+fn un() -> f32 { 1.0 }
 
 impl IcebreakerEndurance {
     /// Endurance regagnée pendant `dt` secondes par une barre de `maximum`,
@@ -28,11 +37,37 @@ impl IcebreakerEndurance {
         maximum / self.remplissage_s.max(0.01) * utile
     }
 
+    /// Prix d'un coup de mêlée d'un joueur (EN.2) : celui de Veloren, au
+    /// moins `cout_coup` allégé par l'économie d'endurance (`efficacite`).
+    pub fn cout_coup_joueur(&self, cout_veloren: f32, efficacite: f32) -> f32 {
+        cout_veloren.max(self.cout_coup / efficacite.max(0.01))
+    }
+
+    /// Paie un coup de `cout` (EN.2) : il part tant qu'il reste un peu
+    /// d'endurance, même s'il coûte plus (la barre tombe à 0) ; à sec, non.
+    pub fn payer_coup(&self, energie: &mut Energy, cout: f32) -> bool {
+        if cout <= 0.0 {
+            true
+        } else if energie.current() > 0.0 {
+            energie.change_by(-cout);
+            true
+        } else {
+            false
+        }
+    }
+
     /// Un joueur se possède lui-même (`Alignment::Owned` de son propre uid) ;
     /// ses familiers, possédés par lui, n'en sont pas. Vrai aussi côté
     /// client, où le composant `Player` des autres n'arrive pas.
     pub fn est_joueur(uid: Option<&Uid>, alignment: Option<&Alignment>) -> bool {
         matches!((uid, alignment), (Some(uid), Some(Alignment::Owned(proprio))) if proprio == uid)
+    }
+
+    /// Réglages si l'entité est un joueur et que le fichier existe.
+    pub fn pour_joueur(uid: Option<&Uid>, alignment: Option<&Alignment>) -> Option<Self> {
+        Self::est_joueur(uid, alignment)
+            .then(Self::actuelle)
+            .flatten()
     }
 
     /// Réglages lus dans `assets/icebreaker/endurance.ron` (aucun si le
@@ -55,6 +90,8 @@ mod tests {
         IcebreakerEndurance {
             remplissage_s: 2.8,
             delai_s: 0.8,
+            cout_coup: 15.0,
+            gain_au_coup: 0.0,
         }
     }
 
@@ -131,6 +168,39 @@ mod tests {
         assert!(!est(Some(&autre), Some(&Alignment::Owned(joueur))));
         assert!(!est(Some(&joueur), Some(&Alignment::Enemy)));
         assert!(!est(Some(&joueur), None));
+    }
+
+    #[test]
+    fn un_coup_de_melee_coute_au_moins_cout_coup() {
+        // EN.2 : « un joueur paie au moins `cout_coup` » par coup de mêlée ; un
+        // coup déjà plus cher garde son prix ; l'économie d'endurance (passif)
+        // allège aussi le prix minimal.
+        let r = reglages();
+        assert_eq!(r.cout_coup_joueur(0.0, 1.0), r.cout_coup);
+        assert_eq!(r.cout_coup_joueur(r.cout_coup + 10.0, 1.0), r.cout_coup + 10.0);
+        assert!(r.cout_coup_joueur(0.0, 1.25) < r.cout_coup);
+    }
+
+    #[test]
+    fn le_coup_part_tant_qu_il_reste_un_peu_d_endurance() {
+        // EN.2 : « le coup part tant qu'il reste un peu d'endurance ; à 0, pas
+        // de coup payant ».
+        let r = reglages();
+        let mut energie = Energy::new(Body::Humanoid(humanoid::Body::random()));
+        energie.change_by(-energie.maximum() + 5.0);
+        assert!(r.payer_coup(&mut energie, 20.0));
+        assert_eq!(energie.current(), 0.0);
+        assert!(!r.payer_coup(&mut energie, 20.0));
+        // Un coup gratuit part même à sec.
+        assert!(r.payer_coup(&mut energie, 0.0));
+    }
+
+    #[test]
+    fn un_coup_qui_touche_ne_rend_rien_au_joueur() {
+        // EN.2 : pas de gain d'endurance quand un coup touche (décidé par Flo
+        // le 2026-11-27 ; réglable dans le fichier).
+        let r = IcebreakerEndurance::actuelle().expect("endurance.ron");
+        assert_eq!(r.gain_au_coup, 0.0);
     }
 
     #[test]

@@ -274,11 +274,24 @@ impl Data {
 
 fn next_strike(data: &JoinData, update: &mut StateUpdate, strike_data: &Strike<Duration>) {
     let revert_to_wield = if let CharacterState::ComboMelee2(c) = &mut update.character {
-        if update
-            .energy
-            .try_change_by(-c.static_data.energy_cost_per_strike)
-            .is_ok()
-        {
+        // Icebreaker : le coup suivant d'un joueur coûte au moins `cout_coup` (EN.2).
+        let paye = match crate::icebreaker_endurance::IcebreakerEndurance::pour_joueur(
+            Some(data.uid),
+            data.alignment,
+        ) {
+            Some(e) => {
+                let cout = e.cout_coup_joueur(
+                    c.static_data.energy_cost_per_strike,
+                    data.stats.energy_efficiency_modifier,
+                );
+                e.payer_coup(&mut update.energy, cout)
+            },
+            None => update
+                .energy
+                .try_change_by(-c.static_data.energy_cost_per_strike)
+                .is_ok(),
+        };
+        if paye {
             c.exhausted = false;
             c.start_next_strike = false;
             c.timer = Duration::default();

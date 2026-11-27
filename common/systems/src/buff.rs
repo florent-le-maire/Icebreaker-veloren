@@ -161,6 +161,8 @@ impl<'a> System<'a> for Sys {
             read_data.masses.maybe(),
         )
             .lend_join();
+        // Icebreaker : endurance des joueurs (EN.2).
+        let endurance = common::icebreaker_endurance::IcebreakerEndurance::actuelle();
         buff_join.for_each(|comps| {
             let (entity, buff_comp, mut stat, body, health, energy, physics_state, mass) = comps;
             let dest_info = DestInfo {
@@ -454,6 +456,13 @@ impl<'a> System<'a> for Sys {
 
             // Call to reset stats to base values
             stat.reset_temp_modifiers();
+
+            // Icebreaker : un coup qui touche ne rend presque rien à un joueur (EN.2).
+            if read_data.players.contains(entity)
+                && let Some(endurance) = &endurance
+            {
+                stat.energy_reward_modifier *= endurance.gain_au_coup;
+            }
 
             let mut body_override = None;
 

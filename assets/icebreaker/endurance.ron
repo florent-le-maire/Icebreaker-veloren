@@ -6,4 +6,9 @@
     // Les bonus (buff « EnergyRegen ») s'ajoutent par-dessus.
     remplissage_s: 2.8,
     delai_s: 0.8,
+    // Un coup de mêlée (épée, hache, marteau ; premier coup d'une suite comme les suivants) coûte au moins ça ;
+    // un coup plus cher dans Veloren garde son prix. Le coup part tant qu'il reste un peu d'endurance.
+    cout_coup: 15.0,
+    // Part de l'endurance que Veloren rend quand un coup touche : 0 = rien (façon FromSoftware), 1 = comme Veloren.
+    gain_au_coup: 0.0,
 )

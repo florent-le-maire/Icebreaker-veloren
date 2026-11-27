@@ -1386,8 +1386,33 @@ impl CharacterAbility {
             let AbilityMeta { requirements, .. } = self.ability_meta();
             requirements.requirements_met(data.stance, data.inventory)
         };
+        // Icebreaker : un coup de mêlée d'un joueur coûte au moins `cout_coup` et
+        // part tant qu'il reste un peu d'endurance (EN.2, `icebreaker.endurance`).
+        let endurance_joueur = matches!(
+            self,
+            CharacterAbility::BasicMelee { .. }
+                | CharacterAbility::ChargedMelee { .. }
+                | CharacterAbility::ComboMelee2 { .. }
+        )
+        .then(|| {
+            crate::icebreaker_endurance::IcebreakerEndurance::pour_joueur(
+                Some(data.uid),
+                data.alignment,
+            )
+        })
+        .flatten();
         from_meta
             && match self {
+                CharacterAbility::BasicMelee { energy_cost, .. }
+                | CharacterAbility::ChargedMelee { energy_cost, .. }
+                | CharacterAbility::ComboMelee2 {
+                    energy_cost_per_strike: energy_cost,
+                    ..
+                } if endurance_joueur.is_some() => endurance_joueur.as_ref().is_some_and(|e| {
+                    let cout =
+                        e.cout_coup_joueur(*energy_cost, data.stats.energy_efficiency_modifier);
+                    e.payer_coup(&mut update.energy, cout)
+                }),
                 CharacterAbility::Roll { energy_cost, .. }
                 | CharacterAbility::StaticAura {
                     energy_cost,
