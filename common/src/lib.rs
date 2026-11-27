@@ -45,6 +45,8 @@ pub mod icebreaker_fantome;
 pub mod icebreaker_destruction;
 // Icebreaker : les minerais des filons de la grotte (U.18).
 pub mod icebreaker_minerais;
+// Icebreaker : l'endurance des joueurs façon FromSoftware (jalon EN).
+pub mod icebreaker_endurance;
 pub mod comp;
 pub mod consts;
 pub mod resources;

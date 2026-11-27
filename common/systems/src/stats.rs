@@ -32,6 +32,9 @@ pub struct ReadData<'a> {
     char_states: ReadStorage<'a, CharacterState>,
     inventories: ReadStorage<'a, Inventory>,
     msm: ReadExpect<'a, MaterialStatManifest>,
+    // Icebreaker : reconnaître un joueur pour son endurance (EN.1).
+    uids: ReadStorage<'a, common::uid::Uid>,
+    alignments: ReadStorage<'a, comp::Alignment>,
 }
 
 /// This system kills players, levels them up, and regenerates energy.
@@ -102,14 +105,32 @@ impl<'a> System<'a> for Sys {
             }
         });
 
+        // Icebreaker : endurance des joueurs à remontée fixe (EN.1).
+        let endurance = common::icebreaker_endurance::IcebreakerEndurance::actuelle();
+
         // Update energies and poises
-        let join = (&read_data.char_states, &mut energies, &mut poises).lend_join();
-        join.for_each(|(character_state, mut energy, mut poise)| {
+        let join = (
+            &read_data.char_states,
+            &mut energies,
+            &mut poises,
+            read_data.uids.maybe(),
+            read_data.alignments.maybe(),
+        )
+            .lend_join();
+        join.for_each(|(character_state, mut energy, mut poise, uid, alignment)| {
+            // Icebreaker : un joueur remonte à vitesse fixe (EN.1), assis compris.
+            let endurance = endurance.as_ref().filter(|_| {
+                common::icebreaker_endurance::IcebreakerEndurance::est_joueur(uid, alignment)
+            });
             match character_state {
                 // Sitting accelerates recharging energy the most
                 CharacterState::Sit => {
                     if energy.needs_regen() {
-                        energy.regen(SIT_ENERGY_REGEN_ACCEL, dt);
+                        if let Some(endurance) = endurance {
+                            energy.icebreaker_remonter(endurance, dt);
+                        } else {
+                            energy.regen(SIT_ENERGY_REGEN_ACCEL, dt);
+                        }
                     }
                     if poise.needs_regen() {
                         poise.regen(POISE_REGEN_ACCEL, dt, *read_data.time);
@@ -126,7 +147,11 @@ impl<'a> System<'a> for Sys {
                 | CharacterState::Equipping(_)
                 | CharacterState::Boost(_) => {
                     if energy.needs_regen() {
-                        energy.regen(ENERGY_REGEN_ACCEL, dt);
+                        if let Some(endurance) = endurance {
+                            energy.icebreaker_remonter(endurance, dt);
+                        } else {
+                            energy.regen(ENERGY_REGEN_ACCEL, dt);
+                        }
                     }
                     if poise.needs_regen() {
                         poise.regen(POISE_REGEN_ACCEL, dt, *read_data.time);

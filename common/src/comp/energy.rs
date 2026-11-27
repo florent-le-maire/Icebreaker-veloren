@@ -24,6 +24,10 @@ pub struct Energy {
     maximum: u32,
     /// Rate of regeneration per tick. Starts at zero and accelerates.
     regen_rate: f32,
+    /// Icebreaker : secondes depuis la dernière dépense, pour la remontée
+    /// fixe des joueurs (EN.1) ; remis à zéro avec `regen_rate`.
+    #[serde(default)]
+    icebreaker_depuis_depense: f32,
 }
 
 impl Energy {
@@ -89,6 +93,7 @@ impl Energy {
             base_max: energy,
             maximum: energy,
             regen_rate: 0.0,
+            icebreaker_depuis_depense: 0.0,
         }
     }
 
@@ -105,10 +110,29 @@ impl Energy {
 
     /// Checks whether the `regen_rate` is zero or not. Returns true if the
     /// value is anything other than `0.0`.
-    pub fn needs_regen_rate_reset(&self) -> bool { self.regen_rate != 0.0 }
+    pub fn needs_regen_rate_reset(&self) -> bool {
+        self.regen_rate != 0.0 || self.icebreaker_depuis_depense != 0.0
+    }
 
     /// Resets the energy regeneration rate to zero
-    pub fn reset_regen_rate(&mut self) { self.regen_rate = 0.0 }
+    pub fn reset_regen_rate(&mut self) {
+        self.regen_rate = 0.0;
+        self.icebreaker_depuis_depense = 0.0;
+    }
+
+    /// Icebreaker : remontée fixe de l'endurance d'un joueur (EN.1), à la
+    /// place de [`Self::regen`].
+    pub fn icebreaker_remonter(
+        &mut self,
+        reglages: &crate::icebreaker_endurance::IcebreakerEndurance,
+        dt: f32,
+    ) {
+        if self.current < self.maximum {
+            let gain = reglages.remontee(self.maximum(), self.icebreaker_depuis_depense, dt);
+            self.icebreaker_depuis_depense += dt;
+            self.change_by(gain);
+        }
+    }
 
     pub fn change_by(&mut self, change: f32) {
         self.current = (((self.current() + change).clamp(0.0, f32::from(Self::MAX_ENERGY))

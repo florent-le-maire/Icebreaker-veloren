@@ -1,0 +1,9 @@
+// Icebreaker : l'endurance des joueurs façon FromSoftware (jalon EN, `common/src/icebreaker_endurance.rs`).
+// Les ennemis gardent l'énergie de Veloren. Lu au lancement (pas de rechargement à chaud du serveur).
+(
+    // Après une dépense (coup, compétence, roulade…), l'endurance attend ce délai, puis remonte à vitesse fixe :
+    // une barre vide se remplit en `remplissage_s`, quelle que soit sa taille (100 ou 150, même temps).
+    // Les bonus (buff « EnergyRegen ») s'ajoutent par-dessus.
+    remplissage_s: 2.8,
+    delai_s: 0.8,
+)
