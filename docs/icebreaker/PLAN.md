@@ -115,7 +115,7 @@ de remplacer les maisons par des bâtiments nommés à niveaux : à trancher ava
   rayon (sceptre, Fournaise) de la mi-hauteur du corps comme au serveur, plus des yeux ; il passait sous le réticule.
   Testé (test ciblé, client entré au lieu d'entraînement) ; vu en jeu. — c37556b0ca
 - [x] **X.20 Plus de mini-carte de Veloren** — le HUD ne dessine plus la mini-carte (ni son cadre replié, ni le
-  nom de la région) ; la grande carte (M) et la carte de l'expédition restent. Client compilé ; pas vu en jeu.
+  nom de la région) ; la grande carte (M) et la carte de l'expédition restent. Client compilé ; pas vu en jeu. — 3926c9d360
 
 ## Jalon L — Combat, suite (Flo, 2026-11-07)
 
