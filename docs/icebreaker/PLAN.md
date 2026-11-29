@@ -121,6 +121,21 @@ de remplacer les maisons par des bâtiments nommés à niveaux : à trancher ava
   moins par touche ; un coup retire au plus 40 % des PV max, plafond relevé par les bonus de dégâts (`combat.ron`).
   Testé (5 tests ciblés, donjon démarre) ; nombre de coups pas vu en jeu. — d295d68c42
 
+## Jalon EN — Endurance façon FromSoftware (Flo, 2026-11-27)
+
+Joueurs seulement (les ennemis gardent l'énergie de Veloren) ; réglages `assets/icebreaker/endurance.ron`, règle dans
+`design/combat.md` (« Sur Veloren »), code `common/src/icebreaker_endurance.rs`. Branche `icebreaker-endurance`.
+
+- [x] **EN.1 Remontée fixe** — 0,8 s sans dépense, puis la barre se remplit en 2,8 s quelle que soit sa taille.
+  Testé (tests de règle) ; au client texte, 0 → 100 en ~3 s après le délai ; pas vu dans le vrai client. — 7a8aa8dd96
+- [x] **EN.2 Les coups coûtent** — un coup de mêlée d'un joueur coûte au moins 15, part tant qu'il en reste un peu ;
+  un coup qui touche ne rend rien. Testé (tests de règle ; client texte : grande épée, 15 par coup, plus de coup à
+  sec) ; pas vu dans le vrai client ; tirs et sorts inchangés. — e9ced3b7f6
+- [x] **EN.3 Le bouclier coûte** — 1 d'endurance par dégât arrêté, à la place de l'équilibre ; à sec, garde brisée
+  (le coup passe, −30 d'équilibre). Testé (test de règle) ; pas vu en jeu. — 35b7196f7a
+- [x] **EN.4 Doc et chiffres** — règle dans `design/combat.md`, fiche du wiki « Combat », classeur relancé,
+  `!frapper` au client texte. Lieu d'entraînement démarré sans erreur.
+
 ## Jalon I — suite : un donjon neuf à chaque expédition (Flo, 2026-11-07)
 
 Option 2 de `0016` pour le donjon généré et la grotte : l'emplacement garde sa place, son plan est retiré à chaque
@@ -342,6 +357,9 @@ Ce que les tâches cochées n'ont vérifié qu'en test ou au client texte (déta
 `PLAN-GROTTE.md`). À parcourir dans le vrai client, en campagne, à deux si possible ; barrer ce qui est vu, ouvrir une
 tâche pour ce qui casse.
 
+- [ ] EN (endurance, 2026-11-27) : au lieu d'entraînement, vider la barre en frappant l'air
+  (à sec, plus de coup), chronométrer la remontée (~0,8 + 2,8 s) ; lever le bouclier face à `/entrainement ennemi`
+  jusqu'à la garde brisée ; un ennemi garde son rythme de compétences.
 - [ ] IA.1 (cerveau des ennemis, 2026-11-26, `PLAN-IA.md`) : au lieu d'entraînement, `/entrainement ia` puis des
   orcs et des danari : ils se battent comme avant (cible, répartition à plusieurs joueurs, danari qui achèvent à
   plusieurs et fuient sous 30 % de PV) ; en donjon humain, les rondes tournent toujours.

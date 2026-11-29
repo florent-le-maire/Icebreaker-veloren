@@ -5,10 +5,11 @@ icone = "voxygen/element/weapons/swords_crossed.png"
 schema = "portee-verrouillage"
 resume = "Quelques coups suffisent, dans un sens comme dans l'autre. On verrouille sa cible façon Dark Souls."
 design = ["combat.md"]
-reglages = ["combat.ron", "verrouillage.ron"]
-taches = ["L", "R.6", "R.7", "R.8"]
+reglages = ["combat.ron", "verrouillage.ron", "endurance.ron"]
+taches = ["L", "R.6", "R.7", "R.8", "EN"]
 systemes = [
   "common/src/icebreaker_combat.rs",
+  "common/src/icebreaker_endurance.rs",
   "voxygen/src/session/icebreaker_lock.rs",
 ]
 
@@ -43,6 +44,30 @@ cle = "rayon_perte"
 fichier = "verrouillage.ron"
 nom = "Le verrouillage saute à"
 unite = "blocs"
+
+[[chiffre]]
+cle = "remplissage_s"
+fichier = "endurance.ron"
+nom = "L'endurance se remplit en"
+unite = "s"
+
+[[chiffre]]
+cle = "delai_s"
+fichier = "endurance.ron"
+nom = "Elle attend avant de remonter"
+unite = "s"
+
+[[chiffre]]
+cle = "cout_coup"
+fichier = "endurance.ron"
+nom = "Prix minimal d'un coup de mêlée"
+unite = "endurance"
+
+[[chiffre]]
+cle = "cout_par_degat_pare"
+fichier = "endurance.ron"
+nom = "Endurance par dégât arrêté par la garde"
+unite = "par point"
 +++
 
 ## La règle
@@ -60,6 +85,13 @@ ultime peut abattre un petit ennemi d'un seul coup.
 La conséquence, c'est qu'on ne fonce plus. On **verrouille** l'ennemi le plus proche du centre de l'écran (touche W
 par défaut) : la caméra le suit, la molette passe à l'ennemi voisin, et un anneau doré respire sur lui. Trop loin,
 le verrouillage saute.
+
+L'**endurance** (la barre sous les PV) se gère comme chez FromSoftware. Chaque coup d'épée, de hache ou de marteau
+en coûte (15 au moins), et un coup qui touche n'en rend pas. Le coup part tant qu'il en reste un peu ; à sec, plus
+rien. La garde aussi en coûte : chaque point de dégât arrêté par le bouclier se paie en endurance. Quand elle ne
+suffit plus, la garde est **brisée** : le coup passe en entier et l'on vacille. La parade parfaite reste gratuite.
+Après une dépense, l'endurance attend 0,8 s, puis la barre se remplit en 2,8 s, qu'elle fasse 100 ou 150. Seuls les
+joueurs ont cette endurance : les ennemis gardent celle de Veloren.
 
 Le jeu d'armes qu'on tient donne les attaques de base et **deux compétences** sur les touches 1 et 2 ; la classe
 donne l'**ultime** de la touche 3. Toutes ont une recharge. Les règles sont dans la fiche

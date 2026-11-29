@@ -3,6 +3,22 @@
 Classes, armes, capacités, endurance, esquive, équilibre (valeurs de départ, à ajuster en jouant).
 Index des règles : [`docs/GAME_DESIGN.md`](../GAME_DESIGN.md).
 
+## Sur Veloren : l'endurance façon FromSoftware (jalon EN, Flo, 2026-11-27)
+
+Réglages : `assets/icebreaker/endurance.ron` ; code : `common/src/icebreaker_endurance.rs`. **Joueurs seulement** :
+les ennemis et les familiers gardent l'énergie de Veloren.
+
+- **EN.1 Remontée** : après une dépense (coup, compétence, roulade, garde), rien pendant `delai_s` (0,8 s), puis
+  vitesse fixe : une barre vide se remplit en `remplissage_s` (2,8 s), **quelle que soit sa taille**. Pas
+  d'accélération. Les bonus (buff « EnergyRegen ») s'ajoutent par-dessus. Assis : même règle.
+- **EN.2 Coups** : un coup de mêlée (chaque coup d'une suite d'épée ou de hache, coup de marteau, coup chargé)
+  coûte au moins `cout_coup` (15), divisé par l'économie d'endurance ; un coup plus cher garde son prix. Il part tant
+  qu'il reste un peu d'endurance, même s'il coûte plus (la barre tombe à 0) ; à sec, pas de coup payant. Un coup qui
+  touche ne rend rien (`gain_au_coup` 0). Les tirs et les sorts gardent le prix de Veloren.
+- **EN.3 Garde** : chaque coup arrêté coûte `cout_par_degat_pare` (1) d'endurance par point de dégât arrêté, à la
+  place de la perte d'équilibre de Veloren. Si l'endurance ne suffit pas pour ce coup, **garde brisée** : le coup
+  passe en entier, la barre tombe à 0, on perd `equilibre_garde_brisee` (30) d'équilibre. La parade est gratuite.
+
 ## Combat (valeurs de départ, à ajuster en jouant)
 
 Données modifiables : `game/data/combat/classes.json`, `weapons.json` et `abilities.json` (durées en s, distances en m).

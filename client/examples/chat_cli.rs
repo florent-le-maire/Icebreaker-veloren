@@ -197,6 +197,12 @@ fn main() {
                 let input = comp::InputKind::Ability(touche - 1);
                 client.handle_input(input, true, None, None);
                 touche_tenue = Some((input, std::time::Instant::now()));
+            } else if msg == "!frapper" {
+                // Icebreaker : tient l'attaque de base 1,5 s (jalon EN : l'endurance que coûtent
+                // les coups) ; `!etat` dit ensuite l'endurance.
+                let input = comp::InputKind::Primary;
+                client.handle_input(input, true, None, None);
+                touche_tenue = Some((input, std::time::Instant::now()));
             } else if msg == "!relever" || msg == "!fouiller" {
                 // Icebreaker : relever le joueur à terre ou fouiller le sac le plus proche
                 // (jalon T).
