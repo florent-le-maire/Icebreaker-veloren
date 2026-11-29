@@ -114,6 +114,8 @@ de remplacer les maisons par des bâtiments nommés à niveaux : à trancher ava
 - [x] **X.19 Le rayon part vers le réticule** — la visée (réticule ou cercle) part du vrai départ de l'attaque : un
   rayon (sceptre, Fournaise) de la mi-hauteur du corps comme au serveur, plus des yeux ; il passait sous le réticule.
   Testé (test ciblé, client entré au lieu d'entraînement) ; vu en jeu. — c37556b0ca
+- [x] **X.20 Plus de mini-carte de Veloren** — le HUD ne dessine plus la mini-carte (ni son cadre replié, ni le
+  nom de la région) ; la grande carte (M) et la carte de l'expédition restent. Client compilé ; pas vu en jeu.
 
 ## Jalon L — Combat, suite (Flo, 2026-11-07)
 
@@ -357,6 +359,7 @@ Ce que les tâches cochées n'ont vérifié qu'en test ou au client texte (déta
 `PLAN-GROTTE.md`). À parcourir dans le vrai client, en campagne, à deux si possible ; barrer ce qui est vu, ouvrir une
 tâche pour ce qui casse.
 
+- [ ] X.20 (mini-carte, 2026-11-29) : plus de mini-carte en haut à droite, au village et en expédition.
 - [ ] EN (endurance, 2026-11-27) : au lieu d'entraînement, vider la barre en frappant l'air
   (à sec, plus de coup), chronométrer la remontée (~0,8 + 2,8 s) ; lever le bouclier face à `/entrainement ennemi`
   jusqu'à la garde brisée ; un ennemi garde son rythme de compétences.

@@ -3625,28 +3625,33 @@ impl Hud {
 
         let persisted_state = self.persisted_state.borrow();
         // MiniMap
-        for event in MiniMap::new(
-            client,
-            &self.imgs,
-            &self.rot_imgs,
-            &self.world_map,
-            &self.fonts,
-            self.pulse,
-            camera.get_orientation(),
-            global_state,
-            &persisted_state.location_markers,
-            &self.voxel_minimap,
-            &self.extra_markers,
-        )
-        .set(self.ids.minimap, ui_widgets)
-        {
-            match event {
-                minimap::Event::SettingsChange(interface_change) => {
-                    events.push(Event::SettingsChange(interface_change.into()));
-                },
-                minimap::Event::MoveMiniMap(pos) => {
-                    global_state.settings.hud_position.minimap = pos;
-                },
+        // Icebreaker : pas de mini-carte de Veloren (ni son cadre replié ni le nom de la
+        // région) ; la carte de l'expédition la remplace (CA).
+        const ICEBREAKER_MINI_CARTE: bool = false;
+        if ICEBREAKER_MINI_CARTE {
+            for event in MiniMap::new(
+                client,
+                &self.imgs,
+                &self.rot_imgs,
+                &self.world_map,
+                &self.fonts,
+                self.pulse,
+                camera.get_orientation(),
+                global_state,
+                &persisted_state.location_markers,
+                &self.voxel_minimap,
+                &self.extra_markers,
+            )
+            .set(self.ids.minimap, ui_widgets)
+            {
+                match event {
+                    minimap::Event::SettingsChange(interface_change) => {
+                        events.push(Event::SettingsChange(interface_change.into()));
+                    },
+                    minimap::Event::MoveMiniMap(pos) => {
+                        global_state.settings.hud_position.minimap = pos;
+                    },
+                }
             }
         }
         drop(persisted_state);
