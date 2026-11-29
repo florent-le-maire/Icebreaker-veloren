@@ -362,6 +362,8 @@ tâche pour ce qui casse.
 - [ ] EN (endurance, 2026-11-27) : au lieu d'entraînement, vider la barre en frappant l'air
   (à sec, plus de coup), chronométrer la remontée (~0,8 + 2,8 s) ; lever le bouclier face à `/entrainement ennemi`
   jusqu'à la garde brisée ; un ennemi garde son rythme de compétences.
+- [ ] CA.7 (carte lisible, 2026-11-29) : dans une grotte puis en forêt, ouvrir la carte après avoir marché : les
+  galeries, les niveaux et ce qui passe devant se lisent-ils ? Teinte, trait et dégradé : `assets/icebreaker/carte.ron`.
 - [ ] IA.1 (cerveau des ennemis, 2026-11-26, `PLAN-IA.md`) : au lieu d'entraînement, `/entrainement ia` puis des
   orcs et des danari : ils se battent comme avant (cible, répartition à plusieurs joueurs, danari qui achèvent à
   plusieurs et fuient sous 30 % de PV) ; en donjon humain, les rondes tournent toujours.

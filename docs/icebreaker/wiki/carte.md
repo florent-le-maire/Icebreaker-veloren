@@ -35,8 +35,9 @@ En arrivant dans un lieu d'expédition (donjon, grotte, forêt), chacun reçoit 
 l'expédition**. On l'ouvre en l'utilisant dans le sac, ou par le **haut de la roue des objets** (Tab tenu, un coup de
 souris vers le haut). Échap, ou le même geste, la referme.
 
-La carte montre **en volume** ce que son personnage a exploré : sols, murs, marches, galeries, dans les couleurs du
-terrain. Elle est vide à l'arrivée et se remplit en marchant, même fermée. On ne découvre que ce qu'on atteint par
+La carte montre **en volume** ce que son personnage a exploré : sols, murs, marches, galeries. Elle a une seule
+teinte, où la couleur du terrain se devine à peine ; un trait sombre cerne la forme et tout ce qui passe devant
+autre chose, et ce qui est plus haut que soi est plus clair. Elle est vide à l'arrivée et se remplit en marchant, même fermée. On ne découvre que ce qu'on atteint par
 l'air autour de soi : un mur ou une porte fermée cache la salle d'à côté. Chacun a la sienne ; un nouveau lieu donne
 une carte vierge.
 
@@ -62,4 +63,4 @@ chemin à la place des joueurs.
 
 ## En images
 
-![La carte dans une grotte : la galerie explorée, la flèche du joueur au centre, l'objectif rouge en bas](images/carte-grotte.png)
+![La carte dans une grotte : les salles et la galerie explorées, cernées d'un trait, la flèche du joueur, l'objectif rouge au bord](images/carte-grotte.png)

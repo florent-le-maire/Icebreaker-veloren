@@ -432,3 +432,6 @@ Une carte en volume du lieu, qu'on tourne à la souris, avec les objectifs en ro
 - [x] **CA.5 Docs** — règle dans `design/donjon.md`, fiche `wiki/carte.md`, roue mise à jour.
 - [x] **CA.6 Retours de Flo** — la carte se regarde de partout (inclinaison de -90 à 90), Espace la recale sur le
   regard du personnage. Vu en jeu (Flo, 2026-11-27). `5362de95`
+- [x] **CA.7 Une carte lisible dans les grottes** (Flo, 2026-11-29) — la carte a une teinte, le bloc s'y devine
+  seulement ; un trait cerne la forme et ce qui passe devant ; la lumière suit la pente ; flèche de « moi » cernée.
+  Vu au vrai client sans les mains (grotte, donjon généré) ; à juger par Flo en marchant. `bc2ed5c4`
