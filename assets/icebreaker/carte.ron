@@ -29,8 +29,16 @@
     // Une couleur de bloc plus sombre que cela (0 à 255) est remontée jusque-là : la pierre noire d'un
     // donjon reste lisible sur le fond de la carte.
     clarte_min: 150.0,
-    // Lumière des murs par rapport au sol (0 : noirs, 1 : comme le sol).
-    ombre: 0.7,
+    // La teinte de la carte, et la part de la couleur du bloc qu'on y mêle (0 : carte d'une seule teinte,
+    // 1 : chaque case de la couleur de son bloc) : un minerai se devine sans faire tache.
+    couleur_terrain: (150, 144, 120),
+    part_bloc: 0.15,
+    // Un trait de couleur_contour cerne la forme et sépare ce qui passe devant de ce qui est derrière, quand
+    // l'écart de profondeur dépasse tant de cases.
+    contour: 2.0,
+    couleur_contour: (20, 22, 24),
+    // Lumière d'une paroi à contre-jour par rapport à une surface en pleine lumière (0 : noire, 1 : pas d'ombre).
+    ombre: 0.45,
     // Ce qui est plus haut que moi est plus clair, ce qui est plus bas plus sombre : part par bloc.
     relief: 0.02,
     // Assombrit ce qui est loin derrière (0 : pas de brume).

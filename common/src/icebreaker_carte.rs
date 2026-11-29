@@ -52,8 +52,16 @@ pub struct Reglages {
     /// Une couleur de bloc plus sombre que cela (0 à 255) est remontée jusque-là : la pierre noire d'un
     /// donjon reste lisible sur le fond de la carte.
     pub clarte_min: f32,
-    /// Lumière des murs par rapport au sol (0 : noirs, 1 : comme le sol) ; les murs nord-sud en
-    /// reçoivent la moitié de moins, pour qu'on lise les angles.
+    /// La teinte de la carte, et la part de la couleur du bloc qu'on y mêle (0 : carte d'une seule teinte,
+    /// 1 : chaque case de la couleur de son bloc) : un minerai se devine sans faire tache.
+    pub couleur_terrain: (u8, u8, u8),
+    pub part_bloc: f32,
+    /// Un trait de `couleur_contour` cerne la forme et sépare ce qui passe devant de ce qui est derrière,
+    /// quand l'écart de profondeur dépasse tant de cases.
+    pub contour: f32,
+    pub couleur_contour: (u8, u8, u8),
+    /// Lumière d'une paroi à contre-jour par rapport à une surface en pleine lumière (0 : noire, 1 : pas
+    /// d'ombre).
     pub ombre: f32,
     /// Ce qui est plus haut que moi est plus clair, ce qui est plus bas plus sombre : part par bloc.
     pub relief: f32,
@@ -83,7 +91,11 @@ impl Default for Reglages {
             tangage_max: 90.0,
             sensibilite: 0.4,
             clarte_min: 150.0,
-            ombre: 0.7,
+            couleur_terrain: (150, 144, 120),
+            part_bloc: 0.15,
+            contour: 2.0,
+            couleur_contour: (20, 22, 24),
+            ombre: 0.45,
             relief: 0.02,
             brume: 0.25,
             couleur_objectif: (230, 40, 40),
@@ -397,8 +409,13 @@ impl Image {
 const OBJECTIF_RAYON: i32 = 6;
 const MOI_LONGUEUR: f32 = 9.0;
 const MOI_LARGEUR: f32 = 5.0;
+/// Épaisseur du trait qui cerne la flèche.
+const MOI_BORD: f32 = 1.5;
 /// Un objectif hors de l'image reste à cette distance du bord.
 const MARGE: f32 = 10.0;
+/// La lumière de la carte, dans le repère de l'image (x à droite, y en bas, profondeur) : elle vient
+/// d'en haut à gauche, du côté de l'œil.
+const VERS_LA_LUMIERE: Vec3<f32> = Vec3::new(-0.4, -0.5, -0.77);
 
 /// Dessine la carte, centrée sur `moi` : le terrain découvert (seules les faces tournées vers l'œil : vu
 /// de dessus, un plafond ne cache pas le sol), puis par-dessus les objectifs (rouges, gris une fois
@@ -419,49 +436,87 @@ pub fn dessiner(
         rgba: vec![0; (cote * cote * 4) as usize],
     };
 
-    // Le terrain : un pavé par case, le plus proche de l'œil gagne.
-    let mut profondeurs = vec![f32::INFINITY; (cote * cote) as usize];
+    // Le terrain, premier temps : un pavé par case, le plus proche de l'œil gagne. On garde par pixel la
+    // profondeur, la hauteur par rapport à moi et la couleur de base : la teinte de la carte, mêlée d'un peu
+    // de la couleur du bloc.
+    let pixels = (cote * cote) as usize;
+    let mut profondeurs = vec![f32::INFINITY; pixels];
+    let mut hauteurs = vec![0.0f32; pixels];
+    let mut bases = vec![Rgb::<f32>::zero(); pixels];
     let maille = reglages.maille.max(1) as f32;
     let demi = (maille * vue.zoom * 0.75).ceil().max(1.0) as i32;
     let portee = centre / vue.zoom;
     let de_face = VOISINS.map(|n| vue.de_face(n.map(|e| e as f32)));
+    let (tr, tg, tb) = reglages.couleur_terrain;
+    let teinte = Rgb::new(tr, tg, tb).map(|c| c as f32);
+    let part_bloc = reglages.part_bloc.clamp(0.0, 1.0);
     for (case, (couleur, faces)) in &exploration.cases {
-        // La face la plus tournée vers l'œil ; aucune : on voit la case de dos, on ne la dessine pas.
-        let Some(face) = (0..6)
-            .filter(|i| faces & (1 << i) != 0 && de_face[*i] > 0.01)
-            .max_by(|a, b| de_face[*a].total_cmp(&de_face[*b]))
-        else {
+        // Aucune face tournée vers l'œil : on voit la case de dos, on ne la dessine pas.
+        if !(0..6).any(|i| faces & (1 << i) != 0 && de_face[i] > 0.01) {
             continue;
-        };
-        // Le sol en pleine lumière, les murs est-ouest un peu moins, les murs nord-sud encore moins.
-        let lumiere = match face {
-            0 | 1 => reglages.ombre,
-            2 | 3 => reglages.ombre * 0.75,
-            4 => 1.0,
-            _ => reglages.ombre * 0.5,
-        };
+        }
         let milieu = (case.map(|e| e as f32) + 0.5) * maille - moi;
         let (x, y, profondeur) = vue.projeter(milieu, cote);
         let (x, y) = (x.floor() as i32, y.floor() as i32);
         if x + demi < 0 || y + demi < 0 || x - demi >= cote as i32 || y - demi >= cote as i32 {
             continue;
         }
-        let eclairage = lumiere
-            * (1.0 - reglages.brume * (profondeur / portee).clamp(-1.0, 1.0))
-            * (1.0 + reglages.relief * milieu.z).clamp(0.5, 1.5);
-        // Une couleur sombre est remontée à `clarte_min`, en gardant sa teinte.
+        // Une couleur de bloc sombre est remontée à `clarte_min`, en gardant sa teinte.
         let clair = couleur.map(|c| c as f32);
         let clarte = clair.reduce_partial_max().max(1.0);
         let clair = clair * (reglages.clarte_min.max(clarte) / clarte);
-        let teinte = clair.map(|c| (c * eclairage).clamp(0.0, 255.0) as u8);
+        let base = teinte * (1.0 - part_bloc) + clair * part_bloc;
         for py in (y - demi).max(0)..(y + demi).min(cote as i32) {
             for px in (x - demi).max(0)..(x + demi).min(cote as i32) {
                 let i = (py as u32 * cote + px as u32) as usize;
                 if profondeur < profondeurs[i] {
                     profondeurs[i] = profondeur;
-                    image.poser(px, py, (teinte.r, teinte.g, teinte.b));
+                    hauteurs[i] = milieu.z;
+                    bases[i] = base;
                 }
             }
+        }
+    }
+
+    // Second temps : chaque pixel est ombré d'après ses voisins. Un trait cerne la forme et ce qui passe
+    // devant ; la lumière suit la pente de la surface (éclairée d'en haut à gauche), pas la face de chaque
+    // case ; ce qui est plus haut que moi est plus clair.
+    let seuil = reglages.contour.max(0.0) * maille;
+    let pas = (maille * vue.zoom).round().max(1.0) as i32;
+    let profondeur_en = |x: i32, y: i32| {
+        (x >= 0 && y >= 0 && x < cote as i32 && y < cote as i32)
+            .then(|| profondeurs[(y as u32 * cote + x as u32) as usize])
+    };
+    for y in 0..cote as i32 {
+        for x in 0..cote as i32 {
+            let i = (y as u32 * cote + x as u32) as usize;
+            let ici = profondeurs[i];
+            if !ici.is_finite() {
+                continue;
+            }
+            // Au bord de la forme, ou derrière un voisin nettement plus proche de l'œil : le trait.
+            let cerne = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+                .into_iter()
+                .filter_map(|(dx, dy)| profondeur_en(x + dx, y + dy))
+                .any(|voisin| !voisin.is_finite() || ici - voisin > seuil);
+            if cerne {
+                image.poser(x, y, reglages.couleur_contour);
+                continue;
+            }
+            // La pente, mesurée à une case de part et d'autre (sans passer un trait).
+            let vers = |dx: i32, dy: i32| {
+                profondeur_en(x + dx, y + dy)
+                    .filter(|voisin| (voisin - ici).abs() <= seuil)
+                    .unwrap_or(ici)
+            };
+            let pente = Vec2::new(vers(pas, 0) - vers(-pas, 0), vers(0, pas) - vers(0, -pas)) / (2.0 * maille);
+            let normale = Vec3::new(pente.x, pente.y, -1.0).normalized();
+            let lumiere = (normale.dot(VERS_LA_LUMIERE) / -VERS_LA_LUMIERE.z).clamp(0.0, 1.0);
+            let eclairage = (reglages.ombre + (1.0 - reglages.ombre) * lumiere)
+                * (1.0 - reglages.brume * (ici / portee).clamp(-1.0, 1.0))
+                * (1.0 + reglages.relief * hauteurs[i]).clamp(0.55, 1.2);
+            let couleur = bases[i].map(|c| (c * eclairage).clamp(0.0, 255.0) as u8);
+            image.poser(x, y, (couleur.r, couleur.g, couleur.b));
         }
     }
 
@@ -488,11 +543,18 @@ pub fn dessiner(
     let sens = (Vec2::new(rx, ry) - centre).try_normalized().unwrap_or(-Vec2::unit_y());
     let travers = Vec2::new(-sens.y, sens.x);
     let ici = Vec2::broadcast(centre);
-    let base = ici - sens * (MOI_LONGUEUR / 3.0);
-    image.triangle(
-        [ici + sens * MOI_LONGUEUR, base + travers * MOI_LARGEUR, base - travers * MOI_LARGEUR],
-        reglages.couleur_moi,
-    );
+    // Cernée du trait de contour, pour se voir sur un terrain clair.
+    for (bord, couleur) in [(MOI_BORD, reglages.couleur_contour), (0.0, reglages.couleur_moi)] {
+        let base = ici - sens * (MOI_LONGUEUR / 3.0 + bord);
+        image.triangle(
+            [
+                ici + sens * (MOI_LONGUEUR + 2.0 * bord),
+                base + travers * (MOI_LARGEUR + 1.5 * bord),
+                base - travers * (MOI_LARGEUR + 1.5 * bord),
+            ],
+            couleur,
+        );
+    }
     image
 }
 
@@ -771,6 +833,70 @@ mod tests {
         assert!(p[0] > p[1] && p[1] > p[2], "il garde sa teinte : {p:?}");
     }
 
+    /// Un sol nu à la hauteur 0, avec une estrade haute de 6 à l'est (x >= 3) et un bloc bleu posé dans
+    /// le sol en (-4, 3).
+    fn sol_et_estrade(p: Vec3<i32>) -> Bloc {
+        if p == Vec3::new(-4, 3, 0) {
+            Bloc::Plein(BLEU)
+        } else if p.z <= 0 || (p.x >= 3 && p.z <= 6) {
+            Bloc::Plein(PIERRE)
+        } else {
+            Bloc::Air
+        }
+    }
+
+    /// Les pixels de la ligne où tombe y = 5,5 (au-delà de la flèche de « moi »), entre deux x du monde (à ma hauteur).
+    fn ligne(img: &Image, vue: &Vue, de: f32, a: f32) -> Vec<[u8; 4]> {
+        let (x0, y, _) = vue.projeter(Vec3::new(de, 5.5, 0.0) - MOI, img.cote);
+        let (x1, ..) = vue.projeter(Vec3::new(a, 5.5, 0.0) - MOI, img.cote);
+        (x0 as i32..=x1 as i32).map(|x| img.pixel(x, y as i32)).collect()
+    }
+
+    fn est_contour(p: &[u8; 4]) -> bool {
+        let (r, g, b) = reglages_dessin().couleur_contour;
+        *p == [r, g, b, 255]
+    }
+
+    #[test]
+    fn un_minerai_ne_fait_pas_tache() {
+        // CA.7 (Flo, 2026-11-29) : dans les grottes « on ne comprend pas tout très bien » : chaque case
+        // avait la couleur de son bloc. La carte a une teinte ; le bloc s'y devine seulement.
+        let e = explore(sol_et_estrade);
+        let vue = de_dessus();
+        let img = image(&e, &[], &vue);
+        let minerai = pixel_de(&img, &vue, Vec3::new(-3.5, 3.5, 0.0));
+        let pierre = pixel_de(&img, &vue, Vec3::new(-1.5, 3.5, 0.0));
+        let ecart = |a: [f32; 3], b: [f32; 3]| (0..3).map(|i| (a[i] - b[i]).abs()).sum::<f32>();
+        let rgb = |p: [u8; 4]| [p[0] as f32, p[1] as f32, p[2] as f32];
+        let blocs = ecart(BLEU.map(|c| c as f32).into_array(), PIERRE.map(|c| c as f32).into_array());
+        assert!(ecart(rgb(minerai), rgb(pierre)) < blocs * 0.5, "{minerai:?} et {pierre:?}");
+        assert!(
+            minerai[2] as i32 - minerai[0] as i32 > pierre[2] as i32 - pierre[0] as i32,
+            "le minerai reste un peu plus bleu : {minerai:?} et {pierre:?}"
+        );
+    }
+
+    #[test]
+    fn une_marche_haute_est_cernee_pas_un_sol_plat() {
+        // CA.7 : un trait sépare ce qui passe devant de ce qui est derrière.
+        let e = explore(sol_et_estrade);
+        let vue = de_dessus();
+        let img = image(&e, &[], &vue);
+        assert!(ligne(&img, &vue, 2.0, 4.0).iter().any(est_contour), "au pied de l'estrade");
+        assert!(!ligne(&img, &vue, -2.5, 1.5).iter().any(est_contour), "pas au milieu du sol");
+    }
+
+    #[test]
+    fn le_bord_de_la_forme_est_cerne() {
+        let e = explore(sol_et_estrade);
+        let vue = de_dessus();
+        let img = image(&e, &[], &vue);
+        // Vers l'ouest, le dernier pixel dessiné avant le vide.
+        let dessines: Vec<_> = ligne(&img, &vue, -15.0, -1.5).into_iter().filter(|p| p[3] != 0).collect();
+        assert!(dessines.len() > 4);
+        assert!(est_contour(&dessines[0]), "{:?}", dessines[0]);
+    }
+
     #[test]
     fn un_objectif_est_rouge_meme_sans_terrain() {
         // CA (Flo, 2026-11-27) : les objectifs rouges sont visibles dès l'arrivée, même dans le vide.
@@ -807,7 +933,8 @@ mod tests {
         let img = image(&Exploration::default(), &[], &de_dessus());
         let dessines: Vec<_> = pixels(&img).filter(|(_, _, p)| p[3] != 0).collect();
         assert!(!dessines.is_empty());
-        assert!(dessines.iter().all(|(_, _, p)| *p == [r, g, b, 255]));
+        // La flèche, et le trait qui la cerne.
+        assert!(dessines.iter().all(|(_, _, p)| *p == [r, g, b, 255] || est_contour(p)));
         assert_eq!(img.pixel(64, 64), [r, g, b, 255], "au centre de l'image");
     }
 
