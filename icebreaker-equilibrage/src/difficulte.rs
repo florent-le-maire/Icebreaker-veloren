@@ -196,6 +196,49 @@ pub fn ecrire(feuille: &mut Worksheet, lignes: &[Ligne]) -> Result<()> {
         .set_rule(format!("=${}=\"par défaut\"", a1(debut, 1)).as_str())
         .set_format(&gras);
     feuille.add_conditional_format(debut, 0, fin, colonnes.len() as u16 - 1, &defaut)?;
+    ecrire_zones(feuille, fin + 3)?;
+    Ok(())
+}
+
+/// Icebreaker ZO : l'XP de zone par difficulté (`assets/icebreaker/zones.ron`, `docs/icebreaker/design/zones.md`) et
+/// ce qu'il faut d'expéditions réussies pour faire monter une zone, à son niveau ou en difficulté 1.
+fn ecrire_zones(feuille: &mut Worksheet, ligne: u32) -> Result<()> {
+    let zones = common::icebreaker_zones::IcebreakerZones::actuel();
+    let colonnes = [
+        col("Difficulté (et niveau de zone)", 12.0, Nb::Entier),
+        col("XP de survie", 10.0, Nb::Entier),
+        col("Bonus de réussite", 10.0, Nb::Entier),
+        col("XP d'une réussite", 10.0, Nb::Entier),
+        col("XP pour quitter ce niveau", 12.0, Nb::Entier),
+        col("Réussites à ce niveau pour monter", 12.0, Nb::Entier),
+        col("Réussites en difficulté 1 pour monter", 12.0, Nb::Entier),
+    ];
+    style::section(feuille, ligne, colonnes.len() as u16 - 1, "XP de zone (zones.ron)", ACCENT)?;
+    let groupes = [
+        (0, 0, "La difficulté".to_string()),
+        (1, 3, "XP rapportée (zones.ron)".to_string()),
+        (4, 6, "Le niveau de zone".to_string()),
+    ];
+    // Combien de réussites à la difficulté `d` pour réunir `seuil` XP (arrondi au-dessus).
+    let reussites = |seuil: u32, d: u8| {
+        let gain = zones.gain(d, true, true).max(1);
+        f64::from(seuil.div_ceil(gain))
+    };
+    let valeurs: Vec<Vec<Val>> = (1..=zones.niveau_max())
+        .map(|d| {
+            let seuil = zones.seuil(d);
+            vec![
+                Val::N(f64::from(d)),
+                Val::N(f64::from(zones.gain(d, true, false))),
+                Val::N(f64::from(zones.gain(d, true, true) - zones.gain(d, true, false))),
+                Val::N(f64::from(zones.gain(d, true, true))),
+                seuil.map_or(Val::t("niveau max"), |s| Val::N(f64::from(s))),
+                seuil.map_or(Val::Vide, |s| Val::N(reussites(s, d))),
+                seuil.map_or(Val::Vide, |s| Val::N(reussites(s, 1))),
+            ]
+        })
+        .collect();
+    style::tableau(feuille, ligne + 1, 0, ACCENT, &groupes, &colonnes, &valeurs, |i| i.to_string())?;
     Ok(())
 }
 

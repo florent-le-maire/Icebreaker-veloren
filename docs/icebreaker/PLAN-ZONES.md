@@ -24,8 +24,11 @@ Worktree : `../Veloren-zones`, branche `icebreaker-zones`.
   XP gagnée et niveau monté annoncés dans le chat quand le dernier joueur quitte le lieu.
   *Fin* : au client texte, une expédition réussie monte l'XP de sa zone, toujours là après une relance du serveur.
   *Fait* (`8b3a89d86f`) : vu au client texte (+10 XP, relu après relance) ; montée de niveau et chef tué testés en unitaire seulement.
-- [ ] **ZO.5 La carte du départ** — le bâtiment Départ ouvre la carte de la maquette : décor en image, rubans,
+- [x] **ZO.5 La carte du départ** — le bâtiment Départ ouvre la carte de la maquette : décor en image, rubans,
   écu de niveau, barre d'XP, espèce, pastilles du lot, zones « Bientôt », fiche de la mission et bouton « Partir » ;
   positions dans `zones.ron`.
   *Fin* : captures du vrai client sans les mains : la carte, une pastille choisie, le départ.
-- [ ] **ZO.6 Wiki et classeur** — fiche `wiki/zones.md` avec capture ; XP de zone dans le classeur d'équilibrage.
+  *Fait* (`400c29ef38`) : vu en captures (carte, pastille Forêt 3, panneau « Forêt, difficulté 3 ») ; clic souris pas essayé.
+- [x] **ZO.6 Wiki et classeur** — fiche `wiki/zones.md` avec capture ; XP de zone dans le classeur d'équilibrage.
+  *Fait* : fiche « Les zones et le départ », tableau « XP de zone » de l'onglet Difficulté ; fiche et design de la
+  difficulté mis à jour.

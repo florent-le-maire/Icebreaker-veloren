@@ -21,12 +21,11 @@ nom = "Difficulté d'une expédition qui n'en choisit pas"
 
 ## La règle
 
-Au panneau **Départ**, une fois la destination choisie, le groupe choisit une **difficulté de 1 à 6**. N'importe quel
-inscrit peut la changer, tout le monde est prévenu. Elle vaut pour le donjon généré, la grotte et la forêt. À
-l'arrivée, le jeu la rappelle avec la forme et la graine du lieu.
+Chaque expédition a une **difficulté de 1 à 6**. Depuis le jalon ZO, elle vient du **lot d'expéditions** proposé au
+Départ, plafonnée par le niveau de la zone (fiche « Les zones et le départ ») ; elle vaut pour le donjon généré, la
+grotte et la forêt. À l'arrivée, le jeu la rappelle avec la forme et la graine du lieu.
 
-Sans choix, l'expédition part en difficulté 3 : c'est le jeu tel qu'il était avant ce réglage. Les difficultés 1 et 2
-sont plus douces.
+La difficulté 3 est le jeu tel qu'il était avant ce réglage. Les difficultés 1 et 2 sont plus douces.
 
 ## Ce qu'elle change
 
@@ -48,12 +47,11 @@ dans de vrais lieux générés. C'est lui qu'il faut regarder avant de toucher u
 
 ## Pour essayer
 
-- En campagne : `/expedition difficulte 5` après s'être inscrit, ou les lignes « Difficulté » du panneau Départ.
+- En campagne : une pastille de la carte du Départ ; pour un essai, `/expedition difficulte 5` après s'être inscrit
+  force une autre difficulté.
 - Un lieu seul : `.\icebreaker.ps1 donjon -Site Genere -Difficulte 5` (aussi `Grotte` et `Foret`).
 - Au lieu d'entraînement : `/entrainement difficulte 5`, puis `/entrainement ennemi orc mage`.
 
 ## Pas encore
 
-Une expédition plus difficile ne rapporte pas plus : même butin partout pour le moment. Quand les zones existeront
-(B.19), le panneau Départ proposera un lot d'expéditions, chacune avec sa difficulté, plafonnée par le niveau de sa
-zone, avec toujours au moins une expédition de difficulté 1 pour faire monter de nouveaux aventuriers.
+Une expédition plus difficile ne rapporte pas plus de butin pour le moment (elle rapporte plus d'XP de zone).

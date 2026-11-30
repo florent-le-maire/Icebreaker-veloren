@@ -78,7 +78,7 @@ vision sont dans `../Icebreaker` ; ce dossier contient ce qu'il faut pour travai
 | RO | La roue des objets (Tab tenu) | `HISTORIQUE.md` | fait, vu en jeu (Flo, 2026-11-27) | — (supprimé) |
 | CA | La carte 3D de l'expédition (objet du sac) | `HISTORIQUE.md` | fait, vu en jeu (Flo, 2026-11-27) ; CA.7 (lisible dans les grottes) vu en jeu (Flo, 2026-11-30) | — (supprimé) |
 | EN | Endurance façon FromSoftware (joueurs) | `PLAN.md` (règles : `design/combat.md`) | EN.1 à EN.4 codés le 2026-11-27 ; pas vu en jeu | `Veloren-endurance` |
-| ZO | Partir en expédition par zones (niveau et XP de zone, lot) | `PLAN-ZONES.md` (règles : `design/zones.md`) | plan validé le 2026-11-30 | `Veloren-zones` |
+| ZO | Partir en expédition par zones (niveau et XP de zone, lot) | `PLAN-ZONES.md` (règles : `design/zones.md`) | ZO.1 à ZO.6 codés le 2026-11-30 ; vu en captures, pas joué à la main | `Veloren-zones` |
 
 Les « tâches H », « piste Z », « 2D.x » qu'on croise dans `design/` sont celles du projet Godot, pas des nôtres.
 

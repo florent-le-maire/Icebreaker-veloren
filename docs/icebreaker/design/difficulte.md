@@ -5,7 +5,8 @@ Décidé le 2026-11-25 (Flo). Jalon DF, tâches dans `PLAN-PLAYTEST.md` (§ 8). 
 
 ## La règle
 
-Chaque expédition a une **difficulté de 1 à 6**. Le groupe la choisit librement au départ, comme la forme du lieu.
+Chaque expédition a une **difficulté de 1 à 6**. Depuis le 2026-11-30, elle vient du lot d'expéditions de sa zone
+(`design/zones.md`) ; la forme du lieu se choisit toujours librement.
 C'est un seul curseur : il vaut pour le donjon généré, la grotte et la forêt, et il remplace la « menace 1 à 5 » du
 donjon (`design/generation.md`, « Paramètres de mission »).
 
@@ -69,8 +70,8 @@ flèche tue toujours un mage en un coup.**
 
 ## Le lot d'expéditions (Flo, 2026-11-25, ex-Q68 ; précisé le 2026-11-30 : `design/zones.md`, jalon ZO)
 
-Aujourd'hui le groupe choisit librement sa difficulté. Avec les zones, le panneau Départ proposera un **lot
-d'expéditions**, chacune avec sa difficulté :
+Le panneau Départ propose un **lot d'expéditions** (codé, jalon ZO ; règle complète dans `design/zones.md`), chacune
+avec sa difficulté :
 
 - la difficulté d'une expédition est **plafonnée par le niveau de sa zone** ;
 - dans le lot, toutes zones confondues, il y a **toujours au moins une expédition de difficulté 1**. Exemple :
