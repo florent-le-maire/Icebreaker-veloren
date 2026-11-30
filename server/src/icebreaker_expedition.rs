@@ -447,6 +447,8 @@ fn panneau_de(
                 );
             }
         }
+        // Icebreaker ZO.5: the client shows the map of the « Départ » (a ghost too: it may look, not choose).
+        panneau.zones = zones.to_vec();
         return if fantome {
             panneau.message(refus, Sorte::Refus)
         } else {

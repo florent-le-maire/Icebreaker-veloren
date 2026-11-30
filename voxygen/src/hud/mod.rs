@@ -15,6 +15,8 @@ pub(crate) mod icebreaker;
 pub(crate) mod icebreaker_roue;
 // Icebreaker : la carte 3D de l'expédition (jalon CA).
 pub(crate) mod icebreaker_carte;
+// Icebreaker ZO.5 : la carte du départ.
+pub(crate) mod icebreaker_depart;
 mod loot_scroller;
 mod map;
 mod minimap;
@@ -1375,6 +1377,7 @@ pub struct Hud {
     icebreaker: icebreaker::Interface,
     icebreaker_roue: icebreaker_roue::Roue,
     icebreaker_carte: icebreaker_carte::Carte,
+    icebreaker_depart: icebreaker_depart::CarteDepart,
     /// Icebreaker : l'allié que l'écran de mort propose, cherché au plus deux fois par seconde (N.9) :
     /// l'instant de la dernière recherche et son résultat.
     icebreaker_allie: Option<(f64, Option<String>)>,
@@ -1414,6 +1417,7 @@ impl Hud {
         let icebreaker = icebreaker::Interface::new(ui.id_generator());
         let icebreaker_roue = icebreaker_roue::Roue::new(ui.id_generator());
         let icebreaker_carte = icebreaker_carte::Carte::new(ui.id_generator());
+        let icebreaker_depart = icebreaker_depart::CarteDepart::new(ui.id_generator());
         // Load world map
         let mut layers = Vec::new();
         for layer in client.world_data().map_layers() {
@@ -1490,6 +1494,7 @@ impl Hud {
             icebreaker,
             icebreaker_roue,
             icebreaker_carte,
+            icebreaker_depart,
             icebreaker_allie: None,
             force_chat_input: None,
             force_chat_cursor: None,
@@ -4375,6 +4380,23 @@ impl Hud {
             icebreaker_en_cours,
             &icebreaker_etat,
         ));
+        // Icebreaker ZO.5 : la carte du départ, par-dessus le plan du village.
+        if let Some(zones) = self.icebreaker.zones_depart() {
+            match self.icebreaker_depart.dessiner(ui_widgets, &self.imgs, &self.fonts, zones) {
+                Some(icebreaker_depart::Sortie::Commande(commande)) => {
+                    if let Some((nom, arguments)) = commande.split_first() {
+                        self.events.push(Event::SendCommand(nom.clone(), arguments.to_vec()));
+                    }
+                    self.icebreaker_depart.oublier();
+                },
+                Some(icebreaker_depart::Sortie::Fermer) => {
+                    self.icebreaker.fermer_depart();
+                    self.icebreaker_depart.oublier();
+                    self.events.push(Event::IcebreakerPlan(common::icebreaker_panneau::Demande::FermerPanneau));
+                },
+                None => {},
+            }
+        }
         // Icebreaker CA : la carte de l'expédition, sous la roue.
         if let Some(carte) = &info.icebreaker_carte {
             self.icebreaker_carte
@@ -5699,6 +5721,9 @@ impl Hud {
 
     /// Icebreaker : comme un clic sur un onglet du panneau ouvert (essai sans les mains).
     pub fn icebreaker_onglet(&mut self, onglet: usize) { self.icebreaker.onglet(onglet); }
+
+    /// Icebreaker ZO.5 : choisit sur la carte du départ l'expédition `n` de la zone `z` (pilotage sans les mains).
+    pub fn icebreaker_zone(&mut self, z: usize, n: usize) { self.icebreaker_depart.choisir(z, n); }
 
     /// Icebreaker : ouvrir les réglages sur l'onglet Contrôles, comme F1 (essai sans les mains).
     pub fn icebreaker_controles(&mut self) {

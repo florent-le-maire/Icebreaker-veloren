@@ -124,6 +124,8 @@ image_ids! {
         icon_food: "voxygen.element.ui.crafting.icons.foods",
         icon_glider: "voxygen.element.ui.crafting.icons.gliders",
         icon_globe: "voxygen.element.ui.crafting.icons.globe",
+        // Icebreaker ZO.5 : le décor de la carte du départ.
+        icebreaker_carte_expeditions: "voxygen.element.ui.icebreaker.carte_expeditions",
         icon_potion: "voxygen.element.ui.crafting.icons.potions",
         icon_utility: "voxygen.element.ui.crafting.icons.utilities",
         icon_weapon: "voxygen.element.ui.crafting.icons.weapons",

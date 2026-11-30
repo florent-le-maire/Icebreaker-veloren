@@ -198,6 +198,9 @@ pub struct Panneau {
     pub message: Option<(Content, Sorte)>,
     /// Montré hors du plan du village (choix de la couleur de la balise).
     pub libre: bool,
+    /// Icebreaker ZO.5 : les zones d'expédition ; non vide, le client montre la carte du départ à la place des
+    /// lignes (qui restent pour le client texte).
+    pub zones: Vec<crate::icebreaker_zones::VueZone>,
 }
 
 impl Panneau {
@@ -220,6 +223,7 @@ impl Panneau {
             colonnes: 1,
             message: None,
             libre: false,
+            zones: Vec::new(),
         }
     }
 

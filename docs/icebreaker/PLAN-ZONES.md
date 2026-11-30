@@ -19,10 +19,11 @@ Worktree : `../Veloren-zones`, branche `icebreaker-zones`.
   nains à la grotte, danari à la forêt) au lieu d'un tirage parmi les six ; un lieu lancé seul garde le tirage.
   *Fin* : un test de génération par lieu, tous les ennemis de l'espèce imposée.
   *Fait* (`0b70bee2de`) : tests verts ; en campagne, la grotte partie de la zone a la race dwarf (journal, ZO.4).
-- [ ] **ZO.4 Serveur : niveau, XP et lot** — état des zones dans la partie ; lot tiré au lancement et après chaque
+- [x] **ZO.4 Serveur : niveau, XP et lot** — état des zones dans la partie ; lot tiré au lancement et après chaque
   retour ; choisir une expédition du lot fixe le lieu et la difficulté ; `/expedition zone <zone> <n>` ; au retour,
   XP gagnée et niveau monté annoncés dans le chat quand le dernier joueur quitte le lieu.
   *Fin* : au client texte, une expédition réussie monte l'XP de sa zone, toujours là après une relance du serveur.
+  *Fait* (`8b3a89d86f`) : vu au client texte (+10 XP, relu après relance) ; montée de niveau et chef tué testés en unitaire seulement.
 - [ ] **ZO.5 La carte du départ** — le bâtiment Départ ouvre la carte de la maquette : décor en image, rubans,
   écu de niveau, barre d'XP, espèce, pastilles du lot, zones « Bientôt », fiche de la mission et bouton « Partir » ;
   positions dans `zones.ron`.

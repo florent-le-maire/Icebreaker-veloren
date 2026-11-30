@@ -2010,6 +2010,7 @@ impl PlayState for SessionState {
                         }
                     },
                     icebreaker_auto::Pas::Onglet(n) => self.hud.icebreaker_onglet(n),
+                    icebreaker_auto::Pas::Zone(z, n) => self.hud.icebreaker_zone(z, n),
                     icebreaker_auto::Pas::Controles => self.hud.icebreaker_controles(),
                     icebreaker_auto::Pas::Commande(nom, arguments) => {
                         // Icebreaker : comme `/balise` tapé dans le chat, le choix des couleurs

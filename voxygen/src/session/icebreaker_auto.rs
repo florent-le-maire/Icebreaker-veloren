@@ -60,6 +60,8 @@ pub enum Pas {
     Cliquer(String),
     /// Cliquer l'onglet `n` (compté depuis zéro) du panneau ouvert.
     Onglet(usize),
+    /// Icebreaker ZO.5 : choisir sur la carte du départ l'expédition `n` de la zone `z` (`zone 2 1`, comptées depuis 1).
+    Zone(usize, usize),
     /// Ouvrir les réglages sur l'onglet Contrôles (`controles`, X.16).
     Controles,
     /// Envoyer cette commande (nom, arguments), comme un bouton du panneau.
@@ -104,6 +106,12 @@ impl Auto {
                 .and_then(|n| n.checked_sub(1))
             {
                 a_faire.extend([Pas::Onglet(n), Pas::Capturer]);
+                continue;
+            }
+            // Icebreaker ZO.5 : `zone 2 1` : la pastille 1 de la zone 2 sur la carte du départ, puis sa capture.
+            if let Some(reste) = sorte.strip_prefix("zone ") {
+                let mut n = reste.split_whitespace().filter_map(|m| m.parse::<usize>().ok()?.checked_sub(1));
+                a_faire.extend([Pas::Zone(n.next().unwrap_or(0), n.next().unwrap_or(0)), Pas::Capturer]);
                 continue;
             }
             if let Some(direction) = sorte.strip_prefix("roue ").and_then(|d| direction(d.trim())) {

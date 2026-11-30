@@ -768,6 +768,8 @@ struct Pret {
     colonnes: usize,
     message: Option<(String, Sorte)>,
     libre: bool,
+    /// Icebreaker ZO.5 : les zones du départ ; non vide, la carte du départ remplace le panneau.
+    zones: Vec<common::icebreaker_zones::VueZone>,
 }
 
 impl Pret {
@@ -822,6 +824,7 @@ impl Pret {
             colonnes: usize::from(panneau.colonnes.max(1)),
             message: panneau.message.map(|(texte, sorte)| (dire(&texte), sorte)),
             libre: panneau.libre,
+            zones: panneau.zones,
         }
     }
 }
@@ -1279,6 +1282,16 @@ impl Interface {
             None => Echap::Rien,
         }
     }
+
+    /// Icebreaker ZO.5 : les zones de la carte du départ, quand le plan montre le panneau du Départ sans
+    /// expédition en préparation (la carte se dessine alors à la place du panneau).
+    pub fn zones_depart(&self) -> Option<&[common::icebreaker_zones::VueZone]> {
+        let panneau = self.panneau.as_ref().filter(|_| self.ouvert && self.bilan.is_none())?;
+        (!panneau.zones.is_empty()).then_some(panneau.zones.as_slice())
+    }
+
+    /// Icebreaker ZO.5 : la carte du départ se ferme, le plan reste.
+    pub fn fermer_depart(&mut self) { self.fermer_panneau(); }
 
     fn fermer_panneau(&mut self) {
         self.panneau = None;
@@ -2124,6 +2137,10 @@ impl Interface {
         Rectangle::fill_with([PAN_W, CORPS_H], color::TRANSPARENT)
             .top_right_with_margins_on(self.ids.fond, haut, 2.0)
             .set(self.ids.pan, ui);
+        // Icebreaker ZO.5 : le panneau du Départ est dessiné en carte, par-dessus (hud::icebreaker_depart).
+        if self.panneau.as_ref().is_some_and(|p| !p.zones.is_empty()) {
+            return;
+        }
         let Some(panneau) = self.panneau.take() else {
             Text::new(vide)
                 .font_id(fonts.cyri.conrod_id)
@@ -2839,6 +2856,7 @@ mod tests {
             colonnes: 1,
             message: Some((long, Sorte::Refus)),
             libre: false,
+            zones: Vec::new(),
         };
         let titre = ajuster_bilan(&mut pret);
         assert_eq!(titre, "Retour d'expédition");
