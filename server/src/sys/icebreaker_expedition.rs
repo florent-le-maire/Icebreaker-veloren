@@ -175,6 +175,8 @@ impl<'a> System<'a> for Sys {
                     members,
                     profil,
                     difficulte: Some(difficulte),
+                    // Icebreaker ZO.3: the species of the zone of this place.
+                    espece: common::icebreaker_zones::IcebreakerZones::actuel().espece_du_lieu(&lieu.nom).map(String::from),
                     refait: false,
                     grotte: None,
                 });

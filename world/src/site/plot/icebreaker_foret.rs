@@ -274,10 +274,15 @@ impl Remplacable<IcebreakerForet> {
         seed: u64,
         profil: Option<&str>,
         difficulte: Option<u8>,
+        espece: Option<&str>,
     ) -> Result<bool, String> {
         let mut settings = foret::Settings::load()?;
         if difficulte.is_some() {
             settings.difficulte = common::icebreaker_difficulte::niveau(difficulte);
+        }
+        // Icebreaker ZO.3 : l'espèce de la zone, à la place du tirage parmi les six.
+        if let Some(espece) = espece {
+            settings.especes = vec![espece.to_string()];
         }
         self.replace(IcebreakerForet::generate(&settings, land, origin, seed, profil)?);
         Ok(true)
@@ -288,6 +293,27 @@ impl Remplacable<IcebreakerForet> {
 mod tests {
     use super::*;
 
+    /// Icebreaker ZO.3 (design/zones.md, « Les zones ») : la forêt de la zone est peuplée de l'espèce de la zone ;
+    /// sans zone, l'espèce reste tirée par la graine.
+    #[test]
+    fn the_forest_of_a_zone_has_its_species() {
+        let settings = foret::Settings::load().unwrap();
+        let land = Land::empty();
+        let origin = Vec2::broadcast(64 * 32);
+        let slot = Remplacable::new(IcebreakerForet::generate(&settings, &land, origin, 0, None).unwrap());
+        for seed in 0..6 {
+            assert!(slot.regenerate(&land, origin, seed, None, None, Some("danari")).unwrap());
+            assert_eq!(slot.get().lieu().species.as_deref(), Some("danari"));
+        }
+        let tirees: std::collections::HashSet<_> = (0..12)
+            .map(|seed| {
+                slot.regenerate(&land, origin, seed, None, None, None).unwrap();
+                slot.get().lieu().species.clone()
+            })
+            .collect();
+        assert!(tirees.len() > 1, "sans zone, la graine tire l'espèce");
+    }
+
     /// A forest drawn again in its place is another one, of the shape asked for.
     #[test]
     fn a_forest_drawn_again_is_new() {
@@ -297,7 +323,7 @@ mod tests {
         let slot = Remplacable::new(IcebreakerForet::generate(&settings, &land, origin, 0, None).unwrap());
         let first = slot.get().lieu().summary.clone();
         for preset in settings.formes.as_ref().unwrap().profils.keys() {
-            assert!(slot.regenerate(&land, origin, 400, Some(preset), Some(5)).unwrap());
+            assert!(slot.regenerate(&land, origin, 400, Some(preset), Some(5), None).unwrap());
             let now = slot.get();
             assert_eq!(&now.lieu().profil, preset);
             assert_eq!(now.lieu().difficulte.numero, 5);

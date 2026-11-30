@@ -53,6 +53,11 @@ impl IcebreakerZones {
     /// Réglages lus dans `assets/icebreaker/zones.ron` (rien si le fichier manque).
     pub fn actuel() -> Self { Ron::<Self>::load("icebreaker.zones").map_or_else(|_| Self::default(), |r| r.read().0.clone()) }
 
+    /// L'espèce de la zone du lieu `lieu` (un `nom` de `lieux.ron`) ; rien si aucune zone n'a ce lieu.
+    pub fn espece_du_lieu(&self, lieu: &str) -> Option<&str> {
+        self.zones.iter().find(|z| z.lieu.as_deref() == Some(lieu)).map(|z| z.espece.as_str())
+    }
+
     /// Le plus haut niveau d'une zone.
     pub fn niveau_max(&self) -> u8 { (self.seuils.len() + 1).min(u8::MAX as usize) as u8 }
 
@@ -254,6 +259,16 @@ mod tests {
         assert!(especes.contains(&("Ville", "human", false)));
         assert!(especes.contains(&("Cieux", "elf", false)));
         assert!(especes.contains(&("Canyon", "orc", false)));
+    }
+
+    // « Une zone est un lieu d'expédition avec son espèce d'ennemis. »
+    #[test]
+    fn l_espece_du_lieu() {
+        let z = fichier();
+        assert_eq!(z.espece_du_lieu("Donjon généré"), Some("draugr"));
+        assert_eq!(z.espece_du_lieu("Grotte"), Some("dwarf"));
+        assert_eq!(z.espece_du_lieu("Forêt"), Some("danari"));
+        assert_eq!(z.espece_du_lieu("Entraînement"), None);
     }
 
     // « rien si tout le groupe y reste » ; « un bonus si la mission est réussie ».

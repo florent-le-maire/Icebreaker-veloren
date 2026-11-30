@@ -485,20 +485,22 @@ pub fn dungeon_mission(site: &Site) -> Option<crate::site::plot::MissionTargets>
 /// generated from now on draw it. `Ok(false)`: the site has none, or none fit
 /// (the current one stays). `profil` (Icebreaker U.11, F.33): the shape asked
 /// for a cave or a generated dungeon. `difficulte` (Icebreaker DF): the one of the expedition, 1 to 6.
+/// `espece` (Icebreaker ZO.3): the species of its zone (none: drawn as before).
 pub fn regenerate_slot(
     world: &crate::World,
     site: &Site,
     seed: u64,
     profil: Option<&str>,
     difficulte: Option<u8>,
+    espece: Option<&str>,
 ) -> Result<bool, String> {
     let land = crate::Land::from_sim(world.sim());
     for plot in site.plots() {
         let replaced = match plot.kind() {
-            PlotKind::IcebreakerDungeon(dungeon) => dungeon.regenerate(&land, site.origin, seed, profil, difficulte)?,
-            PlotKind::IcebreakerGrotte(grotte) => grotte.regenerate(&land, site.origin, seed, profil, difficulte)?,
+            PlotKind::IcebreakerDungeon(dungeon) => dungeon.regenerate(&land, site.origin, seed, profil, difficulte, espece)?,
+            PlotKind::IcebreakerGrotte(grotte) => grotte.regenerate(&land, site.origin, seed, profil, difficulte, espece)?,
             // Icebreaker FO.4.
-            PlotKind::IcebreakerForet(foret) => foret.regenerate(&land, site.origin, seed, profil, difficulte)?,
+            PlotKind::IcebreakerForet(foret) => foret.regenerate(&land, site.origin, seed, profil, difficulte, espece)?,
             _ => continue,
         };
         if !replaced {

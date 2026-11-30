@@ -290,10 +290,15 @@ impl Remplacable<IcebreakerGrotte> {
         seed: u64,
         profil: Option<&str>,
         difficulte: Option<u8>,
+        espece: Option<&str>,
     ) -> Result<bool, String> {
         let mut settings = grotte::Settings::load()?;
         if difficulte.is_some() {
             settings.difficulte = common::icebreaker_difficulte::niveau(difficulte);
+        }
+        // Icebreaker ZO.3 : l'espèce de la zone, à la place du tirage parmi les six.
+        if let Some(espece) = espece {
+            settings.especes = vec![espece.to_string()];
         }
         let (plot, fits) = IcebreakerGrotte::generate_inside(&settings, land, origin, seed, profil);
         if fits {
@@ -306,6 +311,20 @@ impl Remplacable<IcebreakerGrotte> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Icebreaker ZO.3 (design/zones.md, « Les zones ») : la grotte de la zone est peuplée de l'espèce de la zone.
+    #[test]
+    fn the_cave_of_a_zone_has_its_species() {
+        let settings = grotte::Settings::load().unwrap();
+        let land = Land::empty();
+        let origin = Vec2::broadcast(64 * 32);
+        let (first, _) = IcebreakerGrotte::generate_inside(&settings, &land, origin, 0, None);
+        let slot = Remplacable::new(first);
+        for seed in [100, 200, 300] {
+            assert!(slot.regenerate(&land, origin, seed, None, None, Some("dwarf")).unwrap());
+            assert_eq!(slot.get().grotte.species.as_deref(), Some("dwarf"));
+        }
+    }
 
     /// Icebreaker I.11: a cave drawn again in its place is another one, its
     /// mouth at the same place, within the area kept for it.
@@ -320,7 +339,7 @@ mod tests {
         let slot = Remplacable::new(first);
         let mut caves = vec![slot.get().grotte.summary.clone()];
         for seed in [100, 200, 300] {
-            assert!(slot.regenerate(&land, origin, seed, None, None).unwrap(), "graine {seed}");
+            assert!(slot.regenerate(&land, origin, seed, None, None, None).unwrap(), "graine {seed}");
             let now = slot.get();
             let b = now.bounds();
             assert!(kept.contains_point(b.min) && kept.contains_point(b.max), "graine {seed} : {b:?} hors de {kept:?}");
@@ -332,7 +351,7 @@ mod tests {
         assert_eq!(caves.len(), 4, "deux grottes identiques");
         // Icebreaker U.11: the shape asked for, and the seed kept to show it.
         for preset in crate::icebreaker::grotte_presets() {
-            assert!(slot.regenerate(&land, origin, 400, Some(&preset), Some(5)).unwrap(), "{preset}");
+            assert!(slot.regenerate(&land, origin, 400, Some(&preset), Some(5), None).unwrap(), "{preset}");
             let now = slot.get();
             assert_eq!(now.grotte.profil, preset);
             assert_eq!(now.grotte.difficulte.numero, 5);

@@ -10,10 +10,11 @@ Worktree : `../Veloren-zones`, branche `icebreaker-zones`.
   la carte, expéditions par zone, XP), ce plan, le jalon dans `README.md`, B.19 renvoyé ici, Tranché dans
   `QUESTIONS.md` ; la planche du canvas suit les règles (pastilles du lot avec le chef, espèce, barre d'XP).
   *Fait* (`2a54075436`) : chiffres d'XP proposés (survie = bonus = 10·2^(d−1), seuils 60 à 960), à essayer en jeu.
-- [ ] **ZO.2 Règles pures** — `common/src/icebreaker_zones.rs` : tirage du lot (plafond, niveau de la zone, toutes
+- [x] **ZO.2 Règles pures** — `common/src/icebreaker_zones.rs` : tirage du lot (plafond, niveau de la zone, toutes
   les difficultés, places en plus si besoin, même graine même lot), gain d'XP (survie, bonus, selon la difficulté),
   montée de niveau (plafond 6). TDD, chaque test cite sa règle.
   *Fin* : `cargo test -p veloren-common icebreaker_zones` vert.
+  *Fait* (`bf68e156b8`) : 12 tests verts (lot, validateur, XP, niveau).
 - [ ] **ZO.3 L'espèce de la zone** — l'emplacement d'une zone est peuplé de l'espèce de la zone (draugr au donjon,
   nains à la grotte, danari à la forêt) au lieu d'un tirage parmi les six ; un lieu lancé seul garde le tirage.
   *Fin* : un test de génération par lieu, tous les ennemis de l'espèce imposée.

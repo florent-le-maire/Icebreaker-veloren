@@ -140,6 +140,8 @@ impl<'a> System<'a> for Sys {
                     let profil = expedition.partance.as_ref().filter(|_| wanted).and_then(|p| p.profil.clone());
                     // Icebreaker DF: and of the difficulty it chose.
                     let difficulte = expedition.partance.as_ref().filter(|_| wanted).and_then(|p| p.difficulte);
+                    // Icebreaker ZO.3: and peopled by the species of its zone.
+                    let espece = expedition.partance.as_ref().filter(|_| wanted).and_then(|p| p.espece.clone());
                     new_layout(
                         slot,
                         &new_plan.0,
@@ -149,6 +151,7 @@ impl<'a> System<'a> for Sys {
                         seed,
                         profil.as_deref(),
                         difficulte,
+                        espece.as_deref(),
                     );
                 }
             }
@@ -177,9 +180,10 @@ pub fn new_layout(
     seed: u64,
     profil: Option<&str>,
     difficulte: Option<u8>,
+    espece: Option<&str>,
 ) {
     let site = &index.sites[slot.site];
-    match world::icebreaker::regenerate_slot(world, site, seed, profil, difficulte) {
+    match world::icebreaker::regenerate_slot(world, site, seed, profil, difficulte, espece) {
         Ok(true) => {
             slot.arrival = crate::icebreaker_slots::arrival_pos(world, index, site, site.origin);
             crate::icebreaker_mission::set_dungeon(mission, sleep, slot.site, site);

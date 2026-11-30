@@ -839,6 +839,7 @@ impl Remplacable<IcebreakerDungeon> {
     /// The current one stays if none fits; says whether it was replaced.
     /// Icebreaker F.33: `profil`, the shape asked for (none: as the launcher says, or drawn by the seed).
     /// Icebreaker DF: `difficulte`, the one of the expedition (none: as the launcher says, or the default one).
+    /// Icebreaker ZO.3: `espece`, the species of its zone (none: as the launcher says, or drawn by the seed).
     pub fn regenerate(
         &self,
         land: &Land,
@@ -846,24 +847,36 @@ impl Remplacable<IcebreakerDungeon> {
         seed: u64,
         profil: Option<&str>,
         difficulte: Option<u8>,
+        espece: Option<&str>,
     ) -> Result<bool, String> {
         let world = land.size().map(|e| e as i32);
         let mut rng = ChaCha8Rng::seed_from_u64(seed);
-        let (plot, fits) =
-            IcebreakerDungeon::generate_inside(land, world, &mut rng, origin, |seed| {
-                let mission = dungeon::Mission::from_env(seed)?;
-                Ok(dungeon::Mission {
-                    profil: profil.map(String::from).or(mission.profil.clone()),
-                    difficulte: difficulte.or(mission.difficulte),
-                    ..mission
-                })
-            })?;
+        let (plot, fits) = IcebreakerDungeon::generate_inside(land, world, &mut rng, origin, |seed| {
+            mission_voulue(seed, profil, difficulte, espece)
+        })?;
         if fits {
             plot.log();
             self.replace(plot);
         }
         Ok(fits)
     }
+}
+
+/// The mission of a dungeon drawn again for an expedition: what the expedition asks for, else what the launcher
+/// says.
+fn mission_voulue(
+    seed: u64,
+    profil: Option<&str>,
+    difficulte: Option<u8>,
+    espece: Option<&str>,
+) -> Result<dungeon::Mission, String> {
+    let mission = dungeon::Mission::from_env(seed)?;
+    Ok(dungeon::Mission {
+        profil: profil.map(String::from).or(mission.profil.clone()),
+        difficulte: difficulte.or(mission.difficulte),
+        race: espece.map(String::from).or(mission.race.clone()),
+        ..mission
+    })
 }
 
 #[cfg(test)]
@@ -898,6 +911,24 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// Icebreaker ZO.3 (design/zones.md, « Les zones ») : le donjon de la zone est peuplé de l'espèce de la zone
+    /// (les morts-vivants) ; sans zone, l'espèce du lanceur ou celle de la graine.
+    #[test]
+    fn the_dungeon_of_a_zone_has_its_species() {
+        let mission = mission_voulue(3, None, None, Some("draugr")).unwrap();
+        assert_eq!(mission.race.as_deref(), Some("draugr"));
+        assert_eq!(mission_voulue(3, None, None, None).unwrap().race, dungeon::Mission::from_env(3).unwrap().race);
+        let (plot, _) = IcebreakerDungeon::generate_inside(
+            &Land::empty(),
+            Vec2::broadcast(128),
+            &mut ChaCha8Rng::seed_from_u64(0),
+            Vec2::broadcast(64 * 32),
+            |seed| mission_voulue(seed, None, None, Some("draugr")),
+        )
+        .unwrap();
+        assert_eq!(plot.dungeon.species.as_deref(), Some("draugr"));
     }
 
     /// Too close to the edge, no dungeon fits: it is said.

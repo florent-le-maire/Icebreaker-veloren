@@ -49,6 +49,8 @@ pub struct Partance {
     pub profil: Option<String>,
     /// Icebreaker DF: the difficulty it chose, 1 to 6.
     pub difficulte: Option<u8>,
+    /// Icebreaker ZO.3: the species of the zone of its place (`zones.ron`; none: drawn as before).
+    pub espece: Option<String>,
     pub refait: bool,
     /// What was dug (`Grotte`, `Donjon`), its shape, its seed and its difficulty.
     pub grotte: Option<(&'static str, String, u64, u8)>,
