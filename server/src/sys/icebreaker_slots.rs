@@ -88,6 +88,17 @@ impl<'a> System<'a> for Sys {
                     .as_ref()
                     .is_some_and(|partance| !partance.refait && partance.site == slot.site);
             if (slot.occupied && !occupied) || wanted {
+                // Icebreaker ZO.4: the last player left, the expedition is over: its zone gains its XP, told before
+                // the traces of the mission are forgotten.
+                if slot.occupied && !occupied && let Some(etat) = crate::icebreaker_zones::zones().as_mut() {
+                    #[cfg(feature = "worldgen")]
+                    let reussie = crate::icebreaker_bilan::decompte_de(&new_plan.3, &rtsim, slot).is_some_and(|d| d.accomplie);
+                    #[cfg(not(feature = "worldgen"))]
+                    let reussie = false;
+                    let annonces =
+                        etat.finir(&common::icebreaker_zones::IcebreakerZones::actuel(), slot.site, reussie, rand::random());
+                    etat.annoncer(annonces);
+                }
                 #[cfg(feature = "worldgen")]
                 let forgotten = rtsim.forget_dungeon_traces(|wpos| slot.holds(wpos.xy().as_()));
                 #[cfg(not(feature = "worldgen"))]

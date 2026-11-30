@@ -14,11 +14,36 @@ pub struct Zone {
     pub lieu: Option<String>,
     /// L'espèce qui peuple la zone (`human`, `orc`, `dwarf`, `elf`, `draugr`, `danari`).
     pub espece: String,
+    /// Le nom de cette espèce affiché sur la carte (« Nains »).
+    pub peuple: String,
     /// Le centre de son ruban sur la carte du départ, en pixels de l'image de 1600 × 1050.
     pub carte: (i32, i32),
 }
 
 impl Zone {
+    /// Une zone qui a un lieu se choisit ; les autres sont « Bientôt ».
+    pub fn ouverte(&self) -> bool { self.lieu.is_some() }
+}
+
+/// Une zone telle que le départ la montre : ce que le serveur envoie au client pour la carte (ZO.5).
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
+pub struct VueZone {
+    pub nom: String,
+    /// Le nom de son espèce (« Nains »).
+    pub peuple: String,
+    /// Le `nom` de son lieu dans `lieux.ron` ; rien : « Bientôt ».
+    pub lieu: Option<String>,
+    pub niveau: u8,
+    /// L'XP gagnée à ce niveau, et ce qu'il faut pour le quitter (rien au plus haut niveau).
+    pub xp: u32,
+    pub seuil: Option<u32>,
+    /// Les difficultés de ses expéditions dans le lot.
+    pub lot: Vec<u8>,
+    /// Le centre de son ruban sur la carte, en pixels de l'image de 1600 × 1050.
+    pub carte: (i32, i32),
+}
+
+impl VueZone {
     /// Une zone qui a un lieu se choisit ; les autres sont « Bientôt ».
     pub fn ouverte(&self) -> bool { self.lieu.is_some() }
 }

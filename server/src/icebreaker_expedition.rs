@@ -51,6 +51,8 @@ pub struct Partance {
     pub difficulte: Option<u8>,
     /// Icebreaker ZO.3: the species of the zone of its place (`zones.ron`; none: drawn as before).
     pub espece: Option<String>,
+    /// Icebreaker ZO.4: the name of its place (`lieux.ron`), whose zone gains the XP of the expedition.
+    pub lieu: String,
     pub refait: bool,
     /// What was dug (`Grotte`, `Donjon`), its shape, its seed and its difficulty.
     pub grotte: Option<(&'static str, String, u64, u8)>,
@@ -376,6 +378,7 @@ pub struct Outcome {
 
 /// The command word of an answer to the expedition leader (`/expedition`), and
 /// back.
+#[cfg(test)]
 fn answer_word(id: u16) -> String {
     match id {
         JOIN => "rejoindre".to_string(),
@@ -401,11 +404,12 @@ fn answer_of_word(word: &str) -> Option<u16> {
 /// d'expédition, sinon ses inscrits, qui est prêt, et ce que le joueur peut
 /// faire.
 pub fn panneau_pour(player: Uid, fantome: bool, now: f64) -> common::icebreaker_panneau::Panneau {
-    panneau_de(expedition().as_ref(), player, fantome, now)
+    panneau_de(expedition().as_ref(), &vue_des_zones(), player, fantome, now)
 }
 
 fn panneau_de(
     expedition: Option<&Expedition>,
+    zones: &[common::icebreaker_zones::VueZone],
     player: Uid,
     fantome: bool,
     now: f64,
@@ -413,22 +417,36 @@ fn panneau_de(
     use common::icebreaker_panneau::{Action, Chiffre, Ligne, Panneau, Sorte, Ton};
     let refus = crate::icebreaker_registre::GHOST_REFUSAL;
     let Some(exp) = expedition else {
-        let mut panneau = Panneau::nouveau("globe", "Départ", "Où part l'expédition ?");
-        panneau.lignes = destinations()
-            .into_iter()
-            .map(|(index, lieu)| {
-                let ligne = Ligne::nouvelle(lieu.nom.clone()).icone("globe").action(
-                    Action::nouvelle("Choisir", &["expedition", &answer_word(index as u16)])
-                        .principale()
-                        .permise(lieu.actif && !fantome),
+        // Icebreaker ZO.4: the zones and the lot of expeditions (design/zones.md); one line per expedition of the
+        // lot, one greyed line per zone « Bientôt ».
+        let mut panneau = Panneau::nouveau("globe", "Départ", "Choisis une zone, puis une expédition.");
+        for (z, zone) in zones.iter().enumerate() {
+            let progres = match zone.seuil {
+                Some(seuil) => format!("{} · niveau {} · XP {} / {seuil}", zone.peuple, zone.niveau, zone.xp),
+                None => format!("{} · niveau {}", zone.peuple, zone.niveau),
+            };
+            if !zone.ouverte() {
+                panneau.lignes.push(
+                    Ligne::nouvelle(zone.nom.clone())
+                        .icone("globe")
+                        .sous_titre(format!("{} · bientôt", zone.peuple))
+                        .action(Action::nouvelle("Choisir", &["expedition", ZONE]).permise(false))
+                        .estompee(),
                 );
-                if lieu.actif {
-                    ligne
-                } else {
-                    ligne.sous_titre("pas encore ouvert").estompee()
-                }
-            })
-            .collect();
+                continue;
+            }
+            for (i, difficulte) in zone.lot.iter().enumerate() {
+                let (z, i) = ((z + 1).to_string(), (i + 1).to_string());
+                panneau.lignes.push(
+                    Ligne::nouvelle(format!("{} · tuer le chef · difficulté {difficulte}", zone.nom))
+                        .icone("globe")
+                        .sous_titre(progres.clone())
+                        .action(
+                            Action::nouvelle("Choisir", &["expedition", ZONE, &z, &i]).principale().permise(!fantome),
+                        ),
+                );
+            }
+        }
         return if fantome {
             panneau.message(refus, Sorte::Refus)
         } else {
@@ -485,15 +503,7 @@ fn panneau_de(
             let choisie = exp.profil.as_deref() == Some(preset.as_str());
             panneau.lignes.push(forme(format!("Forme {de} : {preset}"), &preset, choisie));
         }
-        // Icebreaker DF: the difficulty, 1 to 6, chosen by any member.
-        for n in 1..=common::icebreaker_difficulte::IcebreakerDifficulte::actuel().max() {
-            let choisie = exp.difficulte == n;
-            let ligne = Ligne::nouvelle(format!("Difficulté {n}")).icone("globe").action(
-                Action::nouvelle("Choisir", &["expedition", DIFFICULTE, &n.to_string()])
-                    .permise(membre && !choisie && !fantome),
-            );
-            panneau.lignes.push(if choisie { ligne.pastille("choisie", Ton::Or) } else { ligne });
-        }
+        // Icebreaker ZO.4: the difficulty is no longer chosen here, it is the one of the expedition of the lot.
     }
     match exp.member(player) {
         None => {
@@ -561,11 +571,16 @@ pub(crate) fn handle_expedition(
     // Icebreaker DF: `/expedition difficulte <1-6>`.
     let difficulte = args.first().is_some_and(|word| word == DIFFICULTE || word == "difficulté");
     let forme = args.first().is_some_and(|word| word == "forme");
+    // Icebreaker ZO.4: `/expedition zone <zone> <n>`, the expedition n of the lot of a zone.
+    let zone = args.first().is_some_and(|word| word == ZONE);
     let id = args.first().and_then(|word| answer_of_word(word));
-    if (id.is_none() && !forme && !difficulte) || ((forme || difficulte) && args.len() < 2) {
+    if (id.is_none() && !forme && !difficulte && !zone)
+        || ((forme || difficulte) && args.len() < 2)
+        || (zone && args.len() < 3)
+    {
         return Err(Content::Plain(
-            "/expedition <numéro de destination> [preset de grotte ou de donjon], forme <preset|hasard>, difficulte <1-6>, rejoindre, pret, \
-             attendre ou quitter"
+            "/expedition zone <zone> <expédition du lot>, <numéro de destination> [preset de grotte ou de donjon], forme \
+             <preset|hasard>, difficulte <1-6>, rejoindre, pret, attendre ou quitter"
                 .to_string(),
         ));
     }
@@ -589,6 +604,10 @@ pub(crate) fn handle_expedition(
     }
     if let Some(mot) = args.get(1).filter(|_| difficulte) {
         outcome = choose_difficulte_on(&mut expedition(), uid, &alias, mot);
+    }
+    if zone {
+        let vue = vue_des_zones();
+        outcome = choose_zone_on(&mut expedition(), uid, &alias, &vue, &args[1], &args[2], now);
     }
     if let Some(reply) = outcome.reply {
         server.notify_client(client, ServerGeneral::server_msg(ChatType::Meta, Content::Plain(reply)));
@@ -656,6 +675,71 @@ fn choose_difficulte_on(expedition: &mut Option<Expedition>, player: Uid, alias:
     if exp.difficulte != difficulte {
         outcome.announce.push(format!("{alias} choisit la difficulté {difficulte}."));
         exp.difficulte = difficulte;
+    }
+    outcome
+}
+
+/// Icebreaker ZO.4: the word of `/expedition zone <zone> <n>`.
+pub const ZONE: &str = "zone";
+
+/// Icebreaker ZO.4: the zones as the « Départ » shows them (none before the zones are loaded).
+pub fn vue_des_zones() -> Vec<common::icebreaker_zones::VueZone> {
+    crate::icebreaker_zones::zones()
+        .as_ref()
+        .map(|etat| etat.vue(&common::icebreaker_zones::IcebreakerZones::actuel()))
+        .unwrap_or_default()
+}
+
+/// Icebreaker ZO.4: `player` chooses the expedition `rang` (from 1) of the lot of the zone `numero` (from 1, in the
+/// order of `zones`): its place and its difficulty. With no expedition yet, it prepares one; a member of the one
+/// being prepared for this place changes its difficulty.
+fn choose_zone_on(
+    expedition: &mut Option<Expedition>,
+    player: Uid,
+    alias: &str,
+    zones: &[common::icebreaker_zones::VueZone],
+    numero: &str,
+    rang: &str,
+    now: f64,
+) -> Outcome {
+    let mut outcome = Outcome::default();
+    let zone = numero.parse::<usize>().ok().and_then(|n| zones.get(n.checked_sub(1)?));
+    let Some(zone) = zone else {
+        outcome.reply = Some(format!("Les zones vont de 1 à {}.", zones.len()));
+        return outcome;
+    };
+    let Some(lieu) = zone.lieu.as_deref() else {
+        outcome.reply = Some(format!("{} n'est pas encore ouverte.", zone.nom));
+        return outcome;
+    };
+    let difficulte = rang.parse::<usize>().ok().and_then(|n| zone.lot.get(n.checked_sub(1)?)).copied();
+    let Some(difficulte) = difficulte else {
+        outcome.reply = Some(format!("{} propose {} expéditions.", zone.nom, zone.lot.len()));
+        return outcome;
+    };
+    let Some(destination) = lieux().iter().position(|l| l.nom == lieu) else {
+        outcome.reply = Some(format!("Le lieu {lieu} n'existe pas."));
+        return outcome;
+    };
+    match expedition.as_mut() {
+        None => {
+            outcome = answer_to(expedition, player, alias, destination as u16, now);
+            if let Some(exp) = expedition.as_mut() {
+                exp.difficulte = difficulte;
+            }
+        },
+        Some(exp) if exp.destination == destination && exp.member(player).is_some() => {
+            if exp.difficulte != difficulte {
+                outcome.announce.push(format!("{alias} choisit {}, difficulté {difficulte}.", zone.nom));
+                exp.difficulte = difficulte;
+            }
+        },
+        Some(exp) => {
+            outcome.reply = Some(format!(
+                "Une expédition vers {} se prépare déjà : rejoins-la ou attends son départ.",
+                exp.destination_name()
+            ));
+        },
     }
     outcome
 }
@@ -885,6 +969,38 @@ pub fn travel(client: &Client, lieu: &Lieu) {
 mod tests {
     use super::*;
 
+    /// Des zones comme le départ les montre : Grotte (niveau 2) et Ville (bientôt).
+    fn vue() -> Vec<common::icebreaker_zones::VueZone> {
+        use common::icebreaker_zones::VueZone;
+        vec![
+            VueZone { nom: "Grotte".into(), lieu: Some("Grotte".into()), niveau: 2, lot: vec![1, 1, 2, 2], ..VueZone::default() },
+            VueZone { nom: "Ville".into(), ..VueZone::default() },
+        ]
+    }
+
+    /// Icebreaker ZO.4 (design/zones.md, « Le lot d'expéditions ») : choisir une expédition du lot fixe le lieu de
+    /// sa zone et sa difficulté ; une zone « Bientôt » ou une expédition hors du lot ne se choisit pas.
+    #[test]
+    fn une_expedition_du_lot_fixe_le_lieu_et_la_difficulte() {
+        let lieux = |nom: &str| lieux().iter().position(|lieu| lieu.nom == nom);
+        let mut exp = None;
+        let refus = choose_zone_on(&mut exp, Uid(std::num::NonZeroU64::new(1).unwrap()), "Flo", &vue(), "2", "1", 0.0);
+        assert!(exp.is_none() && refus.reply.is_some(), "Ville est bientôt");
+        let refus = choose_zone_on(&mut exp, Uid(std::num::NonZeroU64::new(1).unwrap()), "Flo", &vue(), "1", "9", 0.0);
+        assert!(exp.is_none() && refus.reply.is_some(), "pas de 9e expédition");
+        choose_zone_on(&mut exp, Uid(std::num::NonZeroU64::new(1).unwrap()), "Flo", &vue(), "1", "3", 0.0);
+        let choisie = exp.as_ref().unwrap();
+        assert_eq!(Some(choisie.destination), lieux("Grotte"));
+        assert_eq!(choisie.difficulte, 2);
+        // Un membre en choisit une autre de la même zone : la difficulté suit.
+        choose_zone_on(&mut exp, Uid(std::num::NonZeroU64::new(1).unwrap()), "Flo", &vue(), "1", "1", 0.0);
+        assert_eq!(exp.as_ref().unwrap().difficulte, 1);
+        // Quelqu'un qui n'en est pas ne change rien.
+        let refus = choose_zone_on(&mut exp, Uid(std::num::NonZeroU64::new(2).unwrap()), "Sayanel", &vue(), "1", "4", 0.0);
+        assert!(refus.reply.is_some());
+        assert_eq!(exp.as_ref().unwrap().difficulte, 1);
+    }
+
     #[test]
     fn the_destinations_are_the_places_but_the_village() {
         let destinations = destinations();
@@ -985,9 +1101,10 @@ mod tests {
                 .collect::<Vec<_>>()
         };
 
-        // No expedition: the destinations, one line each; a ghost may not choose.
-        let libre = panneau_de(None, flo, false, 0.0);
-        assert_eq!(libre.lignes.len(), destinations().len());
+        // Icebreaker ZO.4: no expedition: one line per expedition of the lot, one greyed per zone « Bientôt »; a
+        // ghost may not choose.
+        let libre = panneau_de(None, &vue(), flo, false, 0.0);
+        assert_eq!(libre.lignes.len(), 4 + 1);
         assert!(libre.lignes.iter().any(|l| l.action.as_ref().is_some_and(|a| a.permise)));
         assert!(
             libre
@@ -997,7 +1114,7 @@ mod tests {
                 .all(|l| l.action.as_ref().is_some_and(|a| !a.permise)),
             "a closed destination is greyed"
         );
-        let fantome = panneau_de(None, flo, true, 0.0);
+        let fantome = panneau_de(None, &vue(), flo, true, 0.0);
         assert!(fantome.lignes.iter().all(|l| l.action.as_ref().is_some_and(|a| !a.permise)));
         assert_eq!(fantome.message.map(|(_, sorte)| sorte), Some(Sorte::Refus));
 
@@ -1013,7 +1130,7 @@ mod tests {
             profil: None,
             difficulte: 3,
         };
-        let dehors = panneau_de(Some(&exp), flo, false, 0.0);
+        let dehors = panneau_de(Some(&exp), &vue(), flo, false, 0.0);
         assert_eq!(commandes(&dehors), vec![("expedition rejoindre".to_string(), true, true)]);
 
         // Flo in, not ready: « Je suis prêt » is the main action, nobody leaves yet.
@@ -1022,7 +1139,7 @@ mod tests {
             alias: "Flo".into(),
             ready: false,
         });
-        let attente = panneau_de(Some(&exp), flo, false, 0.0);
+        let attente = panneau_de(Some(&exp), &vue(), flo, false, 0.0);
         assert_eq!(commandes(&attente), vec![
             ("expedition pret".to_string(), true, true),
             ("expedition quitter".to_string(), false, true)
@@ -1035,7 +1152,7 @@ mod tests {
         // Everyone ready, leaving at 5 s: the countdown, and waiting is offered.
         exp.members[1].ready = true;
         exp.departure = Some(5.0);
-        let depart = panneau_de(Some(&exp), flo, false, 1.2);
+        let depart = panneau_de(Some(&exp), &vue(), flo, false, 1.2);
         assert_eq!(commandes(&depart)[0], ("expedition attendre".to_string(), false, true));
         assert_eq!(depart.chiffres[1].valeur, texte("4 s"));
         assert_eq!(depart.message, Some((texte("Tous prêts : départ dans 4 s."), Sorte::Reussite)));
@@ -1102,7 +1219,7 @@ mod tests {
         assert!(donjon.iter().any(|p| p == "plat"), "{donjon:?}");
         let chosen = choose_forme_on(&mut exp, flo, "Flo", "plat", &donjon);
         assert!(chosen.announce[0].contains("forme du donjon : plat"), "{:?}", chosen.announce);
-        let panneau = panneau_de(exp.as_ref(), flo, false, 0.0);
+        let panneau = panneau_de(exp.as_ref(), &vue(), flo, false, 0.0);
         assert!(panneau.lignes.iter().any(|l| matches!(&l.titre, Content::Plain(t) if t == "Forme du donjon : plat")));
         assert_eq!(exp.as_ref().unwrap().profil.as_deref(), Some("plat"));
 
@@ -1126,17 +1243,12 @@ mod tests {
         assert_eq!((chosen.reply, chosen.announce), (None, vec!["Flo choisit la difficulté 5.".to_string()]));
         assert!(choose_difficulte_on(&mut exp, flo, "Flo", "5").announce.is_empty());
         assert_eq!(exp.as_ref().unwrap().destination_name(), "Grotte — gouffre, difficulté 5");
-        let panneau = panneau_de(exp.as_ref(), flo, false, 0.0);
-        let choisies: Vec<bool> = panneau
-            .lignes
-            .iter()
-            .filter(|l| matches!(&l.titre, Content::Plain(t) if t.starts_with("Difficulté ")))
-            .map(|l| l.pastille.is_some())
-            .collect();
-        assert_eq!(choisies, vec![false, false, false, false, true, false]);
+        let panneau = panneau_de(exp.as_ref(), &vue(), flo, false, 0.0);
+        // Icebreaker ZO.4: the panel no longer offers a difficulty, it is the one of the expedition of the lot.
+        assert!(!panneau.lignes.iter().any(|l| matches!(&l.titre, Content::Plain(t) if t.starts_with("Difficulté "))));
         let (departure, _) = tick_on(&mut exp.clone(), 1.0e9, |_| true, |_| true);
         assert!(departure.is_none(), "personne n'est prêt");
-        let panneau = panneau_de(exp.as_ref(), flo, false, 0.0);
+        let panneau = panneau_de(exp.as_ref(), &vue(), flo, false, 0.0);
         let titre = |l: &common::icebreaker_panneau::Ligne| match &l.titre {
             Content::Plain(titre) => titre.clone(),
             _ => String::new(),
@@ -1148,7 +1260,7 @@ mod tests {
         let gouffre = formes.iter().find(|l| titre(l).ends_with("gouffre")).expect("le preset gouffre");
         assert_eq!(action(gouffre), Some(false), "déjà choisie");
         // Sayanel, not in, cannot choose from the panel.
-        let dehors = panneau_de(exp.as_ref(), sayanel, false, 0.0);
+        let dehors = panneau_de(exp.as_ref(), &vue(), sayanel, false, 0.0);
         assert!(dehors.lignes.iter().filter(|l| titre(l).starts_with("Forme")).all(|l| action(l) == Some(false)));
         // It leaves with the shape; back to the seed with « hasard ».
         answer_to(&mut exp, flo, "Flo", READY, 0.0);

@@ -4,16 +4,17 @@
 //   nom     : le nom affiché sur la carte du départ
 //   lieu    : le `nom` du lieu dans lieux.ron ; None = pas encore de lieu, la zone est « Bientôt »
 //   espece  : l'espèce qui peuple la zone (human, orc, dwarf, elf, draugr, danari)
+//   peuple  : le nom de cette espèce affiché sur la carte
 //   carte   : centre du ruban de la zone sur la carte du départ, en pixels de l'image de 1600 × 1050
 // Les zones gardent leur ordre : `/expedition zone <n> ...` compte à partir de 1 dans cette liste.
 (
     zones: [
-        (nom: "Donjon", lieu: Some("Donjon généré"), espece: "draugr", carte: (590, 928)),
-        (nom: "Grotte", lieu: Some("Grotte"), espece: "dwarf", carte: (720, 400)),
-        (nom: "Forêt", lieu: Some("Forêt"), espece: "danari", carte: (1040, 300)),
-        (nom: "Ville", lieu: None, espece: "human", carte: (1400, 310)),
-        (nom: "Cieux", lieu: None, espece: "elf", carte: (600, 212)),
-        (nom: "Canyon", lieu: None, espece: "orc", carte: (290, 360)),
+        (nom: "Donjon", lieu: Some("Donjon généré"), espece: "draugr", peuple: "Morts-vivants", carte: (590, 928)),
+        (nom: "Grotte", lieu: Some("Grotte"), espece: "dwarf", peuple: "Nains", carte: (720, 400)),
+        (nom: "Forêt", lieu: Some("Forêt"), espece: "danari", peuple: "Danari", carte: (1040, 300)),
+        (nom: "Ville", lieu: None, espece: "human", peuple: "Humains", carte: (1400, 310)),
+        (nom: "Cieux", lieu: None, espece: "elf", peuple: "Elfes", carte: (600, 212)),
+        (nom: "Canyon", lieu: None, espece: "orc", peuple: "Orcs", carte: (290, 360)),
     ],
     // Expéditions par zone ouverte dans le lot ; la zone la plus haute en reçoit de plus si les règles du lot
     // ne tiennent pas autrement.

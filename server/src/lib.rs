@@ -41,6 +41,8 @@ pub mod icebreaker_salle;
 pub mod icebreaker_services;
 pub mod icebreaker_slots;
 pub mod icebreaker_treasury;
+// Icebreaker ZO.4 : niveau, XP et lot des zones de la partie.
+pub mod icebreaker_zones;
 pub mod icebreaker_village;
 pub mod icebreaker_warehouse;
 // Icebreaker : le fantôme du village a un corps (jalon FT).
@@ -711,6 +713,8 @@ impl Server {
                 campaign_dir.clone(),
                 village_npc_pos(0),
             ));
+        // Icebreaker ZO.4: the level and the XP of the zones, kept in the campaign.
+        icebreaker_zones::charger(campaign_dir.clone());
         state
             .ecs_mut()
             .insert(icebreaker_treasury::IcebreakerTreasury::new(

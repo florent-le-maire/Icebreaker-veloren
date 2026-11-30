@@ -156,6 +156,11 @@ pub fn rentrer(server: &mut Server, client: EcsEntity) -> Result<(), Content> {
                 .read_storage::<comp::Pos>()
                 .get(client)
                 .and_then(|pos| slots.at(pos.0.xy()));
+            // Icebreaker ZO.4: one of the party comes back alive, its zone gains the XP of survival.
+            let vivant = ecs.read_storage::<comp::Health>().get(client).is_some_and(|h| !h.is_dead);
+            if let (Some(slot), true, Some(etat)) = (slot, vivant, crate::icebreaker_zones::zones().as_mut()) {
+                etat.survivant(slot.site);
+            }
             crate::icebreaker_bilan::Retour {
                 lieu: slot
                     .map(|slot| crate::icebreaker_expedition::nom_du_site(&slot.name))

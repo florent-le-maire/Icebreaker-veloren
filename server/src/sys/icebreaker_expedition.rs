@@ -149,9 +149,17 @@ impl<'a> System<'a> for Sys {
             if let Some((lieu, profil, seed, difficulte)) = &partance.grotte {
                 tracing::info!(lieu, profil, seed, difficulte, "Icebreaker: the party arrives in its cave or dungeon");
             }
+            // Icebreaker ZO.4: the expedition of its zone begins.
+            if let Some(etat) = crate::icebreaker_zones::zones().as_mut() {
+                let difficulte = partance.difficulte.unwrap_or(1);
+                etat.commencer(&common::icebreaker_zones::IcebreakerZones::actuel(), slot.site, &partance.lieu, difficulte);
+            }
             let members = partance.members.into_iter().filter(|entity| positions.contains(*entity)).collect();
             arriver(slot.arrival, members, partance.grotte);
         }
+        // Icebreaker ZO.4: what the end of an expedition brought its zone.
+        let annonces = crate::icebreaker_zones::zones().as_mut().map(|etat| etat.annonces()).unwrap_or_default();
+        annonces.into_iter().for_each(tell_all);
 
         let Some((lieu, members, profil, difficulte)) = departure else {
             return;
@@ -177,6 +185,7 @@ impl<'a> System<'a> for Sys {
                     difficulte: Some(difficulte),
                     // Icebreaker ZO.3: the species of the zone of this place.
                     espece: common::icebreaker_zones::IcebreakerZones::actuel().espece_du_lieu(&lieu.nom).map(String::from),
+                    lieu: lieu.nom.clone(),
                     refait: false,
                     grotte: None,
                 });
