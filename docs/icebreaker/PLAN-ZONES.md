@@ -4,7 +4,7 @@ Demandé par Flo le 2026-11-30 : le départ de la maquette (planche « Expeditio
 une carte avec une zone par lieu, son espèce, son niveau, son XP de zone et un lot d'expéditions. Règles :
 `design/zones.md`. Remplace B.19 de `PLAN-PLAYTEST.md` ; le boss de zone (B.20) vient après.
 
-Worktree : `../Veloren-zones`, branche `icebreaker-zones`.
+Fait et vu en jeu (Flo, 2026-11-30) ; worktree supprimé. Résumé : `HISTORIQUE.md`.
 
 - [x] **ZO.1 Design, données, plan** — `design/zones.md`, `assets/icebreaker/zones.ron` (zones, espèces, places sur
   la carte, expéditions par zone, XP), ce plan, le jalon dans `README.md`, B.19 renvoyé ici, Tranché dans

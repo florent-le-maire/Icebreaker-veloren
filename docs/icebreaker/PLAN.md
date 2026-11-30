@@ -359,10 +359,6 @@ Ce que les tâches cochées n'ont vérifié qu'en test ou au client texte (déta
 `PLAN-GROTTE.md`). À parcourir dans le vrai client, en campagne, à deux si possible ; barrer ce qui est vu, ouvrir une
 tâche pour ce qui casse.
 
-- [ ] ZO (départ par zones, 2026-11-30, `PLAN-ZONES.md`) : au Départ, cliquer à la souris une pastille de la carte
-  puis « Partir » (vu seulement par le pilotage sans les mains) ; finir une expédition en tuant le chef (bonus
-  d'XP) et en voir une monter de niveau ; trois zones, un lot par retour ; danari en forêt, draugr au donjon.
-
 - [ ] EN (endurance, 2026-11-27) : au lieu d'entraînement, vider la barre en frappant l'air
   (à sec, plus de coup), chronométrer la remontée (~0,8 + 2,8 s) ; lever le bouclier face à `/entrainement ennemi`
   jusqu'à la garde brisée ; un ennemi garde son rythme de compétences.

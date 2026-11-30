@@ -435,3 +435,15 @@ Une carte en volume du lieu, qu'on tourne à la souris, avec les objectifs en ro
 - [x] **CA.7 Une carte lisible dans les grottes** (Flo, 2026-11-29) — la carte a une teinte, le bloc s'y devine
   seulement ; un trait cerne la forme et ce qui passe devant ; la lumière suit la pente ; flèche de « moi » cernée.
   Vu au vrai client sans les mains (grotte, donjon généré) ; vu en jeu par Flo (2026-11-30). `bc2ed5c4`
+
+## Jalon ZO — Partir en expédition par zones (Flo, 2026-11-30) — vu en jeu le 2026-11-30
+
+Plan et détail : `PLAN-ZONES.md` ; règles : `design/zones.md`.
+
+- [x] **ZO.1 Design, données, plan** — zones, peuples, XP, règles du lot ; planche du canvas. `2a540754`
+- [x] **ZO.2 Règles pures** — tirage du lot, gain d'XP, montée de niveau (`common/src/icebreaker_zones.rs`). `bf68e156`
+- [x] **ZO.3 L'espèce de la zone** — draugr au donjon, nains à la grotte, danari à la forêt. `0b70bee2`
+- [x] **ZO.4 Serveur** — niveau et XP gardés dans la partie, lot, `/expedition zone`, annonce de fin. `8b3a89d8`
+- [x] **ZO.5 La carte du départ** — décor de la maquette, rubans, niveaux, XP, pastilles, « Partir ». `400c29ef`
+- [x] **ZO.6 Wiki et classeur** — fiche « Les zones et le départ », tableau « XP de zone ». `8ad15154`
+Vu en jeu par Flo (2026-11-30) : « tout est bon ».
