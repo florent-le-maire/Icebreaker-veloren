@@ -313,3 +313,9 @@ Petites décisions, par date ; les règles qui en sortent sont dans le fichier i
   quelques-uns en hauteur, rien à moins de 30 blocs de l'arrivée.
 - **2026-11-26 (Flo, `PLAN-IA.md`)** : Q69, tout le jalon IA d'affilée, sans attendre le playtest (« finir le plan IA,
   je testerai à la fin »). IA.3 à IA.11 sont codés ; IA.12 à IA.15 attendent une réponse (Q50, Q74, Q75) ou l'essai.
+- **2026-11-30 (Flo, `design/zones.md`, `PLAN-ZONES.md`)** : départ par zones. (1) une zone = une espèce : donjon
+  morts-vivants, grotte nains, forêt danari, ville humains, cieux elfes, canyon orcs (les trois derniers « bientôt ») ;
+  (2) une seule mission, tuer le chef ; (3) XP de zone : de l'XP en sortant vivant, un bonus si la mission est
+  réussie, plus à haute difficulté ; environ 3 réussites à la difficulté N pour passer la zone au niveau N+1 ;
+  (4) le lot : plafond par le niveau de la zone, au moins une expédition au niveau de chaque zone, et toutes les
+  difficultés de 1 au plus haut niveau présentes ; (5) la carte de la maquette directement en jeu.

@@ -1,0 +1,27 @@
+# Jalon ZO — Partir en expédition par zones
+
+Demandé par Flo le 2026-11-30 : le départ de la maquette (planche « Expedition » du canvas de l'interface, 1280×840),
+une carte avec une zone par lieu, son espèce, son niveau, son XP de zone et un lot d'expéditions. Règles :
+`design/zones.md`. Remplace B.19 de `PLAN-PLAYTEST.md` ; le boss de zone (B.20) vient après.
+
+Worktree : `../Veloren-zones`, branche `icebreaker-zones`.
+
+- [ ] **ZO.1 Design, données, plan** — `design/zones.md`, `assets/icebreaker/zones.ron` (zones, espèces, places sur
+  la carte, expéditions par zone, XP), ce plan, le jalon dans `README.md`, B.19 renvoyé ici, Tranché dans
+  `QUESTIONS.md` ; la planche du canvas suit les règles (pastilles du lot avec le chef, espèce, barre d'XP).
+- [ ] **ZO.2 Règles pures** — `common/src/icebreaker_zones.rs` : tirage du lot (plafond, niveau de la zone, toutes
+  les difficultés, places en plus si besoin, même graine même lot), gain d'XP (survie, bonus, selon la difficulté),
+  montée de niveau (plafond 6). TDD, chaque test cite sa règle.
+  *Fin* : `cargo test -p veloren-common icebreaker_zones` vert.
+- [ ] **ZO.3 L'espèce de la zone** — l'emplacement d'une zone est peuplé de l'espèce de la zone (draugr au donjon,
+  nains à la grotte, danari à la forêt) au lieu d'un tirage parmi les six ; un lieu lancé seul garde le tirage.
+  *Fin* : un test de génération par lieu, tous les ennemis de l'espèce imposée.
+- [ ] **ZO.4 Serveur : niveau, XP et lot** — état des zones dans la partie ; lot tiré au lancement et après chaque
+  retour ; choisir une expédition du lot fixe le lieu et la difficulté ; `/expedition zone <zone> <n>` ; au retour,
+  XP gagnée et niveau monté dans le bilan et le chat.
+  *Fin* : au client texte, une expédition réussie monte l'XP de sa zone, toujours là après une relance du serveur.
+- [ ] **ZO.5 La carte du départ** — le bâtiment Départ ouvre la carte de la maquette : décor en image, rubans,
+  écu de niveau, barre d'XP, espèce, pastilles du lot, zones « Bientôt », fiche de la mission et bouton « Partir » ;
+  positions dans `zones.ron`.
+  *Fin* : captures du vrai client sans les mains : la carte, une pastille choisie, le départ.
+- [ ] **ZO.6 Wiki et classeur** — fiche `wiki/zones.md` avec capture ; XP de zone dans le classeur d'équilibrage.

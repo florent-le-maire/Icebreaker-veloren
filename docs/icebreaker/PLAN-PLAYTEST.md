@@ -316,7 +316,8 @@ rôle du contrat. Les patrouilles toutes les 12 minutes (B.4) restent à discute
 - [ ] **B.18 Collecter** — des champignons violets posés exprès dans le lieu (nombre posé et nombre demandé en
   données) ; une caisse à l'arrivée ; la mission est gagnée quand le nombre demandé est déposé dans la caisse.
   *Fin* : déposer le dernier champignon gagne la mission ; les avoir dans le sac ne suffit pas.
-- [ ] **B.19 Zones et choix de la mission** — (difficulté : le « niveau » d'une zone plafonne la difficulté 1 à 6
+- [ ] **B.19 Zones et choix de la mission** — *repris par le jalon ZO (`PLAN-ZONES.md`, `design/zones.md`, Flo
+  2026-11-30)*. (difficulté : le « niveau » d'une zone plafonne la difficulté 1 à 6
   de ses expéditions, et le lot proposé, toutes zones confondues, a toujours au moins une expédition de difficulté 1,
   `design/difficulte.md`, Flo 2026-11-25) les zones en données (lieu, thème : race, réglage de grotte) ; le panneau
   Départ les liste, chacune avec son niveau et ses missions ; une expédition faite dans la zone monte son **niveau

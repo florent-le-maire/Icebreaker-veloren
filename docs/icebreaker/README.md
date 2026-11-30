@@ -30,6 +30,7 @@ vision sont dans `../Icebreaker` ; ce dossier contient ce qu'il faut pour travai
 | `PLAN-CLASSES.md` | Armes, classes et compétences : jeux d'armes, ultime, passif, maîtrise, salle d'armes (jalon A) |
 | `PLAN-PLAYTEST.md` | Feuille de route d'avant playtest (liste de Flo, 2026-11-16) : neuf chantiers, leurs tâches (F.10+, U.13+, B.16+, AM, L.6, X.18, E.17+) |
 | `PLAN-FORET.md` | La région Forêt : générateur à deux étages (sentiers, plateformes, ponts) et atelier de réglage (jalon FO) |
+| `PLAN-ZONES.md` | Jalon ZO : zones d'expédition, niveau et XP de zone, lot d'expéditions, carte du départ |
 | `PLAN-FANTOME.md` | Le fantôme du village : un corps bleu translucide qui plane, à la place du spectateur (jalon FT) |
 | `PLAN-IA.md` | L'IA de nos six espèces : un cerveau à nous branché en un point de Veloren (jalon IA, décision `0024`) |
 | `A-FAIRE.md` | Todos de l'équipe (wiki local) : « Ouvert » à traiter en début de session, puis « Pris en compte » |
@@ -77,6 +78,7 @@ vision sont dans `../Icebreaker` ; ce dossier contient ce qu'il faut pour travai
 | RO | La roue des objets (Tab tenu) | `HISTORIQUE.md` | fait, vu en jeu (Flo, 2026-11-27) | — (supprimé) |
 | CA | La carte 3D de l'expédition (objet du sac) | `HISTORIQUE.md` | fait, vu en jeu (Flo, 2026-11-27) ; CA.7 (lisible dans les grottes) vu en jeu (Flo, 2026-11-30) | — (supprimé) |
 | EN | Endurance façon FromSoftware (joueurs) | `PLAN.md` (règles : `design/combat.md`) | EN.1 à EN.4 codés le 2026-11-27 ; pas vu en jeu | `Veloren-endurance` |
+| ZO | Partir en expédition par zones (niveau et XP de zone, lot) | `PLAN-ZONES.md` (règles : `design/zones.md`) | plan validé le 2026-11-30 | `Veloren-zones` |
 
 Les « tâches H », « piste Z », « 2D.x » qu'on croise dans `design/` sont celles du projet Godot, pas des nôtres.
 

@@ -67,7 +67,7 @@ flèche tue toujours un mage en un coup.**
 - Le lot d'expéditions et les zones (B.19, B.20), règle ci-dessous.
 - Le terrain, les pièges, la difficulté selon le nombre de joueurs (`design/creatures.md`, pas codée).
 
-## Le lot d'expéditions (Flo, 2026-11-25, ex-Q68 ; à coder avec les zones, B.19)
+## Le lot d'expéditions (Flo, 2026-11-25, ex-Q68 ; précisé le 2026-11-30 : `design/zones.md`, jalon ZO)
 
 Aujourd'hui le groupe choisit librement sa difficulté. Avec les zones, le panneau Départ proposera un **lot
 d'expéditions**, chacune avec sa difficulté :
