@@ -33,6 +33,8 @@ members = [
     "icebreaker-caverne",
     # Icebreaker : la forme des forêts et son atelier (docs/icebreaker/PLAN-FORET.md)
     "icebreaker-foret",
+    # Icebreaker : la forme des canyons et son atelier (docs/icebreaker/PLAN-CANYON.md)
+    "icebreaker-canyon",
     # Icebreaker : nos modèles voxel, générés par du code (docs/icebreaker/PLAN-PLAYTEST.md, F.23)
     "icebreaker-modeles",
     # Icebreaker : le classeur d'équilibrage (docs/icebreaker/PLAN-PLAYTEST.md, § 8)

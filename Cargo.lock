@@ -3621,6 +3621,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "icebreaker-canyon"
+version = "0.1.0"
+dependencies = [
+ "icebreaker-caverne",
+ "image",
+ "ron",
+ "serde",
+]
+
+[[package]]
 name = "icebreaker-caverne"
 version = "0.1.0"
 dependencies = [

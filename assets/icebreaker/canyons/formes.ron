@@ -1,0 +1,32 @@
+// Icebreaker : la forme des canyons (docs/icebreaker/PLAN-CANYON.md, jalon CY). Chaque profil est un jeu de réglages
+// du générateur (icebreaker-canyon) ; la graine d'un canyon en tire un selon les poids. Les réglages absents gardent
+// leur valeur par défaut (icebreaker-canyon/src/lib.rs, `forme!` : nom, défaut, bornes, libellé).
+// Pour régler : `.\icebreaker.ps1 canyon` ouvre l'atelier ; « Enregistrer le preset » écrit ici le profil.
+// Poids 0 : jamais tiré, seulement choisi.
+(
+    profils: {
+        // Un ravin étroit et court : trois terrasses, vite descendu.
+        "ravin": (
+            poids: 1.0,
+            forme: (
+                emprise: 110.0, profondeur: 60.0, largeur: 35.0, terrasses: 3.0, affluents: 2.0, buttes: 1.0,
+                butte_rayon: 7.0,
+            ),
+        ),
+        // La gorge de tous les jours : quatre terrasses, des canyons latéraux, quelques buttes.
+        "gorge": (
+            poids: 1.0,
+            forme: (
+                emprise: 160.0, profondeur: 120.0, largeur: 60.0, terrasses: 4.0, affluents: 3.0, buttes: 3.0,
+            ),
+        ),
+        // Le grand canyon : deux cents blocs de dénivelé, de larges terrasses, de hautes buttes.
+        "grand": (
+            poids: 0.5,
+            forme: (
+                emprise: 250.0, profondeur: 200.0, largeur: 100.0, terrasses: 6.0, talus: 0.3, lit: 7.0,
+                riviere: 2.0, affluents: 5.0, buttes: 6.0, butte_rayon: 14.0,
+            ),
+        ),
+    },
+)
