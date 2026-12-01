@@ -15,7 +15,7 @@ Une **zone** est un lieu d'expédition avec son espèce d'ennemis. Pour le momen
 | Forêt | danari | ouverte |
 | Ville | humains | bientôt (pas de lieu) |
 | Cieux | elfes | bientôt (pas de lieu) |
-| Canyon | orcs | bientôt (pas de lieu) |
+| Canyon | orcs | ouverte (jalon CY, 2026-12-01) |
 
 Une zone « bientôt » est grisée sur la carte et ne se choisit pas. Plus tard on pourra croiser plusieurs espèces dans
 une zone (des nains dans la ville) : pas dans cette version.
@@ -65,5 +65,5 @@ Le lot est tiré au lancement du serveur et après chaque retour d'expédition ;
 
 - Les boss de zone aux niveaux 2, 4 et 6 (B.20, Q56) : le niveau monte sans boss pour le moment.
 - Les autres missions (explorer, nettoyer, collecter : B.17, B.18).
-- Les lieux ville, cieux et canyon.
+- Les lieux ville et cieux.
 - La récompense selon la difficulté (même butin partout, ex-Q67).

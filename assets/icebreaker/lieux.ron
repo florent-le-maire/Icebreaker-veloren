@@ -27,4 +27,6 @@
     // Icebreaker FO.6 : la forêt (docs/icebreaker/PLAN-FORET.md). En dernier, pour ne pas changer le numéro des
     // autres destinations de `/expedition`.
     (nom: "Forêt", arguments: ["donjon", "-Site", "Foret"], port: 14170, actif: true),
+    // Icebreaker CY.8 : le canyon (docs/icebreaker/PLAN-CANYON.md), en dernier lui aussi (`/expedition 7`).
+    (nom: "Canyon", arguments: ["donjon", "-Site", "Canyon"], port: 14180, actif: true),
 ]

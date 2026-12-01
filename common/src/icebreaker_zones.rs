@@ -283,7 +283,8 @@ mod tests {
         assert!(especes.contains(&("Forêt", "danari", true)));
         assert!(especes.contains(&("Ville", "human", false)));
         assert!(especes.contains(&("Cieux", "elf", false)));
-        assert!(especes.contains(&("Canyon", "orc", false)));
+        // Icebreaker CY.8 : le canyon a son lieu.
+        assert!(especes.contains(&("Canyon", "orc", true)));
     }
 
     // « Une zone est un lieu d'expédition avec son espèce d'ennemis. »
@@ -293,6 +294,7 @@ mod tests {
         assert_eq!(z.espece_du_lieu("Donjon généré"), Some("draugr"));
         assert_eq!(z.espece_du_lieu("Grotte"), Some("dwarf"));
         assert_eq!(z.espece_du_lieu("Forêt"), Some("danari"));
+        assert_eq!(z.espece_du_lieu("Canyon"), Some("orc"));
         assert_eq!(z.espece_du_lieu("Entraînement"), None);
     }
 

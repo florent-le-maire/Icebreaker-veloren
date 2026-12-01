@@ -8,5 +8,7 @@
         ("Grotte", 1),
         // Icebreaker FO.6 : une forêt (docs/icebreaker/PLAN-FORET.md).
         ("Foret", 1),
+        // Icebreaker CY.8 : un canyon (docs/icebreaker/PLAN-CANYON.md).
+        ("Canyon", 1),
     ],
 )

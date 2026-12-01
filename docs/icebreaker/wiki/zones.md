@@ -29,7 +29,7 @@ Une **zone** est un lieu d'expédition avec ses ennemis. Pour le moment, chaque 
 | Forêt | danari | ouverte |
 | Ville | humains | bientôt |
 | Cieux | elfes | bientôt |
-| Canyon | orcs | bientôt |
+| Canyon | orcs | ouverte |
 
 Plus tard, on pourra croiser plusieurs peuples dans une zone (des nains en ville).
 
@@ -77,5 +77,5 @@ comme avant.
 
 ## Pas encore
 
-Les boss de zone aux niveaux 2, 4 et 6, les autres missions (explorer, nettoyer, collecter), les lieux Ville, Cieux et
-Canyon.
+Les boss de zone aux niveaux 2, 4 et 6, les autres missions (explorer, nettoyer, collecter), les lieux Ville et
+Cieux.

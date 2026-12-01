@@ -63,6 +63,8 @@ pub const SITE_GROTTE: &str = "Grotte";
 pub const SITE_GENERE: &str = "Genere";
 // Icebreaker FO.6 : la forêt.
 pub const SITE_FORET: &str = "Foret";
+// Icebreaker CY.8 : le canyon.
+pub const SITE_CANYON: &str = "Canyon";
 
 /// Icebreaker F.33: a destination whose shape a party chooses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -70,6 +72,7 @@ pub enum FormeLieu {
     Grotte,
     Donjon,
     Foret,
+    Canyon,
 }
 
 impl FormeLieu {
@@ -78,6 +81,7 @@ impl FormeLieu {
             SITE_GROTTE => Some(Self::Grotte),
             SITE_GENERE => Some(Self::Donjon),
             SITE_FORET => Some(Self::Foret),
+            SITE_CANYON => Some(Self::Canyon),
             _ => None,
         }
     }
@@ -88,6 +92,7 @@ impl FormeLieu {
             Self::Grotte => "de la grotte",
             Self::Donjon => "du donjon",
             Self::Foret => "de la forêt",
+            Self::Canyon => "du canyon",
         }
     }
 
@@ -97,6 +102,7 @@ impl FormeLieu {
             Self::Grotte => world::icebreaker::grotte_presets(),
             Self::Donjon => world::icebreaker::dungeon_presets(),
             Self::Foret => world::icebreaker::foret_presets(),
+            Self::Canyon => world::icebreaker::canyon_presets(),
         }
     }
 }
@@ -666,7 +672,7 @@ fn choose_difficulte_on(expedition: &mut Option<Expedition>, player: Uid, alias:
         return outcome;
     };
     if exp.forme().is_none() {
-        outcome.reply = Some("La difficulté ne se choisit que pour un donjon généré, une grotte ou une forêt.".to_string());
+        outcome.reply = Some("La difficulté ne se choisit que pour un donjon généré, une grotte, une forêt ou un canyon.".to_string());
         return outcome;
     }
     let max = common::icebreaker_difficulte::IcebreakerDifficulte::actuel().max();
@@ -1024,6 +1030,10 @@ mod tests {
         assert_eq!(nom_du_site(SITE_FORET), "Forêt");
         assert!(destinations().iter().any(|(_, lieu)| lieu.site() == Some(SITE_FORET)));
         assert!(FormeLieu::of_site(SITE_FORET).is_some_and(|f| f.presets().contains(&"immense".to_string())));
+        // Icebreaker CY.8 : le canyon aussi, en dernier (les numéros de `/expedition` ne changent pas).
+        assert_eq!(nom_du_site(SITE_CANYON), "Canyon");
+        assert_eq!(destinations().last().and_then(|(_, lieu)| lieu.site()), Some(SITE_CANYON));
+        assert!(FormeLieu::of_site(SITE_CANYON).is_some_and(|f| f.presets().contains(&"gorge".to_string())));
         // Un site qui n'est pas dans `lieux.ron` garde son nom.
         assert_eq!(nom_du_site("Ailleurs"), "Ailleurs");
     }
