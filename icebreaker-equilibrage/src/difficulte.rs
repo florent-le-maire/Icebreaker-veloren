@@ -10,11 +10,11 @@ use anyhow::{Result, anyhow};
 use common::icebreaker_difficulte::IcebreakerDifficulte;
 use rust_xlsxwriter::{Color, ConditionalFormatDataBar, Format, Worksheet};
 use vek::Vec3;
-use world::icebreaker::{foret, grotte};
+use world::icebreaker::{canyon, foret, grotte};
 
 pub const ONGLET: &str = "Difficulté";
 const ACCENT: u32 = 0xBE185D;
-/// Grottes et forêts générées par difficulté (le donjon : les cas de l'onglet Expéditions).
+/// Grottes, forêts et canyons générés par difficulté (le donjon : les cas de l'onglet Expéditions).
 const GRAINES: u64 = 6;
 
 /// Une difficulté, ses réglages et ce qu'on a compté.
@@ -30,15 +30,16 @@ pub struct Ligne {
     pub habilete: String,
     /// Poids guerrier / archer / mage, ou « tirage du lieu ».
     pub classes: String,
-    /// Ennemis en moyenne : donjon moyen, grotte, forêt.
+    /// Ennemis en moyenne : donjon moyen, grotte, forêt, canyon.
     pub donjon: f64,
     pub grotte: f64,
     pub foret: f64,
+    pub canyon: f64,
 }
 
 impl Ligne {
-    /// Les ennemis des trois lieux, ensemble.
-    fn ennemis(&self) -> f64 { self.donjon + self.grotte + self.foret }
+    /// Les ennemis des quatre lieux, ensemble.
+    fn ennemis(&self) -> f64 { self.donjon + self.grotte + self.foret + self.canyon }
 }
 
 /// Les six lignes : les réglages lus, les lieux générés à chaque difficulté.
@@ -47,6 +48,7 @@ pub fn lire(d: &Donnees) -> Result<Vec<Ligne>> {
     let defaut = difficultes.borne(None);
     let mut grottes = grotte::Settings::load().map_err(|e| anyhow!("grotte.ron : {e}"))?;
     let mut forets = foret::Settings::load().map_err(|e| anyhow!("foret.ron : {e}"))?;
+    let mut canyons = canyon::Settings::load().map_err(|e| anyhow!("canyon.ron : {e}"))?;
     let bouche = Vec3::new(0, 0, 200);
     let moyenne = |total: usize| (total as f64 / GRAINES as f64 * 10.0).round() / 10.0;
     (1..=difficultes.max())
@@ -54,6 +56,7 @@ pub fn lire(d: &Donnees) -> Result<Vec<Ligne>> {
             let niveau = difficultes.niveau(Some(numero));
             grottes.difficulte = niveau.clone();
             forets.difficulte = niveau.clone();
+            canyons.difficulte = niveau.clone();
             let grotte: usize = (1..=GRAINES)
                 .map(|graine| grotte::generate(&grottes, graine, bouche, None, None, &|_| bouche.z).inhabitants.len())
                 .sum();
@@ -61,6 +64,12 @@ pub fn lire(d: &Donnees) -> Result<Vec<Ligne>> {
             for graine in 1..=GRAINES {
                 let lieu = foret::generate(&forets, graine, Vec3::new(2048, 2048, 200), None).map_err(|e| anyhow!("forêt : {e}"))?;
                 foret += lieu.inhabitants.len();
+            }
+            // Icebreaker CY.9 : le canyon, sur son preset moyen.
+            let mut canyon = 0;
+            for graine in 1..=GRAINES {
+                let lieu = canyon::generate(&canyons, graine, Vec3::new(2048, 2048, 300), Some("gorge")).map_err(|e| anyhow!("canyon : {e}"))?;
+                canyon += lieu.inhabitants.len();
             }
             let donjon = d
                 .donjon
@@ -105,6 +114,7 @@ pub fn lire(d: &Donnees) -> Result<Vec<Ligne>> {
                 donjon,
                 grotte: moyenne(grotte),
                 foret: moyenne(foret),
+                canyon: moyenne(canyon),
             })
         })
         .collect()
@@ -131,6 +141,7 @@ pub fn ecrire(feuille: &mut Worksheet, lignes: &[Ligne]) -> Result<()> {
         col("Ennemis, donjon moyen", 10.0, Nb::Dec1),
         col("Ennemis, grotte", 10.0, Nb::Dec1),
         col("Ennemis, forêt", 10.0, Nb::Dec1),
+        col("Ennemis, canyon (gorge)", 10.0, Nb::Dec1),
         col("Ennemis à affronter", 11.0, Nb::Fois),
         col("PV à abattre", 11.0, Nb::Fois),
         col("Dégâts reçus par seconde", 11.0, Nb::Fois),
@@ -142,7 +153,7 @@ pub fn ecrire(feuille: &mut Worksheet, lignes: &[Ligne]) -> Result<()> {
         "Difficulté : les six difficultés d'une expédition",
         &format!(
             "Réglages lus dans assets/icebreaker/difficulte.ron. Ennemis comptés dans de vrais lieux générés (donjon \
-             moyen : les cas de l'onglet Expéditions ; grotte et forêt : {GRAINES} graines). Les colonnes de droite \
+             moyen : les cas de l'onglet Expéditions ; grotte, forêt et canyon : {GRAINES} graines). Les colonnes de droite \
              multiplient les effets, par rapport à la difficulté par défaut ; l'habileté n'y est pas comptée."
         ),
         ACCENT,
@@ -152,13 +163,13 @@ pub fn ecrire(feuille: &mut Worksheet, lignes: &[Ligne]) -> Result<()> {
     let groupes = [
         (0, 1, "L'expédition".to_string()),
         (2, 7, "Réglages (difficulte.ron)".to_string()),
-        (8, 10, "Ennemis comptés".to_string()),
-        (11, 15, "Par rapport à la difficulté par défaut".to_string()),
+        (8, 11, "Ennemis comptés".to_string()),
+        (12, 16, "Par rapport à la difficulté par défaut".to_string()),
     ];
     // Les lignes de données commencent après l'intertitre, les groupes et l'en-tête.
     let premiere = ligne + 3;
     let reference = premiere + lignes.iter().position(|l| l.defaut).unwrap_or(0) as u32;
-    let total = |l: u32| format!("({}+{}+{})", a1(l, 8), a1(l, 9), a1(l, 10));
+    let total = |l: u32| format!("({}+{}+{}+{})", a1(l, 8), a1(l, 9), a1(l, 10), a1(l, 11));
     let valeurs: Vec<Vec<Val>> = lignes
         .iter()
         .enumerate()
@@ -177,9 +188,10 @@ pub fn ecrire(feuille: &mut Worksheet, lignes: &[Ligne]) -> Result<()> {
                 Val::N(x.donjon),
                 Val::N(x.grotte),
                 Val::N(x.foret),
+                Val::N(x.canyon),
                 Val::F(format!("={}/{}", total(l), total(reference)), ennemis),
-                Val::F(format!("={}*{}", a1(l, 11), a1(l, 3)), pv),
-                Val::F(format!("={}*{}", a1(l, 11), a1(l, 4)), degats),
+                Val::F(format!("={}*{}", a1(l, 12), a1(l, 3)), pv),
+                Val::F(format!("={}*{}", a1(l, 12), a1(l, 4)), degats),
                 Val::F(format!("={}/{}", a1(l, 3), a1(reference, 3)), x.pv),
                 Val::F(format!("={}/{}", a1(reference, 4), a1(l, 4)), 1.0 / x.degats),
             ]
@@ -187,7 +199,7 @@ pub fn ecrire(feuille: &mut Worksheet, lignes: &[Ligne]) -> Result<()> {
         .collect();
     let (_, debut, fin) = style::tableau(feuille, ligne + 1, 0, ACCENT, &groupes, &colonnes, &valeurs, |i| i.to_string())?;
     debug_assert_eq!(debut, premiere);
-    for (colonne, couleur) in [(11, 0x9FD8B0), (12, 0xF2A7A7), (13, 0xF5B58A)] {
+    for (colonne, couleur) in [(12, 0x9FD8B0), (13, 0xF2A7A7), (14, 0xF5B58A)] {
         let barres = ConditionalFormatDataBar::new().set_fill_color(Color::RGB(couleur)).set_solid_fill(true);
         feuille.add_conditional_format(debut, colonne, fin, colonne, &barres)?;
     }
@@ -251,7 +263,7 @@ pub fn resume(lignes: &[Ligne]) -> String {
         "Dégâts",
         "Habileté",
         "Guerrier / archer / mage",
-        "Ennemis (donjon moyen, grotte, forêt)",
+        "Ennemis (donjon moyen, grotte, forêt, canyon)",
         "PV à abattre",
         "Dégâts reçus par seconde",
     ]
@@ -269,7 +281,7 @@ pub fn resume(lignes: &[Ligne]) -> String {
                 if x.degats_roles.is_empty() { format!("× {:.2}", x.degats) } else { format!("× {:.2} ({})", x.degats, x.degats_roles) },
                 x.habilete.clone(),
                 x.classes.clone(),
-                format!("{:.0}, {:.0}, {:.0}", x.donjon, x.grotte, x.foret),
+                format!("{:.0}, {:.0}, {:.0}, {:.0}", x.donjon, x.grotte, x.foret, x.canyon),
                 format!("× {pv:.2}"),
                 format!("× {degats:.2}"),
             ]

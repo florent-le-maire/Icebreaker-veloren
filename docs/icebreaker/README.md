@@ -80,7 +80,7 @@ vision sont dans `../Icebreaker` ; ce dossier contient ce qu'il faut pour travai
 | CA | La carte 3D de l'expédition (objet du sac) | `HISTORIQUE.md` | fait, vu en jeu (Flo, 2026-11-27) ; CA.7 (lisible dans les grottes) vu en jeu (Flo, 2026-11-30) | — (supprimé) |
 | EN | Endurance façon FromSoftware (joueurs) | `PLAN.md` (règles : `design/combat.md`) | EN.1 à EN.4 codés le 2026-11-27 ; pas vu en jeu | `Veloren-endurance` |
 | ZO | Partir en expédition par zones (niveau et XP de zone, lot) | `PLAN-ZONES.md` (règles : `design/zones.md`) | fait, vu en jeu (Flo, 2026-11-30) | — (supprimé) |
-| CY | Le canyon (zone des orcs) et son atelier | `PLAN-CANYON.md` | plan validé le 2026-12-01 | `Veloren-canyon` |
+| CY | Le canyon (zone des orcs) et son atelier | `PLAN-CANYON.md` | CY.0 à CY.9 codés le 2026-12-01 (générateur, atelier, lieu seul, zone ouverte) ; lieu lancé sans fenêtre et essayé au client texte, pas vu dans le vrai client | `Veloren-canyon` |
 
 Les « tâches H », « piste Z », « 2D.x » qu'on croise dans `design/` sont celles du projet Godot, pas des nôtres.
 

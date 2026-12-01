@@ -60,19 +60,26 @@ l'atelier en tire ses curseurs, le jeu son fichier (`assets/icebreaker/canyons/f
   ne se croise. Gorge : 5 à 9 ponts, grand : une vingtaine. — eaa6738b
 - [x] **CY.5 Arches et tunnels** — une part des ponts courts est une arche de roche (on passe dessus et dessous) ;
   des tunnels de 3 blocs de haut traversent une paroi ou une butte d'un pied de falaise à l'autre. Testé : 19 tests ;
-  vu dans l'atelier (preset `grand`). Les tunnels sont noirs dans la page (pas de lumière).
-- [ ] **CY.6 Le lieu jouable** — `donjon -Site Canyon -Profil <preset>` : site `IcebreakerCanyon`, gorge creusée sous
-  le sol nivelé, strates colorées, eau ; couleurs et emprise dans `canyons/canyon.ron`.
-- [ ] **CY.7 Orcs, coffres, mission** — un groupe par camp, des tireurs au-dessus des lacets, le chef et ses gardes
-  au fond ; coffres ; tuer le chef accomplit la mission.
-- [ ] **CY.8 En campagne, zone ouverte** — `lieux.ron` (`/expedition 7 <preset>`), `campagne.ron`, `zones.ron`,
-  `FormeLieu::Canyon`.
-- [ ] **CY.9 Classeur, wiki, commandes** — colonne du classeur, fiche du wiki, `CLAUDE.md`.
+  vu dans l'atelier (preset `grand`). Les tunnels sont noirs dans la page (pas de lumière). — 2f7236ad
+- [x] **CY.6 Le lieu jouable** et **CY.7 Orcs, coffres, mission** (un commit, code commun) — `donjon -Site Canyon
+  -Profil <preset>` : site `IcebreakerCanyon`, plateau nivelé, gorge creusée dessous, roche en strates, eau, ponts ;
+  le plateau est relevé si le sol est trop bas pour la profondeur (`plancher` de `canyons/canyon.ron`). Un groupe
+  par camp, le chef et ses gardes au fond, des tireurs et des coffres sur les buttes atteintes, des coffres au fond
+  des canyons latéraux ; tuer le chef accomplit la mission. Testé : 7 tests. Lieu lancé sans fenêtre (preset
+  `gorge`) : canyon posé à l'altitude 376, 15 orcs, 5 coffres ; au client texte, on arrive sur le camp du plateau
+  (terre sous les pieds, roche dessous) et un orc réagit. Pas vu dans le vrai client : les couleurs, l'eau, la vue
+  depuis le plateau, la descente à pied, un combat ; des villageois de Veloren errent dans la gorge.
+- [x] **CY.8 En campagne, zone ouverte** — dernière ligne de `lieux.ron` (`/expedition 7 <preset>`), un emplacement
+  dans `campagne.ron`, zone Canyon ouverte (`zones.ron`, orcs), `FormeLieu::Canyon`. Testé : zones et expéditions.
+  Pas essayé : le départ en campagne (une campagne déjà créée doit refaire son monde), la pastille de la carte.
+- [x] **CY.9 Classeur, wiki, commandes** — colonne « Ennemis, canyon » du classeur (relancé), fiche du wiki « Le
+  canyon » avec deux images du générateur, `CLAUDE.md`. Pas de capture du jeu ; site du wiki pas régénéré.
 
 ## À surveiller
 
-- **Creuser 200 blocs sous le sol** : cavernes de Veloren et niveau de la mer, à regarder en CY.6 (repli : canyon
-  moins profond, ou plateau surélevé).
+- **Creuser 200 blocs sous le sol** : le plateau est relevé au besoin (`plancher: 40`). À voir en jeu : l'allure
+  d'un plateau relevé de plusieurs dizaines de blocs, et les cavernes de Veloren au bord de l'emprise.
+- **Villageois de Veloren** : dans le lieu lancé seul, un fermier et un garde se promenaient dans la gorge.
 - **Carte de l'expédition** : elle ne découvre que 10 blocs au-dessus et au-dessous de soi (`carte.ron`).
 - **Retour** : par « Rentrer », comme dans la forêt (pas de portail hors du donjon généré).
 - **Sablier de 20 minutes** : la descente du preset `grand` est à chronométrer en jeu.

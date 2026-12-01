@@ -23,7 +23,7 @@ nom = "Difficulté d'une expédition qui n'en choisit pas"
 
 Chaque expédition a une **difficulté de 1 à 6**. Depuis le jalon ZO, elle vient du **lot d'expéditions** proposé au
 Départ, plafonnée par le niveau de la zone (fiche « Les zones et le départ ») ; elle vaut pour le donjon généré, la
-grotte et la forêt. À l'arrivée, le jeu la rappelle avec la forme et la graine du lieu.
+grotte, la forêt et le canyon. À l'arrivée, le jeu la rappelle avec la forme et la graine du lieu.
 
 La difficulté 3 est le jeu tel qu'il était avant ce réglage. Les difficultés 1 et 2 sont plus douces.
 
@@ -49,7 +49,7 @@ dans de vrais lieux générés. C'est lui qu'il faut regarder avant de toucher u
 
 - En campagne : une pastille de la carte du Départ ; pour un essai, `/expedition difficulte 5` après s'être inscrit
   force une autre difficulté.
-- Un lieu seul : `.\icebreaker.ps1 donjon -Site Genere -Difficulte 5` (aussi `Grotte` et `Foret`).
+- Un lieu seul : `.\icebreaker.ps1 donjon -Site Genere -Difficulte 5` (aussi `Grotte`, `Foret` et `Canyon`).
 - Au lieu d'entraînement : `/entrainement difficulte 5`, puis `/entrainement ennemi orc mage`.
 
 ## Pas encore

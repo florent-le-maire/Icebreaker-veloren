@@ -96,6 +96,11 @@ importante, écrire une note dans `docs/icebreaker/decisions/` (problème, optio
   écrit le profil dans `assets/icebreaker/forets/formes.ron` et committe ; en jeu : `donjon -Site Foret -Profil immense`,
   en campagne `/expedition 6 <preset>`. Sans la page :
   `cargo run --release -p icebreaker-foret --example coupes -- <profil> <graine> <dossier>`.
+- Atelier des canyons (jalon CY, `docs/icebreaker/PLAN-CANYON.md`) : `.\icebreaker.ps1 canyon` compile le générateur
+  `icebreaker-canyon` pour le navigateur et sert la page à curseurs sur http://localhost:8100 ; « Enregistrer le preset »
+  écrit le profil dans `assets/icebreaker/canyons/formes.ron` et committe ; en jeu : `donjon -Site Canyon -Profil gorge`,
+  en campagne `/expedition 7 <preset>` (zone Canyon, orcs). Sans la page :
+  `cargo run --release -p icebreaker-canyon --example coupes -- <profil> <graine> <dossier>` (ou `-- stats`).
 - Classeur d'équilibrage (jalon EQ, `docs/icebreaker/PLAN-PLAYTEST.md`, § 8) : `.\icebreaker.ps1 equilibrage` (ou
   `cargo run -p icebreaker-equilibrage`) relit les chiffres du jeu avec les structures du jeu et réécrit
   `docs/icebreaker/equilibrage.xlsx` (Synthèse, Combat, Ennemis, Progression, Économie, Expéditions, Réglages) ; on essaie

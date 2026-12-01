@@ -31,7 +31,7 @@ unite = "blocs"
 
 ## La règle
 
-En arrivant dans un lieu d'expédition (donjon, grotte, forêt), chacun reçoit dans son sac une **carte de
+En arrivant dans un lieu d'expédition (donjon, grotte, forêt, canyon), chacun reçoit dans son sac une **carte de
 l'expédition**. On l'ouvre en l'utilisant dans le sac, ou par le **haut de la roue des objets** (Tab tenu, un coup de
 souris vers le haut). Échap, ou le même geste, la referme.
 
