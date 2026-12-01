@@ -29,6 +29,8 @@ mod icebreaker_dungeon;
 mod icebreaker_grotte;
 // Icebreaker FO.4 : la forêt.
 mod icebreaker_foret;
+// Icebreaker CY.6 : le canyon.
+mod icebreaker_canyon;
 mod icebreaker_remplacable;
 // Icebreaker VF : le village fixe.
 mod icebreaker_village;
@@ -84,6 +86,7 @@ pub use self::{
     icebreaker_dungeon::{IcebreakerDungeon, MissionTargets},
     icebreaker_grotte::IcebreakerGrotte,
     icebreaker_foret::IcebreakerForet,
+    icebreaker_canyon::IcebreakerCanyon,
     icebreaker_remplacable::Remplacable,
     icebreaker_village::IcebreakerTerrain,
     house::House,
@@ -210,6 +213,8 @@ pub enum PlotKind {
     IcebreakerGrotte(Remplacable<IcebreakerGrotte>),
     // Icebreaker FO.4 : la forêt.
     IcebreakerForet(Remplacable<IcebreakerForet>),
+    // Icebreaker CY.6 : le canyon.
+    IcebreakerCanyon(Remplacable<IcebreakerCanyon>),
     // Icebreaker VF : le sol du village fixe.
     IcebreakerTerrain(IcebreakerTerrain),
 }
@@ -272,6 +277,7 @@ macro_rules! foreach_plot {
             PlotKind::IcebreakerDungeon($x) => $y,
             PlotKind::IcebreakerGrotte($x) => $y,
             PlotKind::IcebreakerForet($x) => $y,
+            PlotKind::IcebreakerCanyon($x) => $y,
             PlotKind::IcebreakerTerrain($x) => $y,
         }
     };

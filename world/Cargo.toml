@@ -38,6 +38,8 @@ common = { package = "veloren-common", path = "../common" }
 icebreaker-caverne = { path = "../icebreaker-caverne" }
 # Icebreaker FO.4 : la forme des forêts (docs/icebreaker/PLAN-FORET.md)
 icebreaker-foret = { path = "../icebreaker-foret" }
+# Icebreaker CY.6 : la forme des canyons (docs/icebreaker/PLAN-CANYON.md)
+icebreaker-canyon = { path = "../icebreaker-canyon" }
 common_base = { package = "veloren-common-base", path = "../common/base" }
 common-net = { package = "veloren-common-net", path = "../common/net" }
 common-dynlib = { package = "veloren-common-dynlib", path = "../common/dynlib", optional = true }

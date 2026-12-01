@@ -7,6 +7,8 @@ pub mod arene;
 pub mod butin;
 pub mod dungeon;
 // Icebreaker FO.4 : la région Forêt.
+// Icebreaker CY.6 : le canyon.
+pub mod canyon;
 pub mod foret;
 pub mod grotte;
 pub mod races;
@@ -120,6 +122,7 @@ pub fn site_kind(name: &str) -> Option<SiteKind> {
         "Genere" => SiteKind::IcebreakerDungeon,
         "Grotte" => SiteKind::IcebreakerGrotte,
         "Foret" => SiteKind::IcebreakerForet,
+        "Canyon" => SiteKind::IcebreakerCanyon,
         _ => return None,
     };
     Some(kind)
@@ -178,6 +181,11 @@ pub fn forme_info(site: &Site) -> Option<(&'static str, String, u64, u8)> {
             let (profil, seed) = plot.forme();
             Some(("Donjon", profil.to_string(), seed, plot.difficulte()))
         },
+        // Icebreaker CY.6.
+        PlotKind::IcebreakerCanyon(canyon) => {
+            let plot = canyon.get();
+            Some(("Canyon", plot.lieu().profil.clone(), plot.lieu().seed, plot.lieu().difficulte.numero))
+        },
         // Icebreaker FO.4.
         PlotKind::IcebreakerForet(foret) => {
             let plot = foret.get();
@@ -198,6 +206,15 @@ pub fn dungeon_presets() -> Vec<String> {
 /// adds some while the server runs).
 pub fn grotte_presets() -> Vec<String> {
     grotte::Settings::load()
+        .ok()
+        .and_then(|settings| settings.formes)
+        .map_or_else(Vec::new, |formes| formes.profils.keys().cloned().collect())
+}
+
+/// Icebreaker CY.8: the presets a party may choose the shape of its canyon
+/// from (`canyons/formes.ron`, read again at each call).
+pub fn canyon_presets() -> Vec<String> {
+    canyon::Settings::load()
         .ok()
         .and_then(|settings| settings.formes)
         .map_or_else(Vec::new, |formes| formes.profils.keys().cloned().collect())
@@ -233,6 +250,8 @@ pub fn dungeon_entrance(site: &Site) -> Option<vek::Vec2<i32>> {
         PlotKind::IcebreakerGrotte(grotte) => Some(grotte.get().entrance()),
         // Icebreaker FO.4: the clearing at the edge of the forest.
         PlotKind::IcebreakerForet(foret) => Some(foret.get().entrance()),
+        // Icebreaker CY.6: the camp on the plateau, at the rim of the canyon.
+        PlotKind::IcebreakerCanyon(canyon) => Some(canyon.get().entrance()),
         _ => None,
     })
 }
@@ -476,6 +495,8 @@ pub fn dungeon_mission(site: &Site) -> Option<crate::site::plot::MissionTargets>
         PlotKind::IcebreakerGrotte(grotte) => Some(grotte.get().mission_targets()),
         // Icebreaker FO.5: the chief of the forest.
         PlotKind::IcebreakerForet(foret) => Some(foret.get().mission_targets()),
+        // Icebreaker CY.7: the chief of the canyon.
+        PlotKind::IcebreakerCanyon(canyon) => Some(canyon.get().mission_targets()),
         _ => None,
     })
 }
@@ -501,6 +522,8 @@ pub fn regenerate_slot(
             PlotKind::IcebreakerGrotte(grotte) => grotte.regenerate(&land, site.origin, seed, profil, difficulte, espece)?,
             // Icebreaker FO.4.
             PlotKind::IcebreakerForet(foret) => foret.regenerate(&land, site.origin, seed, profil, difficulte, espece)?,
+            // Icebreaker CY.6.
+            PlotKind::IcebreakerCanyon(canyon) => canyon.regenerate(&land, site.origin, seed, profil, difficulte, espece)?,
             _ => continue,
         };
         if !replaced {

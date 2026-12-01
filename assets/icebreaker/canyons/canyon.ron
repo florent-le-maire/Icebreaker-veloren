@@ -1,0 +1,46 @@
+// Icebreaker : réglages du canyon (lieu « Canyon », docs/icebreaker/PLAN-CANYON.md, jalon CY).
+// Sa forme (rivière, terrasses, buttes, camps, sentiers, ponts) vient de formes.ron, à côté ; ici, ce que le jeu en fait.
+(
+    // Tronçons (32 blocs) réservés autour du centre du canyon, de chaque côté : l'emprise d'une forme (formes.ron)
+    // est ramenée à cette valeur.
+    emprise: 8,
+    // Blocs gardés sous le lit de la rivière : le plateau est relevé au besoin pour que le canyon tienne au-dessus.
+    plancher: 40,
+    // Couleurs des blocs (rouge, vert, bleu).
+    couleurs: (
+        // Les strates de la roche, tirées par la graine (huit couleurs).
+        strates: [
+            (150, 72, 46), (172, 96, 58), (196, 132, 84), (132, 60, 44),
+            (186, 152, 110), (162, 82, 60), (204, 170, 130), (120, 70, 58),
+        ],
+        // Le dessus du plateau.
+        plateau: (176, 108, 64),
+        sentier: (206, 184, 136),
+        camp: (176, 150, 100),
+        // Le lit de la rivière et les gués.
+        lit: (128, 112, 88),
+        planche: (156, 118, 70),
+        rambarde: (112, 82, 52),
+    ),
+    // Qui vit dans le canyon (une seule espèce par canyon ; la zone Canyon impose les orcs).
+    population: (
+        // Ennemis d'un camp (min, max), tirés parmi `habitants`.
+        camp: (3, 5),
+        // Gardes autour du chef, dans le camp du fond, tirés parmi `habitants`.
+        garde: (2, 3),
+        // Part des buttes (atteintes à pied, par un pont ou un sentier) qui portent un tireur, tiré parmi `tireurs`.
+        guetteurs: 0.7,
+        // Part des buttes atteintes et des fonds de canyon latéral qui portent un coffre. Chaque camp (hors arrivée)
+        // a le sien.
+        coffres_hauts: 0.6,
+        // Personne ni aucun coffre à moins de tant de blocs de l'arrivée.
+        calme: 30,
+        // Le sprite des coffres ; leur contenu vient de butin.ron, plus riche loin de l'arrivée.
+        coffre: "DungeonChest2",
+    ),
+    habitants: ["icebreaker.ennemis.guerrier", "icebreaker.ennemis.archer", "icebreaker.ennemis.mage"],
+    tireurs: ["icebreaker.ennemis.archer", "icebreaker.ennemis.mage"],
+    // Le chef, au milieu du camp du fond, sur la berge : le tuer accomplit la mission.
+    chef: "icebreaker.ennemis.chef",
+    especes: ["human", "orc", "dwarf", "elf", "draugr", "danari"],
+)

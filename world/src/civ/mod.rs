@@ -742,6 +742,12 @@ impl Civs {
                         &mut rng,
                         wpos,
                     ),
+                    // Icebreaker CY.6 : le canyon.
+                    SiteKind::IcebreakerCanyon => WorldSite::generate_icebreaker_canyon(
+                        &Land::from_sim(ctx.sim),
+                        &mut rng,
+                        wpos,
+                    ),
                     // Icebreaker FO.4 : la forêt.
                     SiteKind::IcebreakerForet => WorldSite::generate_icebreaker_foret(
                         &Land::from_sim(ctx.sim),
@@ -1995,7 +2001,10 @@ impl SiteKind {
                         && (-0.3..0.4).contains(&chunk.temp)
                 },
                 // Icebreaker: underground, it only needs a place for its entrance.
-                SiteKind::IcebreakerDungeon | SiteKind::IcebreakerGrotte | SiteKind::IcebreakerForet => {
+                SiteKind::IcebreakerDungeon
+                | SiteKind::IcebreakerGrotte
+                | SiteKind::IcebreakerForet
+                | SiteKind::IcebreakerCanyon => {
                     on_land() && on_flat_terrain()
                 },
                 SiteKind::GiantTree => {
@@ -2116,6 +2125,7 @@ impl Site {
                 | SiteKind::IcebreakerDungeon
                 | SiteKind::IcebreakerGrotte
                 | SiteKind::IcebreakerForet
+                | SiteKind::IcebreakerCanyon
         )
     }
 

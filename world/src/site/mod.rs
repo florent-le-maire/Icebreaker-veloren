@@ -134,6 +134,8 @@ pub enum SiteKind {
     IcebreakerGrotte,
     // Icebreaker FO.4 : la forêt.
     IcebreakerForet,
+    // Icebreaker CY.6 : le canyon.
+    IcebreakerCanyon,
 }
 
 impl SiteKind {
@@ -162,6 +164,7 @@ impl SiteKind {
             SiteKind::IcebreakerDungeon => Some(SiteKindMeta::Dungeon(DungeonKindMeta::Gnarling)),
             SiteKind::IcebreakerGrotte => Some(SiteKindMeta::Dungeon(DungeonKindMeta::Gnarling)),
             SiteKind::IcebreakerForet => Some(SiteKindMeta::Dungeon(DungeonKindMeta::Gnarling)),
+            SiteKind::IcebreakerCanyon => Some(SiteKindMeta::Dungeon(DungeonKindMeta::Gnarling)),
 
             _ => None,
         }
@@ -202,6 +205,7 @@ impl SiteKind {
             SiteKind::IcebreakerDungeon => Some(MarkerKind::Gnarling),
             SiteKind::IcebreakerGrotte => Some(MarkerKind::Gnarling),
             SiteKind::IcebreakerForet => Some(MarkerKind::Gnarling),
+            SiteKind::IcebreakerCanyon => Some(MarkerKind::Gnarling),
 
             SiteKind::PirateHideout
             | SiteKind::JungleRuin

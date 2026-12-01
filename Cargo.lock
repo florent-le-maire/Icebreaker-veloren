@@ -9642,6 +9642,7 @@ dependencies = [
  "flate2",
  "fxhash",
  "hashbrown 0.17.1",
+ "icebreaker-canyon",
  "icebreaker-caverne",
  "icebreaker-foret",
  "image",

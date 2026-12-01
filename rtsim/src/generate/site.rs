@@ -50,7 +50,8 @@ impl Site {
                 // Icebreaker: a dungeon of our generator, and a cave.
                 | SiteKind::IcebreakerDungeon
                 | SiteKind::IcebreakerGrotte
-                | SiteKind::IcebreakerForet,
+                | SiteKind::IcebreakerForet
+                | SiteKind::IcebreakerCanyon,
             ) => Some(false),
             // Neutral
             Some(SiteKind::GiantTree | SiteKind::GliderCourse | SiteKind::Bridge(..)) | None => {
