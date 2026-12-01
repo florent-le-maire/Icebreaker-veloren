@@ -93,7 +93,7 @@ pub fn mailler(c: &Canyon) -> Maillage {
                     g.sol(n[0], n[1])
                 };
                 for zz in voisin..z {
-                    if g.passable(n[0], n[1], zz) {
+                    if g.passable(n[0], n[1], zz) && g.bloc(x, y, zz) != VIDE {
                         m.face([x, y, zz], axe, cote, roche(x, y, zz));
                     }
                 }
@@ -102,6 +102,19 @@ pub fn mailler(c: &Canyon) -> Maillage {
     }
     // What was put over the rock, and the walls of what was dug in it.
     for (p, bloc) in g.poses() {
+        // The walls of a tunnel: the rock around it, seen from inside.
+        if bloc == VIDE {
+            for axe in 0..3 {
+                for cote in [1, -1] {
+                    let mut n = p;
+                    n[axe] += cote;
+                    if !g.passable(n[0], n[1], n[2]) {
+                        m.face(n, axe, -cote, roche(n[0], n[1], n[2]).map(|e| e * 0.6));
+                    }
+                }
+            }
+            continue;
+        }
         let base = match bloc {
             ROCHE => roche(p[0], p[1], p[2]),
             PLANCHE => [200.0, 158.0, 98.0],

@@ -15,7 +15,7 @@ pub mod presets;
 #[cfg(target_arch = "wasm32")] mod wasm;
 
 pub use grille::Grille;
-use grille::{AIR, CAMP, GUE, LIT, PLANCHE, RAMBARDE, ROC, SENTIER};
+use grille::{AIR, CAMP, GUE, LIT, PLANCHE, RAMBARDE, ROC, ROCHE, SENTIER, VIDE};
 pub use icebreaker_caverne::Champ;
 use icebreaker_caverne::bruit::{Alea, bruit2, fbm3};
 use serde::Deserialize;
@@ -96,6 +96,11 @@ forme! {
     "Ponts" {
         ponts: 0.5, 0.0, 1.0, 0.01, "Part de ponts de corde (0 : aucun, 1 : tous les ponts possibles)";
         pont_longueur: 40.0, 10.0, 100.0, 1.0, "Longueur maximale";
+    }
+    "Arches et tunnels" {
+        arches: 0.5, 0.0, 1.0, 0.01, "Part des ponts courts qui sont une arche de roche";
+        tunnels: 0.5, 0.0, 1.0, 0.01, "Part de tunnels (0 : aucun, 1 : tous les tunnels possibles)";
+        tunnel_longueur: 24.0, 8.0, 40.0, 1.0, "Longueur maximale d'un tunnel";
     }
 }
 
@@ -213,6 +218,19 @@ pub struct Pont {
     pub b: [i32; 3],
     /// The blocks one stands in on its deck, from `a` to `b`.
     pub tablier: Vec<[i32; 3]>,
+    /// Icebreaker CY.5: an arch of rock, not planks: no rail, one walks over
+    /// it and under it.
+    pub arche: bool,
+}
+
+/// Icebreaker CY.5: a tunnel through the rock, three blocks high.
+#[derive(Clone, Debug)]
+pub struct Tunnel {
+    /// Its ends: blocks of the ground one stands in, outside.
+    pub a: [i32; 3],
+    pub b: [i32; 3],
+    /// The blocks one stands in inside, from `a` to `b`.
+    pub galerie: Vec<[i32; 3]>,
 }
 
 /// How many colours the strata of the rock have.
@@ -252,6 +270,7 @@ pub struct Canyon {
     /// Blocks of rock the trails had to cut or to fill.
     pub taille: u32,
     pub ponts: Vec<Pont>,
+    pub tunnels: Vec<Tunnel>,
     /// Where one arrives: the middle of the first camp.
     pub depart: [i32; 3],
     /// Whether every camp is reached on foot from the arrival (and back).
@@ -742,6 +761,7 @@ fn essayer(f: &Forme, graine: u64) -> Canyon {
     }
     let depart = camps[0].centre;
     let ponts = jeter_les_ponts(&mut grille, f, graine, depart);
+    let tunnels = percer_les_tunnels(&mut grille, f, graine, depart);
     let pieds = marcher(&grille, depart);
     let atteints = camps
         .iter()
@@ -761,13 +781,15 @@ fn essayer(f: &Forme, graine: u64) -> Canyon {
     let resume = format!(
         "profondeur {p}, {terrasses} terrasse(s), {} butte(s), {} canyon(s) latéral(aux), {} \
          descente(s), {atteints} camp(s) atteint(s) sur {}, {} blocs de sentier, {taille} blocs \
-         taillés, {} pont(s)",
+         taillés, {} pont(s) dont {} arche(s), {} tunnel(s)",
         buttes.len(),
         affluents.len(),
         descentes.len(),
         camps.len(),
         sentiers.iter().map(Vec::len).sum::<usize>(),
-        ponts.len()
+        ponts.len(),
+        ponts.iter().filter(|p| p.arche).count(),
+        tunnels.len()
     );
     Canyon {
         grille,
@@ -781,6 +803,7 @@ fn essayer(f: &Forme, graine: u64) -> Canyon {
         sentiers,
         taille,
         ponts,
+        tunnels,
         depart,
         praticable,
         essais: 1,
@@ -802,6 +825,7 @@ fn croisent(a: [f32; 2], b: [f32; 2], c: [f32; 2], d: [f32; 2]) -> bool {
 /// least is reached on foot from `depart`.
 fn jeter_les_ponts(g: &mut Grille, f: &Forme, graine: u64, depart: [i32; 3]) -> Vec<Pont> {
     let mut rng = Alea::new(graine ^ 0x9047);
+    let mut pierre = Alea::new(graine ^ 0xa4c5);
     let (min, max) = (g.min, g.max());
     let sec = |g: &Grille, x: i32, y: i32| !matches!(g.nature(x, y), LIT | GUE);
     // Every bridge that could be: from a column at the top of a drop, straight
@@ -898,9 +922,28 @@ fn jeter_les_ponts(g: &mut Grille, f: &Forme, graine: u64, depart: [i32; 3]) -> 
             if !rng.chance(f.ponts) {
                 continue;
             }
+            // Icebreaker CY.5: a short one can be an arch of rock, thicker at its ends.
+            let arche = pierre.chance(f.arches) && fin <= 18;
             let mut tablier = Vec::new();
             for i in 1..fin {
                 let ([x, y], z) = (ligne[i], hauteur(i));
+                tablier.push([x, y, z]);
+                if arche {
+                    let epais =
+                        2 + (2.0 * (2.0 * i as f32 / fin as f32 - 1.0).powi(2)).round() as i32;
+                    for sens in [0.0, 1.0, -1.0] {
+                        let (cx, cy) = (
+                            x + (sens * cote[0]).round() as i32,
+                            y + (sens * cote[1]).round() as i32,
+                        );
+                        for zz in (z - epais).max(g.sol(cx, cy))..z {
+                            if g.bloc(cx, cy, zz) == AIR {
+                                g.poser(cx, cy, zz, ROCHE);
+                            }
+                        }
+                    }
+                    continue;
+                }
                 if g.sol(x, y) < z {
                     g.poser(x, y, z - 1, PLANCHE);
                 }
@@ -918,9 +961,13 @@ fn jeter_les_ponts(g: &mut Grille, f: &Forme, graine: u64, depart: [i32; 3]) -> 
                         g.poser(r[0], r[1], z, RAMBARDE);
                     }
                 }
-                tablier.push([x, y, z]);
             }
-            ponts.push(Pont { a, b, tablier });
+            ponts.push(Pont {
+                a,
+                b,
+                tablier,
+                arche,
+            });
         }
         possibles = attente;
         if ponts.len() == avant {
@@ -928,6 +975,110 @@ fn jeter_les_ponts(g: &mut Grille, f: &Forme, graine: u64, depart: [i32; 3]) -> 
         }
     }
     ponts
+}
+
+/// Icebreaker CY.5: digs tunnels through the rock: from the foot of a wall,
+/// straight in (or a little askew), out on the other side at the same height
+/// (a block apart at most), the shortest first, never across each other nor
+/// close to each other; `tunnels` keeps a part of them. One end at least is
+/// reached on foot from `depart`.
+fn percer_les_tunnels(g: &mut Grille, f: &Forme, graine: u64, depart: [i32; 3]) -> Vec<Tunnel> {
+    let mut rng = Alea::new(graine ^ 0x7e11);
+    let (min, max) = (g.min, g.max());
+    let sec = |g: &Grille, x: i32, y: i32| !matches!(g.nature(x, y), LIT | GUE);
+    let mut possibles: Vec<(i32, [i32; 3], [i32; 3])> = Vec::new();
+    for y in (min[1] + 2..max[1] - 2).step_by(2) {
+        for x in (min[0] + 2..max[0] - 2).step_by(2) {
+            let z = g.sol(x, y);
+            if !sec(g, x, y) {
+                continue;
+            }
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                if g.sol(x + dx, y + dy) < z + 6 || g.sol(x + dx, y + dy) == i32::MAX {
+                    continue;
+                }
+                for biais in [-0.4, 0.0, 0.4] {
+                    let cap = (dy as f32).atan2(dx as f32) + biais;
+                    for t in 1..=f.tunnel_longueur as i32 {
+                        let (qx, qy) = (
+                            (x as f32 + t as f32 * cap.cos()).round() as i32,
+                            (y as f32 + t as f32 * cap.sin()).round() as i32,
+                        );
+                        let h = g.sol(qx, qy);
+                        if h <= z + 1 {
+                            if h >= z - 1 && t >= 6 && sec(g, qx, qy) {
+                                possibles.push((t, [x, y, z], [qx, qy, h]));
+                            }
+                            break;
+                        }
+                        // (Rock enough over the heads.)
+                        if h < z + 6 || h == i32::MAX {
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    possibles.sort();
+    let plat = |q: [i32; 3]| [q[0] as f32, q[1] as f32];
+    let pres = |p: [i32; 3], q: [i32; 3]| (p[0] - q[0]).pow(2) + (p[1] - q[1]).pow(2) < 30 * 30;
+    let pieds = marcher(g, depart);
+    let mut tunnels: Vec<Tunnel> = Vec::new();
+    let mut vus: Vec<[i32; 3]> = Vec::new();
+    for (_, a, b) in possibles {
+        if vus.iter().any(|o| pres(a, *o) || pres(b, *o))
+            || tunnels
+                .iter()
+                .any(|o| croisent(plat(a), plat(b), plat(o.a), plat(o.b)))
+            || !(pieds.contient(g, a) || pieds.contient(g, b))
+        {
+            continue;
+        }
+        let ligne = ligne(a, b);
+        let fin = ligne.len() - 1;
+        let hauteur = |i: usize| if 2 * i < fin { a[2] } else { b[2] };
+        // Through full rock, three blocks of it over the floor and one more for the
+        // roof.
+        if fin as f32 > f.tunnel_longueur + 1.0
+            || (1..fin).any(|i| {
+                let [x, y] = ligne[i];
+                g.sol(x, y) < hauteur(i) + 5
+                    || (hauteur(i)..hauteur(i) + 4).any(|z| g.bloc(x, y, z) != AIR)
+            })
+        {
+            continue;
+        }
+        vus.extend([a, b]);
+        if !rng.chance(f.tunnels) {
+            continue;
+        }
+        let galerie: Vec<[i32; 3]> = (1..fin)
+            .map(|i| [ligne[i][0], ligne[i][1], hauteur(i)])
+            .collect();
+        for [x, y, z] in &galerie {
+            for zz in *z..*z + 3 {
+                g.poser(*x, *y, zz, VIDE);
+            }
+        }
+        tunnels.push(Tunnel { a, b, galerie });
+    }
+    tunnels
+}
+
+/// The columns from `a` to `b`, each next to the last one.
+fn ligne(a: [i32; 3], b: [i32; 3]) -> Vec<[i32; 2]> {
+    let n = (b[0] - a[0]).abs().max((b[1] - a[1]).abs());
+    let mut ligne = vec![[a[0], a[1]]];
+    for i in 1..=n {
+        let vers = |k: usize| a[k] + ((b[k] - a[k]) as f32 * i as f32 / n as f32).round() as i32;
+        let (q, d) = ([vers(0), vers(1)], ligne[ligne.len() - 1]);
+        if q[0] != d[0] && q[1] != d[1] {
+            ligne.push([q[0], d[1]]);
+        }
+        ligne.push(q);
+    }
+    ligne
 }
 
 /// Every column within `r` of `c`.
@@ -1420,6 +1571,7 @@ mod tests {
     #[test]
     fn bridges_are_walked_over_the_void() {
         let forme = Forme {
+            arches: 0.0,
             ponts: 1.0,
             buttes: 6.0,
             butte_rayon: 7.0,
@@ -1478,6 +1630,101 @@ mod tests {
             );
         }
         assert!(nombre >= 6, "{nombre} ponts");
+    }
+
+    /// Icebreaker CY.5: an arch is rock one walks over, and under.
+    #[test]
+    fn arches_are_walked_over_and_under() {
+        let forme = Forme {
+            ponts: 1.0,
+            arches: 1.0,
+            buttes: 6.0,
+            butte_rayon: 7.0,
+            affluents: 5.0,
+            ..petit()
+        };
+        let mut nombre = 0;
+        for graine in 0..6 {
+            let c = generer(&forme, graine);
+            assert!(c.praticable, "graine {graine} : {}", c.resume);
+            let (g, pieds) = (&c.grille, marcher(&c.grille, c.depart));
+            for p in c.ponts.iter().filter(|p| p.arche) {
+                nombre += 1;
+                assert!(
+                    p.tablier.len() <= 18 && p.tablier.iter().all(|q| pieds.contient(g, *q)),
+                    "graine {graine}"
+                );
+                // Rock under the feet, no plank; under it, room to stand.
+                let sur = |q: &&[i32; 3]| g.sol(q[0], q[1]) < q[2];
+                assert!(
+                    p.tablier
+                        .iter()
+                        .filter(sur)
+                        .all(|q| g.bloc(q[0], q[1], q[2] - 1) == grille::ROCHE)
+                );
+                assert!(
+                    p.tablier
+                        .iter()
+                        .any(|q| debout(g, q[0], q[1], g.sol(q[0], q[1]))),
+                    "graine {graine}, {p:?}"
+                );
+            }
+            let sans = generer(
+                &Forme {
+                    arches: 0.0,
+                    ..forme.clone()
+                },
+                graine,
+            );
+            assert!(sans.ponts.iter().all(|p| !p.arche) && sans.ponts.len() == c.ponts.len());
+        }
+        assert!(nombre >= 3, "{nombre} arches");
+    }
+
+    /// Icebreaker CY.5: a tunnel is walked from one side of the rock to the
+    /// other, under a roof.
+    #[test]
+    fn tunnels_go_through_the_rock() {
+        let forme = Forme {
+            tunnels: 1.0,
+            buttes: 6.0,
+            butte_rayon: 7.0,
+            affluents: 5.0,
+            ..petit()
+        };
+        let mut nombre = 0;
+        for graine in 0..6 {
+            let c = generer(&forme, graine);
+            assert!(c.praticable, "graine {graine} : {}", c.resume);
+            let (g, pieds) = (&c.grille, marcher(&c.grille, c.depart));
+            nombre += c.tunnels.len();
+            for t in &c.tunnels {
+                assert!(
+                    pieds.contient(g, t.a) && pieds.contient(g, t.b),
+                    "graine {graine}, {t:?}"
+                );
+                assert!(t.galerie.len() >= 4 && t.galerie.len() <= 24);
+                for q in &t.galerie {
+                    assert!(pieds.contient(g, *q), "graine {graine}, {t:?}");
+                    assert!(
+                        g.sol(q[0], q[1]) > q[2] + 3 && !g.passable(q[0], q[1], q[2] + 3),
+                        "graine {graine}, {t:?}"
+                    );
+                }
+            }
+            assert!(
+                generer(
+                    &Forme {
+                        tunnels: 0.0,
+                        ..forme.clone()
+                    },
+                    graine
+                )
+                .tunnels
+                .is_empty()
+            );
+        }
+        assert!(nombre >= 3, "{nombre} tunnels");
     }
 
     #[test]

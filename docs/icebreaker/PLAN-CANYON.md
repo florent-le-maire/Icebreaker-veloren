@@ -54,9 +54,13 @@ l'atelier en tire ses curseurs, le jeu son fichier (`assets/icebreaker/canyons/f
 - [x] **CY.3 L'atelier** — page 3D à curseurs, serveur `atelier-canyon` (port 8100), `.\icebreaker.ps1 canyon`.
   Essayé : page servie et capturée (Edge sans fenêtre), un preset enregistré puis supprimé par le serveur (commits
   faits puis retirés). Pas essayé : la commande `canyon` elle-même (compilation et serveur lancés à la main), les
-  curseurs à la souris.
-- [ ] **CY.4 Ponts de corde** — test : on traverse chaque pont, deux ponts ne se croisent pas.
-- [ ] **CY.5 Arches et tunnels** — test : on passe sous et sur chaque arche, à travers chaque tunnel.
+  curseurs à la souris. — c8a871e9
+- [x] **CY.4 Ponts de corde** — d'un bord à un autre de même hauteur, au-dessus d'au moins 10 blocs de vide, le plus
+  court d'abord, à 30 blocs les uns des autres, jamais au ras d'un sentier. Testé : on traverse chaque pont, aucun
+  ne se croise. Gorge : 5 à 9 ponts, grand : une vingtaine. — eaa6738b
+- [x] **CY.5 Arches et tunnels** — une part des ponts courts est une arche de roche (on passe dessus et dessous) ;
+  des tunnels de 3 blocs de haut traversent une paroi ou une butte d'un pied de falaise à l'autre. Testé : 19 tests ;
+  vu dans l'atelier (preset `grand`). Les tunnels sont noirs dans la page (pas de lumière).
 - [ ] **CY.6 Le lieu jouable** — `donjon -Site Canyon -Profil <preset>` : site `IcebreakerCanyon`, gorge creusée sous
   le sol nivelé, strates colorées, eau ; couleurs et emprise dans `canyons/canyon.ron`.
 - [ ] **CY.7 Orcs, coffres, mission** — un groupe par camp, des tireurs au-dessus des lacets, le chef et ses gardes
