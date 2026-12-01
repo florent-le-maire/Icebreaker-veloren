@@ -20,6 +20,8 @@
 #                                             les salles du donjon au bloc près avec les objets de Veloren)
 #   .\icebreaker.ps1 donjon-atelier          (atelier du donjon, F.34 : http://localhost:8098, le plan du donjon
 #                                             généré étage par étage, des curseurs, les presets de formes.ron)
+#   .\icebreaker.ps1 canyon                  (atelier des canyons, jalon CY : http://localhost:8100, le canyon en
+#                                             3D, des curseurs, les presets de canyons\formes.ron)
 #   .\icebreaker.ps1 equilibrage             (réécrit docs\icebreaker\equilibrage.xlsx, la vue d'ensemble de
 #                                             l'équilibrage, jalon EQ ; fermer le classeur avant)
 #
@@ -29,7 +31,7 @@
 # Dans le jeu : Multijoueur, serveur « localhost:<port> », n'importe quel pseudo.
 param(
     [Parameter(Mandatory = $true, Position = 0)]
-    [ValidateSet("campagne", "village", "donjon", "route", "entrainement", "mod", "caverne", "salles", "donjon-atelier", "foret", "equilibrage")]
+    [ValidateSet("campagne", "village", "donjon", "route", "entrainement", "mod", "caverne", "salles", "donjon-atelier", "foret", "canyon", "equilibrage")]
     [string]$Lieu,
     # Site autour duquel le lieu est généré (par défaut : Gnarling au donjon, Town au village).
     [string]$Site,
@@ -131,6 +133,26 @@ if ($Lieu -eq "foret") {
     $atelier = Start-Process "$repo\target\release\atelier-foret.exe" -WorkingDirectory $repo -NoNewWindow -PassThru
     Start-Sleep -Seconds 1
     Start-Process "http://localhost:8099"
+    $atelier | Wait-Process
+    exit 0
+}
+
+# Icebreaker CY.3 : l'atelier des canyons (docs/icebreaker/PLAN-CANYON.md), fait comme celui des forêts : le générateur
+# (icebreaker-canyon) en WebAssembly à côté de la page, et un serveur qui écrit les presets dans canyons\formes.ron.
+if ($Lieu -eq "canyon") {
+    cargo build -p icebreaker-canyon --release --lib --target wasm32-unknown-unknown
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "Icebreaker : si la cible manque, lancer : rustup target add wasm32-unknown-unknown"
+        exit $LASTEXITCODE
+    }
+    $wasm = [IO.File]::ReadAllBytes("$repo\target\wasm32-unknown-unknown\release\icebreaker_canyon.wasm")
+    $page = "$repo\icebreaker-canyon\web"
+    [IO.File]::WriteAllText("$page\canyon-wasm.js", "window.CANYON_WASM = '" + [Convert]::ToBase64String($wasm) + "';")
+    cargo build -p icebreaker-canyon --release --bin atelier-canyon
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    $atelier = Start-Process "$repo\target\release\atelier-canyon.exe" -WorkingDirectory $repo -NoNewWindow -PassThru
+    Start-Sleep -Seconds 1
+    Start-Process "http://localhost:8100"
     $atelier | Wait-Process
     exit 0
 }

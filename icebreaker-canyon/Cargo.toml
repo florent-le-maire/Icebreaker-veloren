@@ -15,6 +15,10 @@ workspace = true
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[[bin]]
+name = "atelier-canyon"
+path = "src/bin/atelier.rs"
+
 [dependencies]
 icebreaker-caverne = { path = "../icebreaker-caverne" }
 serde = { workspace = true }

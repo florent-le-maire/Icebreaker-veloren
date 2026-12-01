@@ -47,9 +47,14 @@ l'atelier en tire ses curseurs, le jeu son fichier (`assets/icebreaker/canyons/f
 - [x] **CY.1 Le relief** — crate `icebreaker-canyon` : réglages, rivière, canyons latéraux, terrasses, buttes,
   strates, exemple `coupes`. Testé : 8 tests (même graine, profondeur, terrasses, rivière, buttes, strates, plateau
   au bord, réglages aller-retour). — 0905815b
-- [ ] **CY.2 Camps, sentiers, lacets** — arrivée, camps, fond, sentiers, gués, contrôle à pied, presets `ravin`,
-  `gorge`, `grand`. Tests : chaque preset est praticable sur plusieurs graines, le fond est sur la berge.
-- [ ] **CY.3 L'atelier** — page 3D à curseurs, serveur `atelier-canyon` (port 8100), `.\icebreaker.ps1 canyon`.
+- [x] **CY.2 Camps, sentiers, lacets** — arrivée au bord du plateau, fond sur la berge, camps aplanis sur les
+  replats ; descentes (une rampe par falaise, un sens puis l'autre) ; sentiers au moindre coût, taillés pour ne
+  jamais faire plus d'une marche ; gués ; contrôle à pied. Presets `ravin`, `gorge`, `grand`. Testé : 14 tests ;
+  `coupes -- stats` : ravin et gorge 40 sur 40 au premier essai, grand 31 sur 40 (690 ms), aucun coupé. — 4e7af7eb
+- [x] **CY.3 L'atelier** — page 3D à curseurs, serveur `atelier-canyon` (port 8100), `.\icebreaker.ps1 canyon`.
+  Essayé : page servie et capturée (Edge sans fenêtre), un preset enregistré puis supprimé par le serveur (commits
+  faits puis retirés). Pas essayé : la commande `canyon` elle-même (compilation et serveur lancés à la main), les
+  curseurs à la souris.
 - [ ] **CY.4 Ponts de corde** — test : on traverse chaque pont, deux ponts ne se croisent pas.
 - [ ] **CY.5 Arches et tunnels** — test : on passe sous et sur chaque arche, à travers chaque tunnel.
 - [ ] **CY.6 Le lieu jouable** — `donjon -Site Canyon -Profil <preset>` : site `IcebreakerCanyon`, gorge creusée sous

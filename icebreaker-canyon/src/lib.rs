@@ -10,6 +10,9 @@
 //! (`web/index.html`, through WebAssembly) run the same code.
 
 pub mod grille;
+pub mod maillage;
+pub mod presets;
+#[cfg(target_arch = "wasm32")] mod wasm;
 
 pub use grille::Grille;
 use grille::{CAMP, GUE, LIT, ROC, SENTIER};
