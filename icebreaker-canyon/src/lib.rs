@@ -12,11 +12,15 @@
 pub mod grille;
 
 pub use grille::Grille;
-use grille::{LIT, ROC};
+use grille::{CAMP, GUE, LIT, ROC, SENTIER};
 pub use icebreaker_caverne::Champ;
 use icebreaker_caverne::bruit::{Alea, bruit2, fbm3};
 use serde::Deserialize;
-use std::{collections::BTreeMap, f32::consts::TAU};
+use std::{
+    cmp::Reverse,
+    collections::{BTreeMap, BinaryHeap, VecDeque},
+    f32::consts::TAU,
+};
 
 /// Declares `Forme` (every setting is a number), its defaults and the table
 /// the workshop builds its sliders from: key: default, min, max, step, label.
@@ -74,6 +78,17 @@ forme! {
     "Buttes" {
         buttes: 3.0, 0.0, 10.0, 1.0, "Nombre de buttes dans la gorge";
         butte_rayon: 10.0, 4.0, 30.0, 1.0, "Rayon de leur sommet";
+    }
+    "Camps" {
+        camps: 5.0, 2.0, 10.0, 1.0, "Nombre de camps (avec l'arrivée et le fond)";
+        camp_rayon: 8.0, 5.0, 16.0, 1.0, "Rayon";
+        camp_ecart: 35.0, 15.0, 100.0, 1.0, "Écart minimal entre deux camps";
+    }
+    "Sentiers" {
+        descentes: 2.0, 0.0, 6.0, 1.0, "Descentes en lacets le long des parois";
+        descente_pente: 0.7, 0.4, 1.0, 0.05, "Pente des lacets (1 : une marche par bloc)";
+        sentier_largeur: 1.0, 1.0, 3.0, 1.0, "Demi-largeur des sentiers";
+        boucles: 1.0, 0.0, 4.0, 1.0, "Boucles (sentiers en plus)";
     }
 }
 
@@ -153,6 +168,24 @@ pub struct Butte {
     pub rayon: i32,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Genre {
+    /// Where one arrives, on the plateau, at the rim.
+    Arrivee,
+    Camp,
+    /// On the bank of the river, the farthest from the arrival: the chief.
+    Fond,
+}
+
+/// A flat where a group camps.
+#[derive(Clone, Debug)]
+pub struct Camp {
+    /// Its middle, a block one stands in.
+    pub centre: [i32; 3],
+    pub rayon: i32,
+    pub genre: Genre,
+}
+
 /// How many colours the strata of the rock have.
 pub const STRATES: u8 = 8;
 /// Their colours in the workshop and the drawings (the game has its own, in
@@ -183,10 +216,25 @@ pub struct Canyon {
     /// The colour of the rock at each height, from the bottom of the grid.
     strates: Vec<u8>,
     bruit: u32,
+    /// The arrival first.
+    pub camps: Vec<Camp>,
+    /// The trails between camps, block by block (where one stands).
+    pub sentiers: Vec<Vec<[i32; 3]>>,
+    /// Blocks of rock the trails had to cut or to fill.
+    pub taille: u32,
+    /// Where one arrives: the middle of the first camp.
+    pub depart: [i32; 3],
+    /// Whether every camp is reached on foot from the arrival (and back).
+    pub praticable: bool,
+    /// Seeds tried for that (1: the first one was right).
+    pub essais: u32,
     pub resume: String,
 }
 
 impl Canyon {
+    /// The camp at the bottom of the canyon.
+    pub fn fond(&self) -> usize { self.camps.iter().position(|c| c.genre == Genre::Fond).unwrap_or(0) }
+
     /// The colour (under `STRATES`) of the rock of a block: layers that
     /// follow the height and roll a little.
     pub fn strate(&self, x: i32, y: i32, z: i32) -> u8 {
@@ -196,13 +244,79 @@ impl Canyon {
     }
 }
 
+/// Seeds tried for a canyon one walks whole.
+const ESSAIS: u64 = 12;
+
 /// Generates the canyon of `graine`.
-pub fn generer(forme: &Forme, graine: u64) -> Canyon { essayer(&forme.bornee(), graine) }
+pub fn generer(forme: &Forme, graine: u64) -> Canyon {
+    let forme = forme.bornee();
+    let mut dernier = None;
+    for essai in 0..ESSAIS {
+        let mut canyon = essayer(&forme, graine.wrapping_add(essai.wrapping_mul(0x9e37_79b9_7f4a_7c15)));
+        canyon.essais = essai as u32 + 1;
+        if canyon.praticable {
+            return canyon;
+        }
+        dernier = Some(canyon);
+    }
+    dernier.expect("ESSAIS is at least 1")
+}
+
+/// Whether one stands in this block: room for the body, and something under
+/// the feet.
+pub fn debout(g: &Grille, x: i32, y: i32, z: i32) -> bool {
+    g.passable(x, y, z) && g.passable(x, y, z + 1) && !g.passable(x, y, z - 1)
+}
+
+/// The blocks one stands in, walking from `depart`: steps of one block up or
+/// down. Every move can be walked back.
+pub struct Pieds(Vec<u64>);
+
+impl Pieds {
+    pub fn contient(&self, g: &Grille, p: [i32; 3]) -> bool {
+        g.indice(p[0], p[1], p[2]).is_some_and(|i| self.0[i >> 6] >> (i & 63) & 1 == 1)
+    }
+}
+
+pub fn marcher(g: &Grille, depart: [i32; 3]) -> Pieds {
+    let mut vus = vec![0u64; g.nombre().div_ceil(64)];
+    let mut file = VecDeque::new();
+    let mut voir = |p: [i32; 3], file: &mut VecDeque<[i32; 3]>| {
+        if let Some(i) = g.indice(p[0], p[1], p[2])
+            && vus[i >> 6] >> (i & 63) & 1 == 0
+        {
+            vus[i >> 6] |= 1 << (i & 63);
+            file.push_back(p);
+        }
+    };
+    if debout(g, depart[0], depart[1], depart[2]) {
+        voir(depart, &mut file);
+    }
+    while let Some([x, y, z]) = file.pop_front() {
+        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            for dz in [0, 1, -1] {
+                let (nx, ny, nz) = (x + dx, y + dy, z + dz);
+                // Room for the head while stepping up or down.
+                let tete = match dz {
+                    1 => g.passable(x, y, z + 2),
+                    -1 => g.passable(nx, ny, z + 1),
+                    _ => true,
+                };
+                if tete && debout(g, nx, ny, nz) {
+                    voir([nx, ny, nz], &mut file);
+                }
+            }
+        }
+    }
+    Pieds(vus)
+}
 
 /// Blocks of plateau kept between the canyon and the edge of the grid.
 const BORD: f32 = 3.0;
 /// How much steeper than the walls of the canyon the sides of a butte are.
 const RAIDEUR: f32 = 3.0;
+/// How wide the ramp of a descent is, along the top of its cliff.
+const RAMPE: f32 = 3.0;
 
 fn essayer(f: &Forme, graine: u64) -> Canyon {
     let s = (graine as u32) ^ ((graine >> 32) as u32);
@@ -250,29 +364,35 @@ fn essayer(f: &Forme, graine: u64) -> Canyon {
     }
 
     // How high a column is between the river (0) and the plateau (1 and
-    // more), and how far it is from the river itself. `buttes`: the middle of
-    // each, the radius of its top and how high it is.
+    // more), how far it is from the river itself, and the point of the river
+    // its wall follows (none along a side canyon, on a butte, where the
+    // canyon closes). `buttes`: the middle of each, the radius of its top and
+    // how high it is.
     let niveau = |x: f32, y: f32, buttes: &[([f32; 2], f32, f32)]| {
-        let (mut d, mut riv) = (f32::MAX, f32::MAX);
-        for (q, plus) in &cours {
+        let (mut d, mut riv, mut pres) = (f32::MAX, f32::MAX, 0);
+        for (i, (q, plus)) in cours.iter().enumerate() {
             let l = (q[0] - x).hypot(q[1] - y);
             if *plus == 0.0 {
                 riv = riv.min(l);
             }
-            d = d.min(l + plus);
+            if l + plus < d {
+                (d, pres) = (l + plus, i);
+            }
         }
         // The walls are ragged.
         let d = d * (1.0 + 0.5 * f.decoupe * fbm3([x / 45.0, y / 45.0, 0.5], s ^ 0xdec0, 0.5))
             + f.decoupe * 5.0 * bruit2(x / 13.0, y / 13.0, s ^ 0xd1);
         // (From the edge of the bed: the bank keeps its flat.)
-        let mut u = ((d - f.lit) / w).max(0.0);
+        let paroi = ((d - f.lit) / w).max(0.0);
+        let mut u = paroi;
         for (c, rayon, haut) in buttes {
             let l = (c[0] - x).hypot(c[1] - y) * (1.0 + 0.5 * f.decoupe * bruit2(x / 14.0, y / 14.0, s ^ 0xb0));
             u = u.max(haut - RAIDEUR * (l - rayon).max(0.0) / w);
         }
         // The canyon closes before the edge, sooner here and there.
         let loin = x.hypot(y) * (1.0 + 0.06 * f.decoupe * (1.0 + bruit2(x / 40.0, y / 40.0, s ^ 0xc105)));
-        (u.max(1.0 - (e - BORD - loin) / (0.2 * e)), riv)
+        let u = u.max(1.0 - (e - BORD - loin) / (0.2 * e));
+        (u, riv, (u == paroi && pres < riviere.len()).then_some(pres))
     };
 
     // The buttes: in the gorge, away from the river and from each other.
@@ -285,7 +405,7 @@ fn essayer(f: &Forme, graine: u64) -> Canyon {
         let (angle, loin) = (rng.entre(0.0, TAU), rng.entre(0.0, 0.65 * e));
         let (c, rayon) = ([loin * angle.cos(), loin * angle.sin()], f.butte_rayon * rng.entre(0.7, 1.3));
         let haut = rng.entre(0.3, 0.7);
-        let (u, riv) = niveau(c[0], c[1], &[]);
+        let (u, riv, _) = niveau(c[0], c[1], &[]);
         if (0.2..0.85).contains(&u)
             && riv > f.lit + rayon + 6.0
             && hautes.iter().all(|(o, r, _)| (o[0] - c[0]).hypot(o[1] - c[1]) > 2.0 * (r + rayon))
@@ -308,8 +428,30 @@ fn essayer(f: &Forme, graine: u64) -> Canyon {
     };
     let paliers: Vec<i32> = (0..terrasses).map(|i| berge + (i as f32 * marche).round() as i32).collect();
 
+    // The descents: where, along the river, a ramp climbs each cliff of one
+    // side, one way then the other: the top of one faces the foot of the next.
+    let mut rng = Alea::new(graine ^ 0xde5c);
+    let nombre = f.descentes.round() as usize;
+    let descentes: Vec<(f32, bool)> = (0..nombre)
+        .map(|j| (2.0 * riviere.len() as f32 * (0.2 + 0.6 * (j as f32 + rng.unite()) / nombre as f32), j % 2 == 0))
+        .collect();
+    // The ramp of a descent in a column over the cliff `falaise` (1: the
+    // lowest), `pos` blocks along the river, on its left or not: how high.
+    let rampe = |falaise: i32, pos: f32, gauche: bool| {
+        let bas = berge + (((falaise - 1) as f32 + f.talus) * marche).round() as i32;
+        let haut = if falaise == terrasses { 0 } else { paliers[falaise as usize] };
+        let long = (haut - bas) as f32 / f.descente_pente;
+        descentes.iter().filter(|(_, cote)| *cote == gauche).find_map(|(milieu, _)| {
+            let q = (pos - (milieu - long / 2.0)) / long.max(1.0);
+            let q = if falaise % 2 == 0 { 1.0 - q } else { q };
+            (0.0..=1.0).contains(&q).then(|| bas + (q * (haut - bas) as f32).round() as i32)
+        })
+    };
+
     let mut sol = vec![0; (cote * cote) as usize];
     let mut nature = vec![ROC; sol.len()];
+    // How far each column is from the river.
+    let mut rive = vec![f32::MAX; sol.len()];
     for iy in 0..cote {
         for ix in 0..cote {
             let (x, y) = ((ix - bord) as f32, (iy - bord) as f32);
@@ -317,15 +459,31 @@ fn essayer(f: &Forme, graine: u64) -> Canyon {
                 continue;
             }
             let i = (iy * cote + ix) as usize;
-            let (u, riv) = niveau(x, y, &hautes);
+            let (u, riv, pres) = niveau(x, y, &hautes);
+            rive[i] = riv;
             if riv < f.lit {
                 (sol[i], nature[i]) = (-p, LIT);
-            } else {
-                sol[i] = hauteur(u);
+                continue;
+            }
+            sol[i] = hauteur(u);
+            // A strip along the top of each cliff can be a ramp.
+            let v = u * terrasses as f32;
+            let falaise = v.floor() as i32;
+            if let Some(k) = pres
+                && (1..=terrasses).contains(&falaise)
+                && (v - falaise as f32) * w / terrasses as f32 <= RAMPE
+            {
+                let (q, a, b) = (riviere[k], riviere[k.saturating_sub(1)], riviere[(k + 1).min(riviere.len() - 1)]);
+                let (tx, ty) = (b[0] - a[0], b[1] - a[1]);
+                let le_long = ((x - q[0]) * tx + (y - q[1]) * ty) / tx.hypot(ty).max(1e-3);
+                let gauche = tx * (y - q[1]) - ty * (x - q[0]) > 0.0;
+                if let Some(z) = rampe(falaise, 2.0 * k as f32 + le_long.clamp(-1.0, 1.0), gauche) {
+                    sol[i] = z;
+                }
             }
         }
     }
-    let grille = Grille::new(bord, -p - 2, 8, berge, sol, nature);
+    let mut grille = Grille::new(bord, -p - 2, 8, berge, sol, nature);
     let buttes: Vec<Butte> = hautes
         .iter()
         .map(|(c, rayon, _)| {
@@ -333,6 +491,118 @@ fn essayer(f: &Forme, graine: u64) -> Canyon {
             Butte { centre: [x, y, grille.sol(x, y)], rayon: *rayon as i32 }
         })
         .collect();
+
+    // The camps. The arrival: on the plateau, at the rim.
+    let mut rng = Alea::new(graine ^ 0xca35);
+    let rayon = f.camp_rayon.round() as i32;
+    let ecart = f.camp_ecart.max(2.0 * rayon as f32 + 4.0);
+    let rive = |x: i32, y: i32| rive[((y + bord) * cote + x + bord) as usize];
+    let places: Vec<(i32, i32)> = (-bord..=bord)
+        .flat_map(|y| (-bord..=bord).map(move |x| (x, y)))
+        .filter(|(x, y)| ((x * x + y * y) as f32).sqrt() < e - BORD - rayon as f32 - 2.0)
+        .collect();
+    let autour = |x: i32, y: i32, r: i32| {
+        let k = (r as f32 * 0.7).round() as i32;
+        [(r, 0), (-r, 0), (0, r), (0, -r), (k, k), (-k, k), (k, -k), (-k, -k)].map(|(dx, dy)| (x + dx, y + dy))
+    };
+    let mut camps: Vec<Camp> = Vec::new();
+    let loin_des_camps = |camps: &[Camp], x: i32, y: i32| {
+        camps.iter().all(|k| ((k.centre[0] - x) as f32).hypot((k.centre[1] - y) as f32) >= ecart)
+    };
+    let au_bord: Vec<(i32, i32)> = places
+        .iter()
+        .copied()
+        .filter(|(x, y)| {
+            grille.sol(*x, *y) == 0
+                && autour(*x, *y, rayon).iter().chain(&autour(*x, *y, rayon / 2)).all(|(a, b)| grille.sol(*a, *b) == 0)
+                && autour(*x, *y, rayon + 6).iter().any(|(a, b)| grille.sol(*a, *b) < -3)
+        })
+        .collect();
+    let (x, y) = if au_bord.is_empty() { (0, bord - rayon - 2) } else { au_bord[rng.indice(au_bord.len())] };
+    camps.push(Camp { centre: [x, y, 0], rayon, genre: Genre::Arrivee });
+    // The end: on the bank, the farthest from the arrival.
+    let pres_de_l_eau = |marge: f32| {
+        let (de, bas) = (f.lit + rayon as f32 + 1.0, berge + (1.2 * marche) as i32);
+        places
+            .iter()
+            .copied()
+            .filter(|(x, y)| (de..de + marge).contains(&rive(*x, *y)) && grille.sol(*x, *y) <= bas)
+            .max_by_key(|(x, y)| (x - camps[0].centre[0]).pow(2) + (y - camps[0].centre[1]).pow(2))
+    };
+    if let Some((x, y)) = pres_de_l_eau(4.0).or_else(|| pres_de_l_eau(20.0)) {
+        camps.push(Camp { centre: [x, y, berge], rayon, genre: Genre::Fond });
+    }
+    // The others: on the flat of a terrace, each terrace in turn.
+    for n in 0..(f.camps.round() as usize).saturating_sub(2) {
+        let palier = paliers[if terrasses > 1 { 1 + n % (terrasses as usize - 1) } else { 0 }];
+        let libres = |sur_le_palier: bool| -> Vec<(i32, i32)> {
+            places
+                .iter()
+                .copied()
+                .filter(|(x, y)| {
+                    let z = grille.sol(*x, *y);
+                    (if sur_le_palier { z == palier } else { z < 0 })
+                        && autour(*x, *y, 4).iter().all(|(a, b)| grille.sol(*a, *b) >= z - 6)
+                        && rive(*x, *y) > f.lit + rayon as f32 + 1.0
+                        && loin_des_camps(&camps, *x, *y)
+                })
+                .collect()
+        };
+        let mut ou = libres(true);
+        if ou.is_empty() {
+            ou = libres(false);
+        }
+        if !ou.is_empty() {
+            let (x, y) = ou[rng.indice(ou.len())];
+            camps.push(Camp { centre: [x, y, grille.sol(x, y)], rayon, genre: Genre::Camp });
+        }
+    }
+    // Their flat: cut in what is higher, filled over what is a little lower.
+    for camp in &camps {
+        let [cx, cy, z] = camp.centre;
+        disque([cx as f32, cy as f32], rayon as f32, |x, y| {
+            if grille.nature(x, y) != LIT && grille.sol(x, y) >= z - 6 {
+                grille.fixer_sol(x, y, z);
+                grille.marquer(x, y, CAMP);
+            }
+        });
+    }
+
+    // The trails: the shortest tree between the camps (a step down counts
+    // thrice), then some loops, the shortest first.
+    let entre = |a: &Camp, b: &Camp| {
+        let d = [0, 1, 2].map(|i| (a.centre[i] - b.centre[i]).abs() as f32);
+        d[0].hypot(d[1]) + 3.0 * d[2]
+    };
+    let mut liens: Vec<(usize, usize)> = Vec::new();
+    let mut relies = vec![0];
+    while relies.len() < camps.len() {
+        let (a, b) = relies
+            .iter()
+            .flat_map(|a| (0..camps.len()).filter(|b| !relies.contains(b)).map(|b| (*a, b)))
+            .min_by(|l, m| entre(&camps[l.0], &camps[l.1]).total_cmp(&entre(&camps[m.0], &camps[m.1])))
+            .expect("a camp is left");
+        liens.push((a, b));
+        relies.push(b);
+    }
+    let mut autres: Vec<(usize, usize)> = (0..camps.len())
+        .flat_map(|a| (a + 1..camps.len()).map(move |b| (a, b)))
+        .filter(|(a, b)| !liens.contains(&(*a, *b)) && !liens.contains(&(*b, *a)))
+        .collect();
+    autres.sort_by(|l, m| entre(&camps[l.0], &camps[l.1]).total_cmp(&entre(&camps[m.0], &camps[m.1])));
+    liens.extend(autres.into_iter().take(f.boucles.round() as usize));
+    let (mut sentiers, mut taille) = (Vec::new(), 0);
+    for (a, b) in liens {
+        let (de, vers) = (camps[a].centre, camps[b].centre);
+        let route = chemin(&grille, [de[0], de[1]], [vers[0], vers[1]]);
+        let (sentier, coupe) = tracer(&mut grille, &route, f.sentier_largeur);
+        sentiers.push(sentier);
+        taille += coupe;
+    }
+    let depart = camps[0].centre;
+    let pieds = marcher(&grille, depart);
+    let atteints = camps.iter().filter(|k| pieds.contient(&grille, k.centre)).count();
+    let praticable = atteints == camps.len() && camps.len() >= 2;
 
     // The strata: layers of 2 to 7 blocks, never twice the same colour in a row.
     let mut rng = Alea::new(graine ^ 0x57a7);
@@ -344,11 +614,151 @@ fn essayer(f: &Forme, graine: u64) -> Canyon {
     }
 
     let resume = format!(
-        "profondeur {p}, {terrasses} terrasse(s), {} butte(s), {} canyon(s) latéral(aux)",
+        "profondeur {p}, {terrasses} terrasse(s), {} butte(s), {} canyon(s) latéral(aux), {} descente(s), {atteints} \
+         camp(s) atteint(s) sur {}, {} blocs de sentier, {taille} blocs taillés",
         buttes.len(),
-        affluents.len()
+        affluents.len(),
+        descentes.len(),
+        camps.len(),
+        sentiers.iter().map(Vec::len).sum::<usize>()
     );
-    Canyon { grille, riviere, affluents, buttes, paliers, strates, bruit: s, resume }
+    Canyon {
+        grille,
+        riviere,
+        affluents,
+        buttes,
+        paliers,
+        strates,
+        bruit: s,
+        camps,
+        sentiers,
+        taille,
+        depart,
+        praticable,
+        essais: 1,
+        resume,
+    }
+}
+
+/// Every column within `r` of `c`.
+fn disque(c: [f32; 2], r: f32, mut f: impl FnMut(i32, i32)) {
+    let lim = (r + 0.5) * (r + 0.5);
+    for y in (c[1] - r - 1.0).floor() as i32..=(c[1] + r + 1.0).ceil() as i32 {
+        for x in (c[0] - r - 1.0).floor() as i32..=(c[0] + r + 1.0).ceil() as i32 {
+            if (x as f32 - c[0]).powi(2) + (y as f32 - c[1]).powi(2) <= lim {
+                f(x, y);
+            }
+        }
+    }
+}
+
+/// Where a trail would stand in a column: in the bed of the river, on a ford
+/// under one block of water.
+fn appui(g: &Grille, x: i32, y: i32) -> i32 {
+    if g.nature(x, y) == LIT { (g.eau - 1).max(g.sol(x, y)) } else { g.sol(x, y) }
+}
+
+/// The columns of the cheapest trail from `de` to `vers`: a block walked
+/// costs 10 (6 on a trail or in a camp, 50 in the river), and a step of more
+/// than one block what it takes to cut a ramp through it.
+fn chemin(g: &Grille, de: [i32; 2], vers: [i32; 2]) -> Vec<[i32; 2]> {
+    let (nx, ny) = (g.taille[0], g.taille[1]);
+    let rang = |p: [i32; 2]| ((p[1] - g.min[1]) * nx + p[0] - g.min[0]) as usize;
+    let reste = |p: [i32; 2]| 6 * ((p[0] - vers[0]).abs() + (p[1] - vers[1]).abs()) as u32;
+    let mut cout = vec![u32::MAX; (nx * ny) as usize];
+    let mut dou = vec![u32::MAX; cout.len()];
+    let mut tas = BinaryHeap::new();
+    cout[rang(de)] = 0;
+    tas.push(Reverse((reste(de), 0u32, de)));
+    while let Some(Reverse((_, c, p))) = tas.pop() {
+        if p == vers {
+            break;
+        }
+        if c > cout[rang(p)] {
+            continue;
+        }
+        let ici = appui(g, p[0], p[1]);
+        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let q = [p[0] + dx, p[1] + dy];
+            if q[0] <= g.min[0] || q[1] <= g.min[1] || q[0] >= g.min[0] + nx - 1 || q[1] >= g.min[1] + ny - 1 {
+                continue;
+            }
+            let saut = (appui(g, q[0], q[1]) - ici).unsigned_abs();
+            let fixe = |p: [i32; 2]| matches!(g.nature(p[0], p[1]), SENTIER | GUE | CAMP);
+            // (A ramp is cut or filled around a step: not where something stays as it is.)
+            let r = saut.min(12) as i32;
+            if saut > 1 && (-r..=r).any(|dy| (-r..=r).any(|dx| fixe([p[0] + dx, p[1] + dy]))) {
+                continue;
+            }
+            let pas = match g.nature(q[0], q[1]) {
+                SENTIER | GUE | CAMP => 6,
+                LIT => 50,
+                // (Uneven, for the trail to wander.)
+                _ => 10 + (4.0 * (1.0 + bruit2(q[0] as f32 / 9.0, q[1] as f32 / 9.0, 0x5e47))) as u32,
+            } + if saut > 1 { 5 * (saut - 1).pow(2) } else { 0 };
+            if c + pas < cout[rang(q)] {
+                cout[rang(q)] = c + pas;
+                dou[rang(q)] = rang(p) as u32;
+                tas.push(Reverse((c + pas + reste(q), c + pas, q)));
+            }
+        }
+    }
+    let mut route = vec![vers];
+    let mut i = rang(vers);
+    while dou[i] != u32::MAX {
+        i = dou[i] as usize;
+        route.push([i as i32 % nx + g.min[0], i as i32 / nx + g.min[1]]);
+    }
+    route.reverse();
+    route
+}
+
+/// Cuts the trail of `route` in the rock: each block a step of one block at
+/// most from the last one. What is already a trail or a camp stays as it is
+/// (the trail is filled up to it rather than cutting it). The blocks one
+/// stands in, and how much rock was cut or filled.
+fn tracer(g: &mut Grille, route: &[[i32; 2]], large: f32) -> (Vec<[i32; 3]>, u32) {
+    let n = route.len();
+    let fixe: Vec<bool> = route.iter().map(|p| matches!(g.nature(p[0], p[1]), SENTIER | GUE | CAMP)).collect();
+    let sols: Vec<i32> = route.iter().map(|p| appui(g, p[0], p[1])).collect();
+    // Cut: never more than a block over the neighbours.
+    let mut z = sols.clone();
+    for i in 1..n {
+        z[i] = z[i].min(z[i - 1] + 1);
+    }
+    for i in (0..n.saturating_sub(1)).rev() {
+        z[i] = z[i].min(z[i + 1] + 1);
+    }
+    // Filled: never more than a block under what stays as it is.
+    let mut plancher: Vec<i32> = (0..n).map(|i| if fixe[i] { sols[i] } else { -100_000 }).collect();
+    for i in 1..n {
+        plancher[i] = plancher[i].max(plancher[i - 1] - 1);
+    }
+    for i in (0..n.saturating_sub(1)).rev() {
+        plancher[i] = plancher[i].max(plancher[i + 1] - 1);
+    }
+    for i in 0..n {
+        z[i] = if fixe[i] { sols[i] } else { z[i].max(plancher[i]) };
+    }
+    let mut taille = 0;
+    // Its width: the rock beside it, cut down to it, or filled if a little lower.
+    for (p, z) in route.iter().zip(&z) {
+        disque([p[0] as f32, p[1] as f32], large, |x, y| {
+            let sol = g.sol(x, y);
+            if g.nature(x, y) == ROC && sol != i32::MAX && sol >= *z - 2 {
+                g.fixer_sol(x, y, *z);
+            }
+        });
+    }
+    for i in 0..n {
+        let [x, y] = route[i];
+        if !fixe[i] {
+            taille += (sols[i] - z[i]).unsigned_abs();
+            g.fixer_sol(x, y, z[i]);
+            g.marquer(x, y, if g.nature(x, y) == LIT { GUE } else { SENTIER });
+        }
+    }
+    (route.iter().zip(&z).map(|(p, z)| [p[0], p[1], *z]).collect(), taille)
 }
 
 #[cfg(test)]
@@ -417,6 +827,11 @@ mod tests {
         assert!(longueur >= 90.0, "{longueur}");
         for p in &c.riviere {
             let (x, y) = (p[0].round() as i32, p[1].round() as i32);
+            // (Or a ford, where a trail crosses.)
+            if g.nature(x, y) == grille::GUE {
+                assert_eq!(g.sol(x, y), -59);
+                continue;
+            }
             assert_eq!((g.sol(x, y), g.nature(x, y)), (-60, LIT));
             assert!(g.mouille(x, y, -60) && g.mouille(x, y, -59) && !g.mouille(x, y, -58));
         }
@@ -453,6 +868,93 @@ mod tests {
         assert!(vues.len() >= 3, "{couleurs:?}");
         // A layer is more than one block thick.
         assert!(couleurs.windows(2).filter(|w| w[0] != w[1]).count() <= 30);
+    }
+
+    fn formes() -> Formes { Formes::lire(include_str!("../../assets/icebreaker/canyons/formes.ron")).unwrap() }
+
+    /// Every camp of every profile is reached on foot from the arrival.
+    #[test]
+    fn every_profile_is_walked() {
+        for (nom, profil) in &formes().profils {
+            for graine in 0..4 {
+                let c = generer(&profil.forme, graine);
+                assert!(c.praticable, "{nom}, graine {graine} : {}", c.resume);
+                assert!(c.camps.len() >= 3, "{nom}, graine {graine} : {}", c.resume);
+            }
+        }
+    }
+
+    /// One arrives on the plateau, and the chief camps on the bank of the
+    /// river, lower than everyone.
+    #[test]
+    fn from_the_plateau_down_to_the_bank() {
+        for graine in 0..4 {
+            let c = generer(&petit(), graine);
+            let (arrivee, fond) = (&c.camps[0], &c.camps[c.fond()]);
+            assert_eq!((arrivee.genre, arrivee.centre[2], c.depart), (Genre::Arrivee, 0, arrivee.centre));
+            assert_eq!((fond.genre, fond.centre[2]), (Genre::Fond, c.paliers[0]), "graine {graine}");
+            assert!(c.camps.iter().all(|k| k.centre[2] >= fond.centre[2]));
+            assert_eq!(c.camps.iter().filter(|k| k.genre != Genre::Camp).count(), 2);
+        }
+    }
+
+    /// As many camps as asked (where there is room), flat around their
+    /// middle, away from each other.
+    #[test]
+    fn camps_are_flat_and_apart() {
+        let c = generer(&Forme { camps: 6.0, camp_rayon: 6.0, camp_ecart: 20.0, ..petit() }, 1);
+        assert_eq!(c.camps.len(), 6, "{}", c.resume);
+        assert_eq!(generer(&Forme { camps: 2.0, ..petit() }, 1).camps.len(), 2);
+        for (i, k) in c.camps.iter().enumerate() {
+            let [x, y, z] = k.centre;
+            for (dx, dy) in (-3..=3).flat_map(|dy| (-3..=3).map(move |dx| (dx, dy))) {
+                assert_eq!((c.grille.sol(x + dx, y + dy), c.grille.nature(x + dx, y + dy)), (z, grille::CAMP), "camp {i}");
+            }
+            for o in &c.camps[..i] {
+                assert!(((o.centre[0] - x) as f32).hypot((o.centre[1] - y) as f32) >= 20.0, "camps {i} et {o:?}");
+            }
+        }
+    }
+
+    /// A trail is walked block by block, a step of one block at most.
+    #[test]
+    fn trails_are_walked_step_by_step() {
+        for graine in 0..4 {
+            let c = generer(&petit(), graine);
+            assert!(c.sentiers.len() >= c.camps.len() - 1);
+            for sentier in &c.sentiers {
+                for pas in sentier.windows(2) {
+                    let ecart = [0, 1, 2].map(|i| (pas[0][i] - pas[1][i]).abs());
+                    assert!(ecart[0] + ecart[1] == 1 && ecart[2] <= 1, "graine {graine} : {pas:?}");
+                }
+                assert!(sentier.iter().all(|p| debout(&c.grille, p[0], p[1], p[2])), "graine {graine}");
+            }
+        }
+    }
+
+    /// Where a trail crosses the river, one block of water at most.
+    #[test]
+    fn a_ford_is_shallow() {
+        let mut gues = 0;
+        for graine in 0..6 {
+            let c = generer(&Forme { riviere: 3.0, camps: 7.0, camp_ecart: 20.0, ..petit() }, graine);
+            assert!(c.praticable, "graine {graine} : {}", c.resume);
+            for (x, y) in colonnes(&c.grille).filter(|(x, y)| c.grille.nature(*x, *y) == grille::GUE) {
+                gues += 1;
+                assert!(c.grille.sol(x, y) >= c.grille.eau - 1, "graine {graine}");
+            }
+        }
+        assert!(gues > 0);
+    }
+
+    /// The descents along the walls spare the trails most of their cutting.
+    #[test]
+    fn descents_spare_the_cutting() {
+        let taille = |descentes: f32| -> u32 {
+            (0..4).map(|graine| generer(&Forme { descentes, buttes: 0.0, ..petit() }, graine).taille).sum()
+        };
+        let (sans, avec) = (taille(0.0), taille(4.0));
+        assert!(avec < sans, "{avec} avec, {sans} sans");
     }
 
     #[test]

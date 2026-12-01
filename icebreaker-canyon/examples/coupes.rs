@@ -37,7 +37,16 @@ fn main() {
         for (nom, profil) in &formes.profils {
             let debut = std::time::Instant::now();
             let canyons: Vec<_> = (0..40).map(|g| generer(&profil.forme, g)).collect();
-            println!("{nom} : {:?} par canyon ; {}", debut.elapsed() / 40, canyons[0].resume);
+            let moyenne = |f: &dyn Fn(&Canyon) -> usize| canyons.iter().map(f).sum::<usize>() / 40;
+            println!(
+                "{nom} : {} sur 40 au premier essai, {} coupé(s) ; en moyenne {} camps, {} blocs de sentier, {} blocs taillés ; {:?} par canyon",
+                canyons.iter().filter(|c| c.essais == 1).count(),
+                canyons.iter().filter(|c| !c.praticable).count(),
+                moyenne(&|c| c.camps.len()),
+                moyenne(&|c| c.sentiers.iter().map(Vec::len).sum()),
+                moyenne(&|c| c.taille as usize),
+                debut.elapsed() / 40
+            );
         }
         return;
     }
@@ -97,6 +106,7 @@ fn main() {
             }
         }
     }
+    let dessus = image::imageops::resize(&dessus, large * 3, long * 3, image::imageops::FilterType::Nearest);
     dessus.save(format!("{dossier}/{nom}-{graine}-dessus.png")).unwrap();
     coupe.save(format!("{dossier}/{nom}-{graine}-coupe.png")).unwrap();
     vue.save(format!("{dossier}/{nom}-{graine}-vue.png")).unwrap();

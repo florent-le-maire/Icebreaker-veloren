@@ -44,9 +44,9 @@ l'atelier en tire ses curseurs, le jeu son fichier (`assets/icebreaker/canyons/f
 ## Tâches
 
 - [x] **CY.0 Ouvrir la piste** — ce plan, la ligne du jalon dans `README.md`, la règle dans `design/generation.md`.
-- [ ] **CY.1 Le relief** — crate `icebreaker-canyon` : réglages, rivière, terrasses, buttes, strates, exemple
-  `coupes`. Tests : même graine = même canyon, réglages aller-retour, la profondeur et le nombre de terrasses suivent
-  leurs réglages, le plateau entoure le canyon.
+- [x] **CY.1 Le relief** — crate `icebreaker-canyon` : réglages, rivière, canyons latéraux, terrasses, buttes,
+  strates, exemple `coupes`. Testé : 8 tests (même graine, profondeur, terrasses, rivière, buttes, strates, plateau
+  au bord, réglages aller-retour). — 0905815b
 - [ ] **CY.2 Camps, sentiers, lacets** — arrivée, camps, fond, sentiers, gués, contrôle à pied, presets `ravin`,
   `gorge`, `grand`. Tests : chaque preset est praticable sur plusieurs graines, le fond est sur la berge.
 - [ ] **CY.3 L'atelier** — page 3D à curseurs, serveur `atelier-canyon` (port 8100), `.\icebreaker.ps1 canyon`.
