@@ -31,16 +31,28 @@ impl Maillage {
         if cote == 1 {
             o[axe] += 1;
         }
-        let coins = if cote == 1 { [(0, 0), (1, 0), (1, 1), (0, 1)] } else { [(0, 0), (0, 1), (1, 1), (1, 0)] };
+        let coins = if cote == 1 {
+            [(0, 0), (1, 0), (1, 1), (0, 1)]
+        } else {
+            [(0, 0), (0, 1), (1, 1), (1, 0)]
+        };
         let premier = (self.sommets.len() / 3) as u32;
         for (du, dv) in coins {
             let mut q = o;
             q[u] += du;
             q[v] += dv;
             self.sommets.extend(q.map(|e| e as i16));
-            self.couleurs.extend(base.map(|e| (e * ombre * grain).clamp(0.0, 255.0) as u8));
+            self.couleurs
+                .extend(base.map(|e| (e * ombre * grain).clamp(0.0, 255.0) as u8));
         }
-        self.indices.extend([premier, premier + 1, premier + 2, premier, premier + 2, premier + 3]);
+        self.indices.extend([
+            premier,
+            premier + 1,
+            premier + 2,
+            premier,
+            premier + 2,
+            premier + 3,
+        ]);
     }
 }
 
@@ -48,7 +60,11 @@ const EAU: [f32; 3] = [70.0, 130.0, 190.0];
 
 pub fn mailler(c: &Canyon) -> Maillage {
     let g = &c.grille;
-    let mut m = Maillage { sommets: Vec::new(), couleurs: Vec::new(), indices: Vec::new() };
+    let mut m = Maillage {
+        sommets: Vec::new(),
+        couleurs: Vec::new(),
+        indices: Vec::new(),
+    };
     let (min, max) = (g.min, g.max());
     let roche = |x: i32, y: i32, z: i32| TEINTES[c.strate(x, y, z) as usize].map(|e| e as f32);
     for y in min[1]..max[1] {
@@ -64,16 +80,20 @@ pub fn mailler(c: &Canyon) -> Maillage {
             };
             if g.mouille(x, y, z) {
                 m.face([x, y, g.eau - 1], 2, 1, EAU);
-            } else if g.bloc(x, y, z) != ROCHE {
+            } else if g.passable(x, y, z) {
                 m.face([x, y, z - 1], 2, 1, dessus);
             }
             for (axe, cote) in [(0, 1), (0, -1), (1, 1), (1, -1)] {
                 let mut n = [x, y];
                 n[axe] += cote;
                 // (Down to the water of the neighbour, not to its bed.)
-                let voisin = if g.mouille(n[0], n[1], g.sol(n[0], n[1])) { g.eau } else { g.sol(n[0], n[1]) };
+                let voisin = if g.mouille(n[0], n[1], g.sol(n[0], n[1])) {
+                    g.eau
+                } else {
+                    g.sol(n[0], n[1])
+                };
                 for zz in voisin..z {
-                    if g.bloc(n[0], n[1], zz) != ROCHE {
+                    if g.passable(n[0], n[1], zz) {
                         m.face([x, y, zz], axe, cote, roche(x, y, zz));
                     }
                 }
@@ -109,17 +129,32 @@ mod tests {
     /// Every face is turned toward the air (or the water) it bounds.
     #[test]
     fn faces_look_into_the_air() {
-        let forme = Forme { emprise: 80.0, profondeur: 40.0, largeur: 30.0, ..Forme::default() };
+        let forme = Forme {
+            emprise: 80.0,
+            profondeur: 40.0,
+            largeur: 30.0,
+            ..Forme::default()
+        };
         let c = generer(&forme, 1);
         let m = mailler(&c);
         assert!(m.indices.len() > 6 * 161 * 161);
         let sommet = |i: u32| [0, 1, 2].map(|k| m.sommets[i as usize * 3 + k] as f32);
         for t in m.indices.chunks(6) {
             let (a, b, d) = (sommet(t[0]), sommet(t[1]), sommet(t[2]));
-            let (e1, e2) = ([0, 1, 2].map(|k| b[k] - a[k]), [0, 1, 2].map(|k| d[k] - a[k]));
-            let normale = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+            let (e1, e2) = (
+                [0, 1, 2].map(|k| b[k] - a[k]),
+                [0, 1, 2].map(|k| d[k] - a[k]),
+            );
+            let normale = [
+                e1[1] * e2[2] - e1[2] * e2[1],
+                e1[2] * e2[0] - e1[0] * e2[2],
+                e1[0] * e2[1] - e1[1] * e2[0],
+            ];
             let vers = [0, 1, 2].map(|k| ((a[k] + d[k]) / 2.0 + normale[k] * 0.5).floor() as i32);
-            assert!(c.grille.passable(vers[0], vers[1], vers[2]), "face vers {vers:?}");
+            assert!(
+                c.grille.passable(vers[0], vers[1], vers[2]),
+                "face vers {vers:?}"
+            );
         }
     }
 }

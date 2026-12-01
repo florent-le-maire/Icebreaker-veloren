@@ -10,7 +10,8 @@ use icebreaker_caverne::presets::{nom_valide, poser_entree, retirer_entree};
 fn bloc(nom: &str, poids: f32, forme: &Forme) -> String {
     let ron = forme.vers_ron();
     let lignes: Vec<&str> = ron.lines().collect();
-    let mut text = format!("        \"{nom}\": (\n            poids: {poids:?},\n            forme: (\n");
+    let mut text =
+        format!("        \"{nom}\": (\n            poids: {poids:?},\n            forme: (\n");
     for ligne in &lignes[1..lignes.len() - 1] {
         text += &format!("                {}\n", ligne.trim());
     }
@@ -19,7 +20,11 @@ fn bloc(nom: &str, poids: f32, forme: &Forme) -> String {
 
 fn rendre(texte: &str, sortie: String) -> Result<String, String> {
     Formes::lire(&sortie)?;
-    Ok(if texte.contains("\r\n") { sortie.replace('\n', "\r\n") } else { sortie })
+    Ok(if texte.contains("\r\n") {
+        sortie.replace('\n', "\r\n")
+    } else {
+        sortie
+    })
 }
 
 /// `formes.ron` with the profile `nom` added, or replaced if it is there.
@@ -36,7 +41,9 @@ pub fn poser_profil(texte: &str, nom: &str, poids: f32, forme: &Forme) -> Result
 }
 
 /// `formes.ron` without the profile `nom` (nor the comment over it).
-pub fn retirer_profil(texte: &str, nom: &str) -> Result<String, String> { rendre(texte, retirer_entree(texte, nom)?) }
+pub fn retirer_profil(texte: &str, nom: &str) -> Result<String, String> {
+    rendre(texte, retirer_entree(texte, nom)?)
+}
 
 #[cfg(test)]
 mod tests {
@@ -45,10 +52,18 @@ mod tests {
     #[test]
     fn the_real_file_takes_a_preset() {
         let texte = include_str!("../../assets/icebreaker/canyons/formes.ron");
-        let forme = Forme { talus: 0.6, ..Forme::default() };
+        let forme = Forme {
+            talus: 0.6,
+            ..Forme::default()
+        };
         let plus = poser_profil(texte, "essai", 1.0, &forme).unwrap();
         assert_eq!(Formes::lire(&plus).unwrap().profils["essai"].forme, forme);
-        assert_eq!(retirer_profil(&plus, "essai").unwrap().replace("\r\n", "\n"), texte.replace("\r\n", "\n"));
+        assert_eq!(
+            retirer_profil(&plus, "essai")
+                .unwrap()
+                .replace("\r\n", "\n"),
+            texte.replace("\r\n", "\n")
+        );
         assert!(poser_profil(texte, "Grand Canyon", 1.0, &forme).is_err());
         assert!(retirer_profil(texte, "essai").is_err());
     }

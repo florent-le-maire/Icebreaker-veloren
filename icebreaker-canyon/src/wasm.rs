@@ -18,7 +18,11 @@ struct Etat {
     sorties: [Vec<u8>; 6],
 }
 
-static ETAT: Mutex<Etat> = Mutex::new(Etat { entree: Vec::new(), formes: Vec::new(), sorties: [const { Vec::new() }; 6] });
+static ETAT: Mutex<Etat> = Mutex::new(Etat {
+    entree: Vec::new(),
+    formes: Vec::new(),
+    sorties: [const { Vec::new() }; 6],
+});
 
 /// Room for `n` settings (in the order of `CHAMPS`): where to write them.
 #[unsafe(no_mangle)]
@@ -28,7 +32,8 @@ pub extern "C" fn canyon_entree(n: usize) -> *mut f32 {
     etat.entree.as_mut_ptr()
 }
 
-/// Room for the `n` bytes of `formes.ron`, as the server of the workshop gives it.
+/// Room for the `n` bytes of `formes.ron`, as the server of the workshop gives
+/// it.
 #[unsafe(no_mangle)]
 pub extern "C" fn canyon_formes(n: usize) -> *mut u8 {
     let mut etat = ETAT.lock().unwrap();
@@ -59,8 +64,17 @@ pub extern "C" fn canyon_generer(graine: f64) -> u32 {
             [c.centre[0], c.centre[1], c.centre[2], genre]
         })
         .collect();
-    marques.extend(canyon.buttes.iter().map(|b| [b.centre[0], b.centre[1], b.centre[2], 3]));
-    etat.sorties[3] = marques.iter().flatten().flat_map(|v| (*v as i16).to_le_bytes()).collect();
+    marques.extend(
+        canyon
+            .buttes
+            .iter()
+            .map(|b| [b.centre[0], b.centre[1], b.centre[2], 3]),
+    );
+    etat.sorties[3] = marques
+        .iter()
+        .flatten()
+        .flat_map(|v| (*v as i16).to_le_bytes())
+        .collect();
     etat.sorties[4] = canyon.resume.into_bytes();
     canyon.praticable as u32
 }
@@ -72,18 +86,28 @@ pub extern "C" fn canyon_generer(graine: f64) -> u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn canyon_texte(quoi: u32, graine: f64) {
     let mut etat = ETAT.lock().unwrap();
-    let formes = Formes::lire(if etat.formes.is_empty() { FORMES } else { std::str::from_utf8(&etat.formes).unwrap_or("") });
+    let formes = Formes::lire(if etat.formes.is_empty() {
+        FORMES
+    } else {
+        std::str::from_utf8(&etat.formes).unwrap_or("")
+    });
     let text = match (quoi, formes) {
         (0, _) => CHAMPS
             .iter()
-            .map(|c| format!("{}\t{}\t{}\t{}\t{}\t{}\t{}", c.cle, c.groupe, c.libelle, c.min, c.max, c.pas, c.defaut))
+            .map(|c| {
+                format!(
+                    "{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                    c.cle, c.groupe, c.libelle, c.min, c.max, c.pas, c.defaut
+                )
+            })
             .collect::<Vec<_>>()
             .join("\n"),
         (1, Ok(formes)) => formes
             .profils
             .iter()
             .map(|(nom, p)| {
-                let valeurs: Vec<String> = p.forme.valeurs().iter().map(|v| v.to_string()).collect();
+                let valeurs: Vec<String> =
+                    p.forme.valeurs().iter().map(|v| v.to_string()).collect();
                 format!("{nom}\t{}\t{}", p.poids, valeurs.join("\t"))
             })
             .collect::<Vec<_>>()
@@ -97,7 +121,11 @@ pub extern "C" fn canyon_texte(quoi: u32, graine: f64) {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn canyon_sortie_ptr(i: usize) -> *const u8 { ETAT.lock().unwrap().sorties[i.min(5)].as_ptr() }
+pub extern "C" fn canyon_sortie_ptr(i: usize) -> *const u8 {
+    ETAT.lock().unwrap().sorties[i.min(5)].as_ptr()
+}
 
 #[unsafe(no_mangle)]
-pub extern "C" fn canyon_sortie_len(i: usize) -> usize { ETAT.lock().unwrap().sorties[i.min(5)].len() }
+pub extern "C" fn canyon_sortie_len(i: usize) -> usize {
+    ETAT.lock().unwrap().sorties[i.min(5)].len()
+}

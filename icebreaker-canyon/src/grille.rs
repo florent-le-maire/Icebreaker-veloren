@@ -73,7 +73,9 @@ impl Grille {
     /// The lowest block over the rock of a column (out of the box: none, the
     /// rock is everywhere).
     #[inline]
-    pub fn sol(&self, x: i32, y: i32) -> i32 { self.colonne(x, y).map_or(i32::MAX, |c| self.sol[c]) }
+    pub fn sol(&self, x: i32, y: i32) -> i32 {
+        self.colonne(x, y).map_or(i32::MAX, |c| self.sol[c])
+    }
 
     pub fn fixer_sol(&mut self, x: i32, y: i32, z: i32) {
         if let Some(c) = self.colonne(x, y) {
@@ -82,7 +84,9 @@ impl Grille {
     }
 
     #[inline]
-    pub fn nature(&self, x: i32, y: i32) -> u8 { self.colonne(x, y).map_or(ROC, |c| self.nature[c]) }
+    pub fn nature(&self, x: i32, y: i32) -> u8 {
+        self.colonne(x, y).map_or(ROC, |c| self.nature[c])
+    }
 
     pub fn marquer(&mut self, x: i32, y: i32, nature: u8) {
         if let Some(c) = self.colonne(x, y) {
@@ -92,7 +96,9 @@ impl Grille {
 
     /// What was put in this block (`AIR` if nothing).
     #[inline]
-    pub fn bloc(&self, x: i32, y: i32, z: i32) -> u8 { self.indice(x, y, z).map_or(AIR, |i| self.blocs[i]) }
+    pub fn bloc(&self, x: i32, y: i32, z: i32) -> u8 {
+        self.indice(x, y, z).map_or(AIR, |i| self.blocs[i])
+    }
 
     pub fn poser(&mut self, x: i32, y: i32, z: i32, bloc: u8) {
         if let Some(i) = self.indice(x, y, z) {
@@ -123,16 +129,20 @@ impl Grille {
     /// Every block put over the rock or dug in it, with its place.
     pub fn poses(&self) -> impl Iterator<Item = ([i32; 3], u8)> + '_ {
         let (nx, plan) = (self.taille[0] as usize, self.sol.len());
-        self.blocs.iter().enumerate().filter(|(_, b)| **b != AIR).map(move |(i, b)| {
-            (
-                [
-                    (i % nx) as i32 + self.min[0],
-                    (i % plan / nx) as i32 + self.min[1],
-                    (i / plan) as i32 + self.min[2],
-                ],
-                *b,
-            )
-        })
+        self.blocs
+            .iter()
+            .enumerate()
+            .filter(|(_, b)| **b != AIR)
+            .map(move |(i, b)| {
+                (
+                    [
+                        (i % nx) as i32 + self.min[0],
+                        (i % plan / nx) as i32 + self.min[1],
+                        (i / plan) as i32 + self.min[2],
+                    ],
+                    *b,
+                )
+            })
     }
 
     pub fn nombre(&self) -> usize { self.blocs.len() }

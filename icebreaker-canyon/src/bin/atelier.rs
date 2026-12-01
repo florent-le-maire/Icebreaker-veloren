@@ -1,6 +1,6 @@
 //! Icebreaker FO.3: the server of the forest workshop
-//! (`docs/icebreaker/PLAN-CANYON.md`), started by `.\icebreaker.ps1 canyon` from
-//! the root of the repository. As the one of the caves
+//! (`docs/icebreaker/PLAN-CANYON.md`), started by `.\icebreaker.ps1 canyon`
+//! from the root of the repository. As the one of the caves
 //! (`icebreaker-caverne/src/bin/atelier.rs`): it serves the page on this
 //! machine only, and saves the presets: a preset is a profile of
 //! `assets/icebreaker/canyons/formes.ron`, written then committed (that file
@@ -26,7 +26,11 @@ const PAGE: &str = "icebreaker-canyon/web";
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let port: u16 = args.iter().position(|a| a == "--port").and_then(|i| args.get(i + 1)?.parse().ok()).unwrap_or(8100);
+    let port: u16 = args
+        .iter()
+        .position(|a| a == "--port")
+        .and_then(|i| args.get(i + 1)?.parse().ok())
+        .unwrap_or(8100);
     if !Path::new(FORMES).exists() {
         eprintln!("Atelier : {FORMES} introuvable, lancer depuis la racine du dépôt.");
         std::process::exit(1);
@@ -50,7 +54,8 @@ fn main() {
 fn repondre(flux: &mut TcpStream, statut: &str, genre: &str, corps: &[u8]) -> std::io::Result<()> {
     write!(
         flux,
-        "HTTP/1.1 {statut}\r\nContent-Type: {genre}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {statut}\r\nContent-Type: {genre}\r\nContent-Length: {}\r\nCache-Control: \
+         no-store\r\nConnection: close\r\n\r\n",
         corps.len()
     )?;
     flux.write_all(corps)
@@ -81,17 +86,38 @@ fn servir(mut flux: TcpStream, port: u16) -> std::io::Result<()> {
     let texte = "text/plain; charset=utf-8";
     let fichier = |flux: &mut TcpStream, chemin: &str, genre: &str| match std::fs::read(chemin) {
         Ok(corps) => repondre(flux, "200 OK", genre, &corps),
-        Err(e) => repondre(flux, "404 Not Found", texte, format!("{chemin} : {e}").as_bytes()),
+        Err(e) => repondre(
+            flux,
+            "404 Not Found",
+            texte,
+            format!("{chemin} : {e}").as_bytes(),
+        ),
     };
     match (methode, chemin) {
-        ("GET", "/" | "/index.html") => fichier(&mut flux, &format!("{PAGE}/index.html"), "text/html; charset=utf-8"),
-        ("GET", "/canyon-wasm.js") => fichier(&mut flux, &format!("{PAGE}/canyon-wasm.js"), "text/javascript; charset=utf-8"),
+        ("GET", "/" | "/index.html") => fichier(
+            &mut flux,
+            &format!("{PAGE}/index.html"),
+            "text/html; charset=utf-8",
+        ),
+        ("GET", "/canyon-wasm.js") => fichier(
+            &mut flux,
+            &format!("{PAGE}/canyon-wasm.js"),
+            "text/javascript; charset=utf-8",
+        ),
         ("GET", "/formes") => fichier(&mut flux, FORMES, texte),
         ("POST", "/preset" | "/preset/supprimer") => {
             // Only the page of this server writes: not another site open in the browser.
-            let ici = [format!("http://localhost:{port}"), format!("http://127.0.0.1:{port}")];
+            let ici = [
+                format!("http://localhost:{port}"),
+                format!("http://127.0.0.1:{port}"),
+            ];
             if origine.is_some_and(|o| !ici.contains(&o)) || longueur > 100_000 {
-                return repondre(&mut flux, "403 Forbidden", texte, "demande refusée".as_bytes());
+                return repondre(
+                    &mut flux,
+                    "403 Forbidden",
+                    texte,
+                    "demande refusée".as_bytes(),
+                );
             }
             let mut corps = vec![0; longueur];
             lecture.read_exact(&mut corps)?;
@@ -105,11 +131,18 @@ fn servir(mut flux: TcpStream, port: u16) -> std::io::Result<()> {
 }
 
 fn git(args: &[&str]) -> Result<(), String> {
-    let sortie = Command::new("git").args(args).output().map_err(|e| format!("git : {e}"))?;
+    let sortie = Command::new("git")
+        .args(args)
+        .output()
+        .map_err(|e| format!("git : {e}"))?;
     if sortie.status.success() {
         Ok(())
     } else {
-        Err(format!("git {} : {}", args[0], String::from_utf8_lossy(&sortie.stderr).trim()))
+        Err(format!(
+            "git {} : {}",
+            args[0],
+            String::from_utf8_lossy(&sortie.stderr).trim()
+        ))
     }
 }
 
@@ -122,8 +155,18 @@ fn enregistrer(poser: bool, corps: &str) -> Result<String, String> {
     let mut lignes = corps.lines();
     let nom = lignes.next().unwrap_or("").trim();
     let (apres, message) = if poser {
-        let poids: f32 = lignes.next().unwrap_or("").trim().parse().map_err(|_| "poids illisible")?;
-        let valeurs: Vec<f32> = lignes.next().unwrap_or("").split_whitespace().filter_map(|v| v.parse().ok()).collect();
+        let poids: f32 = lignes
+            .next()
+            .unwrap_or("")
+            .trim()
+            .parse()
+            .map_err(|_| "poids illisible")?;
+        let valeurs: Vec<f32> = lignes
+            .next()
+            .unwrap_or("")
+            .split_whitespace()
+            .filter_map(|v| v.parse().ok())
+            .collect();
         if valeurs.len() != CHAMPS.len() {
             return Err(format!(
                 "{} réglages reçus, {} attendus : recharger la page (générateur recompilé ?)",
@@ -132,15 +175,23 @@ fn enregistrer(poser: bool, corps: &str) -> Result<String, String> {
             ));
         }
         let forme = Forme::depuis_valeurs(&valeurs);
-        (poser_profil(&avant, nom, poids, &forme)?, format!("Icebreaker : preset de canyon « {nom} » (atelier)"))
+        (
+            poser_profil(&avant, nom, poids, &forme)?,
+            format!("Icebreaker : preset de canyon « {nom} » (atelier)"),
+        )
     } else {
-        (retirer_profil(&avant, nom)?, format!("Icebreaker : preset de canyon « {nom} » retiré (atelier)"))
+        (
+            retirer_profil(&avant, nom)?,
+            format!("Icebreaker : preset de canyon « {nom} » retiré (atelier)"),
+        )
     };
     if apres == avant {
         return Ok(apres);
     }
     std::fs::write(FORMES, &apres).map_err(|e| format!("écriture de {FORMES} : {e}"))?;
-    if let Err(e) = git(&["add", "--", FORMES]).and_then(|_| git(&["commit", "-q", "-m", &message, "--", FORMES])) {
+    if let Err(e) = git(&["add", "--", FORMES])
+        .and_then(|_| git(&["commit", "-q", "-m", &message, "--", FORMES]))
+    {
         let _ = std::fs::write(FORMES, &avant);
         let _ = git(&["reset", "-q", "--", FORMES]);
         return Err(format!("commit refusé, fichier remis comme avant ({e})"));
