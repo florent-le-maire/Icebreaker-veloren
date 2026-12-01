@@ -3,6 +3,12 @@
 Idées de fonctions, pas encore décidées ni découpées. Quand l'équipe en retient une, elle passe en tâche dans le
 plan concerné (`PLAN.md`, `PLAN-BOUCLES.md`) et sort d'ici. Effort sur Veloren : P petit, M moyen, G gros.
 
+## Un seul serveur pour les ateliers (2026-12-01)
+
+Les ateliers des grottes, du donjon, de la forêt et du canyon ont chacun leur copie du même petit serveur HTTP
+(`src/bin/atelier.rs`) et de la macro `forme!`. Les mettre en commun dans un crate (`icebreaker-atelier`) : petit
+effort, mais touche quatre ateliers qui marchent.
+
 ## Roue des objets personnalisable (Flo, 2026-11-27)
 
 Choisir soi-même ce que portent les huit secteurs de la roue (jalon RO) : un objet précis, une potion donnée plutôt que

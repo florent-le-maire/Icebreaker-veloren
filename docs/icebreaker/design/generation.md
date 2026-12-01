@@ -161,6 +161,15 @@ clairière du fond, la plus loin de l'arrivée par les sentiers. Tuer le chef ac
 clairière, quelques-uns dans les cabanes et au bout des branches, plus riches loin de l'arrivée ; personne ni aucun
 coffre près de l'arrivée (`assets/icebreaker/forets/foret.ron`).
 
+Le **Canyon** est le lieu de la zone des orcs (jalon CY, `PLAN-CANYON.md`, décidé le 2026-12-01) : on arrive en
+haut, au bord du plateau, et on descend de terrasse en terrasse jusqu'à la rivière, au fond de la gorge. Chaque
+terrasse est un replat, un talus puis une falaise ; des buttes restent debout dans la gorge. Des camps sont posés
+sur les replats, reliés par des sentiers qui montent en lacets taillés dans les falaises (marches d'un bloc) : depuis
+l'arrivée on atteint toujours chaque camp à pied, à l'aller comme au retour. Le camp du **fond**, sur la berge, le
+plus loin de l'arrivée, est celui du chef : le tuer accomplit la mission. La rivière va de l'oued à sec à trois blocs
+d'eau ; un sentier la passe à gué. Des ponts de corde relient des bords de même hauteur, des arches et de courts
+tunnels percent les parois. Le plateau entoure tout le canyon : on n'en sort pas par la gorge.
+
 | Paramètre | Effet |
 |---|---|
 | Forêt | nids ×2, cuisines ×1,5 ; archers ×1,5 |
