@@ -68,12 +68,12 @@ l'atelier en tire ses curseurs, le jeu son fichier (`assets/icebreaker/canyons/f
   des canyons latéraux ; tuer le chef accomplit la mission. Testé : 7 tests. Lieu lancé sans fenêtre (preset
   `gorge`) : canyon posé à l'altitude 376, 15 orcs, 5 coffres ; au client texte, on arrive sur le camp du plateau
   (terre sous les pieds, roche dessous) et un orc réagit. Pas vu dans le vrai client : les couleurs, l'eau, la vue
-  depuis le plateau, la descente à pied, un combat ; des villageois de Veloren errent dans la gorge.
+  depuis le plateau, la descente à pied, un combat ; des villageois de Veloren errent dans la gorge. — e97b3097
 - [x] **CY.8 En campagne, zone ouverte** — dernière ligne de `lieux.ron` (`/expedition 7 <preset>`), un emplacement
   dans `campagne.ron`, zone Canyon ouverte (`zones.ron`, orcs), `FormeLieu::Canyon`. Testé : zones et expéditions.
-  Pas essayé : le départ en campagne (une campagne déjà créée doit refaire son monde), la pastille de la carte.
+  Pas essayé : le départ en campagne (une campagne déjà créée doit refaire son monde), la pastille de la carte. — b021b7a5
 - [x] **CY.9 Classeur, wiki, commandes** — colonne « Ennemis, canyon » du classeur (relancé), fiche du wiki « Le
-  canyon » avec deux images du générateur, `CLAUDE.md`. Pas de capture du jeu ; site du wiki pas régénéré.
+  canyon » avec deux images du générateur, `CLAUDE.md`. Wiki généré sans erreur (258 pages). Pas de capture du jeu. — 50b75ba0
 
 ## À surveiller
 
