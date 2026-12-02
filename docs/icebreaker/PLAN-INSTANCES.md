@@ -113,7 +113,7 @@ Ce qu'on réutilise :
   seul écrit un contrat et prend la carte des instances). `icebreaker_slots` reste : c'est le lieu de l'instance.
   Mis à jour : `icebreaker.ps1`, `icebreaker.sh`, `deployer.sh` (ports 14200 à 14299), le service, `CLAUDE.md`,
   `MAINTENANCE.md`, la fiche et le schéma du wiki, le classeur d'équilibrage. Testé (suites ; aller et retour au
-  client texte après le nettoyage ; lieu seul lancé par `icebreaker.ps1`). Pas essayé : `icebreaker.sh` et le VPS.
+  client texte après le nettoyage ; lieu seul lancé par `icebreaker.ps1`). Pas essayé : `icebreaker.sh` et le VPS. — 969737fbce
 - [ ] **IN.12 Grille par morceaux** — au-delà de deux fois la taille d'aujourd'hui, la grille dense des générateurs
   coûte 350 à 620 Mo et jusqu'à 10 s (IN.1) : la garder par morceaux, générés à la demande. À décider avec l'équipe
   (trois générateurs à reprendre), si des lieux encore plus grands sont voulus.
