@@ -51,6 +51,8 @@ pub mod icebreaker_endurance;
 pub mod icebreaker_zones;
 // Icebreaker IN.2 : le contrat d'une expédition, lu par son serveur d'instance.
 pub mod icebreaker_contrat;
+// Icebreaker IN.5 : ce qu'une instance rend au village (retours des joueurs, résultat de l'expédition).
+pub mod icebreaker_resultat;
 pub mod comp;
 pub mod consts;
 pub mod resources;

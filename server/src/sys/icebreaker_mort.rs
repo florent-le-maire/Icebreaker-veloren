@@ -123,8 +123,10 @@ impl<'a> System<'a> for Sys {
             .retain(|_, quand| maintenant - *quand < RENVOI_ATTENTE);
         let joueurs = (&entities, &players, &positions, &healths, &clients)
             .join()
-            .map(|(entity, _, pos, health, client)| (entity, pos.0.xy(), health.is_dead, client))
+            .map(|(entity, player, pos, health, client)| ((entity, player.uuid().to_string()), pos.0.xy(), health.is_dead, client))
             .collect::<Vec<_>>();
+        // Icebreaker IN.5 (decision 0025): in an instance of expedition, the village is another server.
+        let retour = common::icebreaker_contrat::du_lancement().and_then(|contrat| contrat.retour);
         for slot in &slots.0 {
             let dedans = joueurs
                 .iter()
@@ -133,7 +135,7 @@ impl<'a> System<'a> for Sys {
             if !expedition_perie(dedans.iter().map(|(_, _, mort, _)| *mort)) {
                 continue;
             }
-            for (entity, _, _, client) in dedans {
+            for ((entity, compte), _, _, client) in dedans {
                 if etat.renvoyes.contains_key(entity) {
                     continue;
                 }
@@ -143,15 +145,27 @@ impl<'a> System<'a> for Sys {
                     Content::Plain("L'expédition a péri : retour au village.".to_string()),
                 ));
                 // Icebreaker : le bilan de l'expédition perdue (N.8) ; le sac reste sur place.
-                client.send_fallible(ServerGeneral::IcebreakerBilan(
-                    crate::icebreaker_bilan::panneau(&crate::icebreaker_bilan::Retour {
-                        lieu: crate::icebreaker_expedition::nom_du_site(&slot.name),
-                        decompte: crate::icebreaker_bilan::decompte_de(&missions, &rtsim, slot),
-                        peri: true,
-                        ..Default::default()
-                    }),
-                ));
-                client.send_fallible(ServerGeneral::IcebreakerJouer(None));
+                let bilan = crate::icebreaker_bilan::panneau(&crate::icebreaker_bilan::Retour {
+                    lieu: crate::icebreaker_expedition::nom_du_site(&slot.name),
+                    decompte: crate::icebreaker_bilan::decompte_de(&missions, &rtsim, slot),
+                    peri: true,
+                    ..Default::default()
+                });
+                match retour {
+                    // The village shows the summary; the client leaves by itself, which takes its dead
+                    // character out of the registry (`persist_entity`).
+                    Some(port) => {
+                        crate::icebreaker_resultats::deposer(compte, common::icebreaker_resultat::RetourJoueur {
+                            bilan: Some(bilan),
+                            ..Default::default()
+                        });
+                        client.send_fallible(ServerGeneral::IcebreakerTravel(port));
+                    },
+                    None => {
+                        client.send_fallible(ServerGeneral::IcebreakerBilan(bilan));
+                        client.send_fallible(ServerGeneral::IcebreakerJouer(None));
+                    },
+                }
             }
         }
     }

@@ -59,6 +59,8 @@ pub fn add_server_systems(dispatch_builder: &mut DispatcherBuilder) {
     dispatch::<icebreaker_clock::Sys>(dispatch_builder, &[]);
     // Icebreaker IN.3: the instances of expedition.
     dispatch::<crate::icebreaker_instances::Sys>(dispatch_builder, &[]);
+    // Icebreaker IN.5: what the instances give back to the village.
+    dispatch::<crate::icebreaker_resultats::Sys>(dispatch_builder, &[]);
     dispatch::<icebreaker_charrette::Sys>(dispatch_builder, &[]);
     dispatch::<icebreaker_armes::Sys>(dispatch_builder, &[]);
     dispatch::<icebreaker_expedition::Sys>(dispatch_builder, &[]);

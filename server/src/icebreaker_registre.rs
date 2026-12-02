@@ -446,6 +446,11 @@ pub fn sauver_acquis(ecs: &World, entity: Entity) {
     }
 }
 
+/// Icebreaker IN.5 : ce que le personnage joué par `entity` a acquis, pour que son instance le rende au village.
+pub fn acquis_de(ecs: &World, entity: Entity) -> Option<common::icebreaker_competences::Acquis> {
+    ecs.read_storage::<IcebreakerCompetences>().get(entity).map(|competences| competences.acquis.clone())
+}
+
 /// Who plays a character: account and name.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Joueur {

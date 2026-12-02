@@ -461,8 +461,15 @@ impl SessionState {
                 // Icebreaker: off to another place of the campaign, through the main
                 // menu, with the same character.
                 client::Event::IcebreakerTravel(port) => {
+                    // Icebreaker IN.5: a dead character stays where it died (out of the registry, T.6):
+                    // its player arrives as a ghost.
+                    let dead = client
+                        .state()
+                        .read_storage::<common::comp::Health>()
+                        .get(client.entity())
+                        .is_some_and(|health| health.is_dead);
                     let character = match client.presence() {
-                        Some(common::comp::PresenceKind::Character(id)) => Some(id),
+                        Some(common::comp::PresenceKind::Character(id)) if !dead => Some(id),
                         _ => None,
                     };
                     crate::icebreaker::go(

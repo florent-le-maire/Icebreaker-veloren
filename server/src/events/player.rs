@@ -342,6 +342,16 @@ pub(super) fn persist_entity(state: &mut State, entity: EcsEntity) -> EcsEntity 
                     .read_storage::<comp::Health>()
                     .get(entity)
                     .is_some_and(|health| health.is_dead);
+                // Icebreaker IN.5 (decision 0025): an instance of expedition does not write the registry; it
+                // leaves for the village what the character learnt, and below whether it died.
+                crate::icebreaker_resultats::deposer(
+                    &player_info.uuid().to_string(),
+                    common::icebreaker_resultat::RetourJoueur {
+                        personnage: Some(char_id.0),
+                        acquis: crate::icebreaker_registre::acquis_de(state.ecs(), entity),
+                        ..Default::default()
+                    },
+                );
                 // Icebreaker : mort en expédition, un personnage du registre est supprimé pour
                 // de bon (T.6).
                 if crate::icebreaker_registre::active()
@@ -363,6 +373,14 @@ pub(super) fn persist_entity(state: &mut State, entity: EcsEntity) -> EcsEntity 
                         char_id,
                     );
                     icebreaker_mort = Some(fiche.nom);
+                    crate::icebreaker_resultats::deposer(
+                        &player_info.uuid().to_string(),
+                        common::icebreaker_resultat::RetourJoueur {
+                            personnage: Some(char_id.0),
+                            mort: true,
+                            ..Default::default()
+                        },
+                    );
                 } else if state.read_storage::<comp::Hardcore>().get(entity).is_some() && mort {
                     // Delete dead hardcore characters instead of persisting
                     character_updater

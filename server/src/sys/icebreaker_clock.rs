@@ -57,6 +57,10 @@ impl IcebreakerClock {
     }
 
     fn save(&self, time_of_day: f64) {
+        // Icebreaker IN.5 (decision 0025): only the village writes the clock of the campaign.
+        if crate::icebreaker_resultats::en_instance() {
+            return;
+        }
         let Some(path) = &self.path else {
             return;
         };
@@ -100,7 +104,9 @@ impl<'a> System<'a> for Sys {
             return;
         }
 
-        let has_players = (&players, &clients).join().next().is_some();
+        // Icebreaker IN.5: the village is the clock of the campaign; it goes on while its players are away in
+        // instances of expedition.
+        let has_players = (&players, &clients).join().next().is_some() || crate::icebreaker_instances::expeditions_en_cours();
         if has_players && !clock.had_players {
             // First player in: the clock goes on from where the last instance left it.
             if let Some(saved) = clock.load() {

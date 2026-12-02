@@ -45,6 +45,8 @@ pub mod icebreaker_treasury;
 pub mod icebreaker_zones;
 // Icebreaker IN.3: the instances of expedition, started by the village (decision 0025).
 pub mod icebreaker_instances;
+// Icebreaker IN.5: what an instance gives back to the village (players, result of the expedition).
+pub mod icebreaker_resultats;
 pub mod icebreaker_village;
 pub mod icebreaker_warehouse;
 // Icebreaker : le fantôme du village a un corps (jalon FT).
@@ -2233,6 +2235,13 @@ impl Server {
 
 impl Drop for Server {
     fn drop(&mut self) {
+        // Icebreaker IN.5 (decision 0025): an instance of expedition stops as soon as its party left: the saves
+        // of the characters that just left wait for the next periodic save, which will not come. They are
+        // handed to the persistence thread now; it writes them before it ends.
+        self.state
+            .ecs()
+            .write_resource::<persistence::character_updater::CharacterUpdater>()
+            .batch_update(std::iter::empty());
         self.state
             .notify_players(ServerGeneral::Disconnect(DisconnectReason::Shutdown));
 

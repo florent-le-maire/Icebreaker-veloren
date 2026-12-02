@@ -12,4 +12,7 @@
     // La carte commune des instances : 2^lg tronçons de côté (7 : 4 km), et sa graine. Le lieu vient du contrat.
     lg: 7,
     graine_carte: 1,
+    // Secondes qu'un serveur attend, au plus, que le personnage qui arrive d'un autre serveur de la partie y soit
+    // sauvé, avant de le charger. Une sauvegarde prend quelques dizaines de millisecondes.
+    attente_sauvegarde: 2.0,
 )

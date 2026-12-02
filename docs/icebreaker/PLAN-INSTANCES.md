@@ -67,9 +67,15 @@ Ce qu'on réutilise :
   coupait la connexion avant l'envoi du message ; c'est le client qui part. Le message garde le port seul (instances
   sur la machine du village). Reste : bilan, XP de zone, morts et acquis du registre (IN.5) ; une seule expédition
   en préparation à la fois, plusieurs en cours ; pas vu dans le vrai client (après IN.6). — 567c517d33
-- [ ] **IN.5 Sauvegarde partagée sûre** — un personnage n'appartient qu'à un serveur à la fois ; seul le village
-  écrit caisse, village, zones, horloge ; l'instance rend un résultat (butin, morts, expérience) que le village
-  applique. *Fin* : règles testées ; deux serveurs sur la même partie, rien de perdu.
+- [x] **IN.5 Sauvegarde partagée sûre** — seul le village écrit le registre, les zones et l'horloge ; l'instance
+  dépose dans la partie ce que chaque joueur rapporte (`retours/`) et le résultat de l'expédition (`resultats/`),
+  le village les prend : bilan montré au joueur, acquis et morts du registre, XP de zone. Un personnage envoyé
+  ailleurs est « en transit » : sa sauvegarde est écrite tout de suite, l'autre serveur l'attend (2 s au plus,
+  `instances.ron`). Les admins du village le sont dans ses instances. Testé (9 tests ; au client texte : retour
+  vivant avec bilan et XP de zone, expédition qui périt, deux joueurs partis ensemble). Bug trouvé et corrigé :
+  l'or gagné dans l'instance était perdu (sauvegarde jamais écrite quand l'instance s'arrête, ou écrite 10 s
+  trop tard par le serveur quitté). Reste : le serveur d'arrivée attend en bloquant sa boucle ; pas vu dans le
+  vrai client.
 - [ ] **IN.6 Écran de chargement** — fondu au départ et au retour, écrans d'étape pendant le transfert ; l'instance
   pré-génère les tronçons autour de l'arrivée ; le voile se lève quand ils sont reçus ou après un délai (fonction
   pure testée, délai en configuration). *Fin* : captures du départ et de l'arrivée, sans monde qui se construit.

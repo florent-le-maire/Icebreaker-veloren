@@ -83,12 +83,17 @@ pub(crate) fn handle_rentrer(
 pub fn rentrer(server: &mut Server, client: EcsEntity) -> Result<(), Content> {
     let ecs = server.state.ecs();
     // In the campaign (decision 0016), from a dungeon slot of this server.
-    let campaign = world::icebreaker::is_campaign();
+    // Icebreaker IN.5 (decision 0025): or from an instance of expedition, which holds one slot and does there what
+    // the campaign did in a slot of its world; the summary goes to the village, which shows it.
+    let instance = crate::icebreaker_resultats::en_instance();
+    let campaign = world::icebreaker::is_campaign() || instance;
     let in_slot = ecs
         .read_storage::<comp::Pos>()
         .get(client)
         .is_some_and(|pos| ecs.read_resource::<IcebreakerSlots>().at(pos.0.xy()).is_some());
-    let away = if campaign {
+    let away = if instance {
+        true
+    } else if campaign {
         in_slot
     } else {
         world::icebreaker::is_instance() && !world::icebreaker::is_village()
@@ -184,14 +189,32 @@ pub fn rentrer(server: &mut Server, client: EcsEntity) -> Result<(), Content> {
                 maitrise: crate::icebreaker_maitrise::progres_de(ecs, client),
             }
         };
-        server.notify_client(
-            client,
-            ServerGeneral::IcebreakerBilan(crate::icebreaker_bilan::panneau(&retour)),
-        );
+        let bilan = crate::icebreaker_bilan::panneau(&retour);
+        if instance {
+            let ecs = server.state.ecs();
+            let personnage = match ecs.read_storage::<comp::Presence>().get(client).map(|presence| presence.kind) {
+                Some(comp::PresenceKind::Character(id)) => Some(id),
+                _ => None,
+            };
+            if ecs.read_storage::<comp::Health>().get(client).is_some_and(|health| !health.is_dead) {
+                ecs.write_resource::<crate::icebreaker_instances::IcebreakerInstances>().un_survivant();
+            }
+            if let Some(player) = ecs.read_storage::<comp::Player>().get(client) {
+                crate::icebreaker_resultats::deposer(&player.uuid().to_string(), common::icebreaker_resultat::RetourJoueur {
+                    personnage: personnage.map(|id| id.0),
+                    bilan: Some(bilan),
+                    ..Default::default()
+                });
+            }
+            // Its character is in transit until its save is written here.
+            crate::icebreaker_resultats::partir(personnage);
+        } else {
+            server.notify_client(client, ServerGeneral::IcebreakerBilan(bilan));
+        }
     }
 
     // In the campaign: back on the village square, counting from there again.
-    if campaign {
+    if campaign && !instance {
         // Icebreaker: new recruits at the cart for whoever has no one (jalon R).
         if crate::icebreaker_registre::active() {
             // Icebreaker : ce que le personnage a acquis en bas repart dans sa fiche (jalon A).

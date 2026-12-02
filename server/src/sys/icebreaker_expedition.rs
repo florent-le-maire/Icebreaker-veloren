@@ -39,6 +39,7 @@ impl<'a> System<'a> for Sys {
         // Icebreaker IN.4: the instances of expedition, and who is who for their contracts.
         Write<'a, crate::icebreaker_instances::IcebreakerInstances>,
         ReadStorage<'a, common::uid::Uid>,
+        ReadStorage<'a, common::comp::Presence>,
     );
 
     const NAME: &'static str = "icebreaker_expedition";
@@ -61,6 +62,7 @@ impl<'a> System<'a> for Sys {
             mut arrivals,
             mut instances,
             uids,
+            presences,
         ): Self::SystemData,
     ) {
         if expedition.leader_pos().is_none() {
@@ -170,8 +172,15 @@ impl<'a> System<'a> for Sys {
         // travels to its port (V.8). The client leaves by itself on this message, which saves its character;
         // disconnecting it here would close its connection before the message is sent.
         for (instance, membres) in instances.departs_prets() {
-            for client in membres.into_iter().filter_map(|uid| id_maps.uid_entity(uid)).filter_map(|e| clients.get(e)) {
-                client.send_fallible(ServerGeneral::IcebreakerTravel(instance.port));
+            for entity in membres.into_iter().filter_map(|uid| id_maps.uid_entity(uid)) {
+                if let Some(client) = clients.get(entity) {
+                    // Icebreaker IN.5: its character is in transit until its save is written here.
+                    crate::icebreaker_resultats::partir(presences.get(entity).and_then(|presence| match presence.kind {
+                        common::comp::PresenceKind::Character(id) => Some(id),
+                        _ => None,
+                    }));
+                    client.send_fallible(ServerGeneral::IcebreakerTravel(instance.port));
+                }
             }
         }
         for membres in instances.departs_rates() {
@@ -230,7 +239,10 @@ impl<'a> System<'a> for Sys {
                 u64::from(rand::random::<u32>()),
                 profil,
                 difficulte,
-                common::icebreaker_zones::IcebreakerZones::actuel().espece_du_lieu(&lieu.nom).map(String::from),
+                common::icebreaker_zones::IcebreakerZones::actuel()
+                    .zones
+                    .iter()
+                    .find(|zone| zone.lieu.as_deref() == Some(lieu.nom.as_str())),
                 groupe,
                 instances.port_village(),
             );

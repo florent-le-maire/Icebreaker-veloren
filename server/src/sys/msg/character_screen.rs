@@ -124,6 +124,9 @@ impl Sys {
                                 &joueurs,
                             )
                         });
+                    // Icebreaker IN.5 (decision 0025): a character sent here by another server of the campaign
+                    // is loaded once its save there is written: wait for it, briefly.
+                    crate::icebreaker_instances::attendre_sauvegarde(character_id);
                     let account = if registre.is_some() {
                         crate::icebreaker_registre::REGISTRE_UUID.to_string()
                     } else {

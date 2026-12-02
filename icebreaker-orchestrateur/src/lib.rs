@@ -19,6 +19,9 @@ pub struct Reglages {
     pub lg: u32,
     /// La graine de cette carte (le lieu, lui, vient du contrat).
     pub graine_carte: u32,
+    /// Le temps (en secondes) qu'un serveur attend, au plus, la sauvegarde d'un personnage qui arrive d'un autre
+    /// serveur de la partie avant de le charger (IN.5).
+    pub attente_sauvegarde: f64,
 }
 
 /// Où en est une instance.
@@ -158,7 +161,7 @@ mod tests {
     use super::*;
 
     fn reglages(ports: (u16, u16)) -> Reglages {
-        Reglages { ports, delai_pret: 60.0, delai_arrivee: 120.0, lg: 7, graine_carte: 1 }
+        Reglages { ports, delai_pret: 60.0, delai_arrivee: 120.0, lg: 7, graine_carte: 1, attente_sauvegarde: 2.0 }
     }
 
     const TOUT_LIBRE: &dyn Fn(u16) -> bool = &|_| true;

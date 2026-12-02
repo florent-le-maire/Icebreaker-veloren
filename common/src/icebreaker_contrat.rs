@@ -40,6 +40,8 @@ pub struct Contrat {
     pub groupe: Vec<String>,
     /// Le port de jeu du serveur village, où le groupe revient (`/rentrer`, portail).
     pub retour: Option<u16>,
+    /// Le nom de la zone de l'expédition (`zones.ron`), qui gagnera son XP ; rien : le lieu n'est d'aucune zone.
+    pub zone: Option<String>,
 }
 
 impl Contrat {
@@ -92,6 +94,7 @@ mod tests {
             ambiance: Some("glace".into()),
             groupe: vec!["Flo".into(), "Sayanel".into()],
             retour: Some(14100),
+            zone: Some("Grotte".into()),
         }
     }
 

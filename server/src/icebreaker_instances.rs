@@ -47,6 +47,8 @@ pub struct IcebreakerInstances {
     /// Serveur d'instance : un joueur au moins est venu ; le groupe est reparti, le serveur doit s'arrêter.
     a_eu_des_joueurs: bool,
     finie: bool,
+    /// Serveur d'instance (IN.5) : un membre au moins est rentré vivant au village.
+    survivant: bool,
 }
 
 impl Default for IcebreakerInstances {
@@ -63,6 +65,7 @@ impl Default for IcebreakerInstances {
             departs_rates: Vec::new(),
             a_eu_des_joueurs: false,
             finie: false,
+            survivant: false,
         }
     }
 }
@@ -70,6 +73,12 @@ impl Default for IcebreakerInstances {
 impl IcebreakerInstances {
     /// Pour un serveur dont les jours durent `day_length` minutes et qui écoute sur `port_village`.
     pub fn new(day_length: f64, port_village: u16) -> Self { Self { day_length, port_village, ..Self::default() } }
+
+    /// Serveur d'instance (IN.5) : un membre de l'expédition rentre vivant au village.
+    pub fn un_survivant(&mut self) { self.survivant = true; }
+
+    /// Des instances de ce serveur tournent : des joueurs de la partie sont en expédition.
+    pub fn en_cours(&self) -> bool { !self.instances().is_empty() }
 
     /// Le port de jeu de ce serveur, où reviennent les groupes de ses instances.
     pub fn port_village(&self) -> u16 { self.port_village }
@@ -204,6 +213,13 @@ fn demarrer(instance: &Instance, contrat: &Contrat, reglages: &Reglages, day_len
         dossier.join("server-cli").join("settings.ron"),
         format!("(\n    web_address: \"127.0.0.1:{}\",\n)\n", port + 1),
     )?;
+    // Who is admin, banned or allowed in the village is so in its instances.
+    let config_village = PathBuf::from(std::env::var_os("VELOREN_USERDATA").unwrap_or_else(|| "userdata".into()))
+        .join("server")
+        .join("server_config");
+    for fichier in ["admins.ron", "banlist.ron", "whitelist.ron"] {
+        let _ = std::fs::copy(config_village.join(fichier), dossier.join("server").join("server_config").join(fichier));
+    }
     let journal = std::fs::File::create(dossier.join("journal.txt"))?;
     let mut commande = Command::new(serveur_cli()?);
     commande
@@ -233,7 +249,7 @@ pub fn contrat_du_depart(
     graine: u64,
     profil: Option<String>,
     difficulte: u8,
-    espece: Option<String>,
+    zone: Option<&common::icebreaker_zones::Zone>,
     groupe: Vec<String>,
     port_village: u16,
 ) -> Contrat {
@@ -242,10 +258,38 @@ pub fn contrat_du_depart(
         graine,
         profil,
         difficulte: Some(difficulte),
-        espece,
+        // Icebreaker ZO.3, IN.5: peopled by the species of its zone, which gains the XP of the expedition.
+        espece: zone.map(|zone| zone.espece.clone()),
+        zone: zone.map(|zone| zone.nom.clone()),
         groupe,
         retour: Some(port_village),
         ..Contrat::default()
+    }
+}
+
+/// Des instances de ce serveur tournent (mis à jour chaque seconde par `Sys`).
+static EN_COURS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Icebreaker IN.5 : des joueurs de la partie sont en expédition dans une instance de ce serveur.
+pub fn expeditions_en_cours() -> bool { EN_COURS.load(std::sync::atomic::Ordering::Relaxed) }
+
+/// Le temps laissé à la sauvegarde d'un personnage en transit (`instances.ron`).
+pub fn attente_sauvegarde() -> f64 { reglages().attente_sauvegarde }
+
+/// Icebreaker IN.5 (décision 0025) : un personnage n'appartient qu'à un serveur à la fois. Envoyé ici par un autre
+/// serveur de la partie, il est « en transit » tant que sa sauvegarde là-bas n'est pas écrite : on l'attend, pas
+/// plus que `attente_sauvegarde` (`instances.ron`), avant de le charger.
+pub fn attendre_sauvegarde(personnage: common::character::CharacterId) {
+    let Some(partie) = crate::icebreaker_resultats::partie() else {
+        return;
+    };
+    let attente = attente_sauvegarde();
+    let debut = Instant::now();
+    while common::icebreaker_resultat::en_transit(&partie, personnage.0, attente) && debut.elapsed().as_secs_f64() < attente {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    if debut.elapsed() > Duration::from_millis(10) {
+        info!(?personnage, attendu = ?debut.elapsed(), "Icebreaker: waited for the save of a character in transit");
     }
 }
 
@@ -254,19 +298,28 @@ pub fn contrat_du_depart(
 #[derive(Default)]
 pub struct Sys;
 impl<'a> System<'a> for Sys {
-    type SystemData = (Write<'a, IcebreakerInstances>, ReadStorage<'a, Player>, ReadStorage<'a, Client>);
+    type SystemData = (
+        Write<'a, IcebreakerInstances>,
+        ReadStorage<'a, Player>,
+        ReadStorage<'a, Client>,
+        // Icebreaker IN.5: whether the mission of the instance is done, for the result of its expedition.
+        specs::Read<'a, crate::icebreaker_slots::IcebreakerSlots>,
+        specs::Read<'a, crate::icebreaker_mission::IcebreakerMission>,
+        specs::ReadExpect<'a, crate::rtsim::RtSim>,
+    );
 
     const NAME: &'static str = "icebreaker_instances";
     const ORIGIN: Origin = Origin::Server;
     const PHASE: Phase = Phase::Create;
 
-    fn run(_job: &mut Job<Self>, (mut instances, players, clients): Self::SystemData) {
+    fn run(_job: &mut Job<Self>, (mut instances, players, clients, slots, missions, rtsim): Self::SystemData) {
         let maintenant = instances.maintenant();
         if maintenant - instances.dernier_regard < REGARD {
             return;
         }
         instances.dernier_regard = maintenant;
         instances.regarder();
+        EN_COURS.store(instances.en_cours(), std::sync::atomic::Ordering::Relaxed);
         if icebreaker_contrat::du_lancement().is_some() && !instances.finie {
             let joueurs = (&players, &clients).join().count();
             instances.a_eu_des_joueurs |= joueurs > 0;
@@ -278,6 +331,23 @@ impl<'a> System<'a> for Sys {
             if icebreaker_orchestrateur::doit_s_arreter(presence, reglages().delai_arrivee) {
                 info!(a_eu_des_joueurs = instances.a_eu_des_joueurs, "Icebreaker: the instance is empty, it stops");
                 instances.finie = true;
+                // Icebreaker IN.5: the expedition is over, the village gives its zone its XP (decision 0025).
+                if let (true, Some(contrat)) = (instances.a_eu_des_joueurs, icebreaker_contrat::du_lancement()) {
+                    let reussie = slots
+                        .0
+                        .first()
+                        .and_then(|slot| crate::icebreaker_bilan::decompte_de(&missions, &rtsim, slot))
+                        .is_some_and(|decompte| decompte.accomplie);
+                    crate::icebreaker_resultats::deposer_resultat(
+                        &format!("{}-{}", instances.port_village, contrat.graine),
+                        &common::icebreaker_resultat::Resultat {
+                            zone: contrat.zone.clone(),
+                            difficulte: contrat.difficulte.unwrap_or(1),
+                            survivant: instances.survivant,
+                            reussie,
+                        },
+                    );
+                }
             }
         }
     }
@@ -341,12 +411,19 @@ mod tests {
     /// difficulté), l'espèce de sa zone, ses membres, et le port du village où revenir.
     #[test]
     fn le_contrat_d_un_depart_porte_ce_que_le_groupe_a_choisi() {
+        let zone = common::icebreaker_zones::Zone {
+            nom: "Monts nains".into(),
+            lieu: Some("Grotte".into()),
+            espece: "dwarf".into(),
+            peuple: "Nains".into(),
+            carte: (0, 0),
+        };
         let contrat = contrat_du_depart(
             "Grotte",
             77,
             Some("gouffre".to_string()),
             4,
-            Some("dwarf".to_string()),
+            Some(&zone),
             vec!["Flo".to_string(), "Sayanel".to_string()],
             14100,
         );
@@ -356,6 +433,8 @@ mod tests {
             profil: Some("gouffre".into()),
             difficulte: Some(4),
             espece: Some("dwarf".into()),
+            // IN.5: the zone that gains the XP of the expedition.
+            zone: Some("Monts nains".into()),
             groupe: vec!["Flo".into(), "Sayanel".into()],
             retour: Some(14100),
             ..Contrat::default()
