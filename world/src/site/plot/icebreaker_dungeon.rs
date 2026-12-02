@@ -770,7 +770,7 @@ impl Site {
             ..Site::default()
         };
         let world = land.size().map(|e| e as i32);
-        let plot = match IcebreakerDungeon::generate_inside(land, world, &mut rng, origin, dungeon::Mission::from_env) {
+        let plot = match IcebreakerDungeon::generate_inside(land, world, &mut rng, origin, dungeon::Mission::du_lancement) {
             Ok((plot, _)) => plot,
             Err(e) => {
                 error!(?e, "Icebreaker dungeon not generated");
@@ -870,7 +870,7 @@ fn mission_voulue(
     difficulte: Option<u8>,
     espece: Option<&str>,
 ) -> Result<dungeon::Mission, String> {
-    let mission = dungeon::Mission::from_env(seed)?;
+    let mission = dungeon::Mission::du_lancement(seed)?;
     Ok(dungeon::Mission {
         profil: profil.map(String::from).or(mission.profil.clone()),
         difficulte: difficulte.or(mission.difficulte),
@@ -919,7 +919,7 @@ mod tests {
     fn the_dungeon_of_a_zone_has_its_species() {
         let mission = mission_voulue(3, None, None, Some("draugr")).unwrap();
         assert_eq!(mission.race.as_deref(), Some("draugr"));
-        assert_eq!(mission_voulue(3, None, None, None).unwrap().race, dungeon::Mission::from_env(3).unwrap().race);
+        assert_eq!(mission_voulue(3, None, None, None).unwrap().race, dungeon::Mission::du_lancement(3).unwrap().race);
         let (plot, _) = IcebreakerDungeon::generate_inside(
             &Land::empty(),
             Vec2::broadcast(128),
@@ -929,6 +929,66 @@ mod tests {
         )
         .unwrap();
         assert_eq!(plot.dungeon.species.as_deref(), Some("draugr"));
+    }
+
+    /// Icebreaker IN.2 (décision 0025) : le contrat de l'expédition dit quel donjon tirer : sa taille, son
+    /// objectif, qui l'habite, sa région, sa saison, son nombre d'ennemis, sa forme, sa difficulté.
+    #[test]
+    fn the_mission_of_a_contract_is_what_it_asks() {
+        let contrat = common::icebreaker_contrat::Contrat {
+            lieu: "Genere".into(),
+            graine: 12,
+            difficulte: Some(5),
+            profil: Some("tours".into()),
+            espece: Some("orc".into()),
+            taille: Some("large".into()),
+            objectif: Some("rescue".into()),
+            faction: Some("bandits".into()),
+            region: Some("swamp".into()),
+            saison: Some("winter".into()),
+            ennemis: Some("high".into()),
+            ..Default::default()
+        };
+        let mission = dungeon::Mission::du_contrat(9, &contrat);
+        assert_eq!(mission.seed, 9);
+        assert_eq!(mission.size, "large");
+        assert_eq!(mission.objective, "rescue");
+        assert_eq!(mission.faction.as_deref(), Some("bandits"));
+        assert_eq!(mission.race.as_deref(), Some("orc"));
+        assert_eq!(mission.region.as_deref(), Some("swamp"));
+        assert_eq!(mission.season.as_deref(), Some("winter"));
+        assert_eq!(mission.density.as_deref(), Some("high"));
+        assert_eq!(mission.profil.as_deref(), Some("tours"));
+        assert_eq!(mission.difficulte, Some(5));
+        // What the contract leaves out is the default of the generator.
+        let nu = dungeon::Mission::du_contrat(9, &common::icebreaker_contrat::Contrat::default());
+        assert_eq!((nu.size, nu.objective, nu.faction), ("medium".into(), "killChief".into(), None));
+    }
+
+    /// Icebreaker IN.2 (décision 0025) : le même contrat donne toujours le même donjon ; une autre graine ou une
+    /// autre taille en donne un autre.
+    #[test]
+    fn the_same_contract_gives_the_same_dungeon() {
+        let tirer = |graine: u64, taille: &str| {
+            let contrat = common::icebreaker_contrat::Contrat {
+                lieu: "Genere".into(),
+                graine,
+                taille: Some(taille.into()),
+                ..Default::default()
+            };
+            let (plot, _) = IcebreakerDungeon::generate_inside(
+                &Land::empty(),
+                Vec2::broadcast(128),
+                &mut ChaCha8Rng::seed_from_u64(contrat.graine),
+                Vec2::broadcast(64 * 32),
+                |seed| Ok(dungeon::Mission::du_contrat(seed, &contrat)),
+            )
+            .unwrap();
+            plot.dungeon.plan.cells.clone()
+        };
+        assert!(tirer(41, "medium") == tirer(41, "medium"));
+        assert!(tirer(41, "medium") != tirer(42, "medium"));
+        assert!(tirer(41, "medium") != tirer(41, "large"));
     }
 
     /// Too close to the edge, no dungeon fits: it is said.

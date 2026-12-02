@@ -249,7 +249,10 @@ impl IcebreakerGrotte {
     ) -> (Self, bool) {
         let mouth = origin.with_z(land.get_alt_approx(origin) as i32);
         // The mood and the shape asked for (`-Ambiance` and `-Profil` of the launcher), or drawn by the seed.
-        let ambiance = std::env::var("ICEBREAKER_GROTTE_AMBIANCE").ok().filter(|a| !a.is_empty());
+        // Icebreaker IN.2: the mood of the contract of the expedition first.
+        let ambiance = common::icebreaker_contrat::du_lancement()
+            .and_then(|contrat| contrat.ambiance.clone())
+            .or_else(|| std::env::var("ICEBREAKER_GROTTE_AMBIANCE").ok().filter(|a| !a.is_empty()));
         let profil = voulu
             .map(str::to_string)
             .or_else(|| std::env::var("ICEBREAKER_GROTTE_PROFIL").ok().filter(|p| !p.is_empty()));

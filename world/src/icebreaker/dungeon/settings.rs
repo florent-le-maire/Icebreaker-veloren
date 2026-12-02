@@ -669,6 +669,33 @@ impl Default for Mission {
 }
 
 impl Mission {
+    /// Icebreaker IN.2: the mission a contract of expedition asks for (`common::icebreaker_contrat`); what it
+    /// leaves out is the default.
+    pub fn du_contrat(seed: u64, contrat: &common::icebreaker_contrat::Contrat) -> Self {
+        let default = Self::default();
+        Self {
+            seed,
+            size: contrat.taille.clone().unwrap_or(default.size),
+            objective: contrat.objectif.clone().unwrap_or(default.objective),
+            faction: contrat.faction.clone(),
+            race: contrat.espece.clone(),
+            region: contrat.region.clone(),
+            season: contrat.saison.clone(),
+            difficulte: contrat.difficulte,
+            density: contrat.ennemis.clone(),
+            profil: contrat.profil.clone(),
+        }
+    }
+
+    /// Icebreaker IN.2: the mission of this server: the one of its contract if it was launched with one, else the
+    /// one of the launcher's variables.
+    pub fn du_lancement(seed: u64) -> Result<Self, String> {
+        match common::icebreaker_contrat::du_lancement() {
+            Some(contrat) => Ok(Self::du_contrat(seed, contrat)),
+            None => Self::from_env(seed),
+        }
+    }
+
     /// The mission given by the `ICEBREAKER_DONJON_*` variables (set by the
     /// launcher: `-Taille`, `-Objectif`, `-Region`, `-Saison`, `-Difficulte`,
     /// `-Ennemis`, `-Faction`); unset or empty: the default.

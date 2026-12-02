@@ -45,14 +45,16 @@ Ce qu'on réutilise :
   à 190 Mo à vide ; les générateurs tiennent jusqu'à deux fois la taille d'aujourd'hui tels quels. Tableau plus bas.
   Pas mesuré : build release, mémoire avec des joueurs, délai des tronçons à l'arrivée (reporté à IN.6).
   — c6584251c6
-- [ ] **IN.2 Contrat d'expédition** — type pur `common/src/icebreaker_contrat.rs` (sorte de lieu, graine,
-  difficulté, profil, espèce, mission, groupe), en RON ; l'instance le lit au lancement (`ICEBREAKER_CONTRAT`) à la
-  place des variables `ICEBREAKER_DONJON_*`, `ICEBREAKER_GROTTE_*`… ; la graine du contrat remplace le tirage au
-  hasard. *Fin* : même contrat, même lieu (test) ; un lieu seul démarre depuis un fichier de contrat.
+- [x] **IN.2 Contrat d'expédition** — `common/src/icebreaker_contrat.rs` (lieu, graine, difficulté, profil, espèce,
+  mission du donjon, ambiance, groupe), en RON ; une instance lancée avec `ICEBREAKER_CONTRAT=<fichier>` tire le lieu
+  de son contrat, et s'arrête si le contrat est illisible. Testé (6 tests ; les quatre lieux lancés depuis un
+  contrat : même contrat, même lieu). Les variables du lanceur marchent encore sans contrat (retirées en IN.11) ; le
+  lieu est tiré deux fois au lancement (celui de la carte, puis celui du contrat). Rien à voir en jeu.
 - [ ] **IN.3 Orchestrateur** — crate `icebreaker-orchestrateur` : plage de ports, états d'une instance (lancée,
   prête, occupée, terminée), attribution d'un contrat, en logique pure testée ; branchement mince qui lance
-  `veloren-server-cli` sans console, le surveille et l'arrête. Hébergé par le serveur village ; plage de ports en
-  configuration. *Fin* : deux contrats donnent deux instances sur deux ports, arrêtées une fois vides.
+  `veloren-server-cli` sans console, avec une carte commune relue d'un fichier (IN.1), le surveille et l'arrête.
+  Hébergé par le serveur village ; plage de ports en configuration. *Fin* : deux contrats donnent deux instances
+  sur deux ports, arrêtées une fois vides.
 - [ ] **IN.4 Départ et retour par voyage, en campagne** — `/expedition` → contrat → instance prête → voyage (adresse
   complète, pas seulement le port) → retour → instance détruite. Plusieurs groupes et plusieurs départs en même
   temps ; la campagne n'a plus d'emplacements. *Fin* : aller et retour au vrai client sans les mains.
@@ -64,11 +66,12 @@ Ce qu'on réutilise :
   pure testée, délai en configuration). *Fin* : captures du départ et de l'arrivée, sans monde qui se construit.
 - [ ] **IN.7 Lieux plus grands** — taille du monde de l'instance et emprise données par le contrat et le profil ;
   un fichier de carte générique commun aux instances ; ni civilisations ni décor de Veloren au-dessus d'un lieu
-  souterrain. *Fin* : un lieu deux fois plus large qu'aujourd'hui, joué.
+  souterrain. Au-delà de deux fois la taille d'aujourd'hui, une grille par morceaux
+  (IN.1). *Fin* : un lieu deux fois plus large qu'aujourd'hui, joué.
 - [ ] **IN.8 Instances préchauffées** — *écartée par IN.1 : le démarrage tient largement sous le compte à rebours.*
-  À reprendre seulement si IN.4 montre le contraire. site polyvalent (un site Icebreaker dont le contenu est l'un des quatre
-  lieux, emprise maximale réservée) et contrat remis après le lancement. Seulement si IN.1 montre que le démarrage
-  ne tient pas sous le compte à rebours.
+ 
+  À reprendre seulement si IN.4 montre le contraire : site polyvalent (un site Icebreaker dont le contenu est l'un
+  des quatre lieux, emprise maximale réservée) et contrat remis après le lancement.
 - [ ] **IN.9 Le monde est le lieu** — instance sans la simulation de Veloren. Note de décision à part après IN.1
   et IN.7.
 - [ ] **IN.10 Pannes et reprise** — instance qui plante : retour au village, contrat gardé ; reconnexion à une

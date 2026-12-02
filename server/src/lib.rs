@@ -527,6 +527,24 @@ impl Server {
         let instance_site = world::icebreaker::instance_site()
             .and_then(|kind| world.civs().sites().find(|site| site.kind == kind))
             .and_then(|site| site.site_tmp);
+        // Icebreaker IN.2: an instance launched with a contract of expedition draws the place of its contract (its
+        // seed, its shape, its difficulty, its species) in place of the one of the world seed. It does not run
+        // with another place than the one asked for.
+        #[cfg(feature = "worldgen")]
+        if let (Some(site), Some(contrat)) = (instance_site, common::icebreaker_contrat::du_lancement()) {
+            match world::icebreaker::regenerate_slot(
+                &world,
+                &index.sites[site],
+                contrat.graine,
+                contrat.profil.as_deref(),
+                contrat.difficulte,
+                contrat.espece.as_deref(),
+            ) {
+                Ok(true) => info!(lieu = %contrat.lieu, graine = contrat.graine, "Icebreaker: place of the contract drawn"),
+                Ok(false) => panic!("Icebreaker : le lieu du contrat ({}, graine {}) ne tient pas", contrat.lieu, contrat.graine),
+                Err(e) => panic!("Icebreaker : le lieu du contrat ({}, graine {}) n'a pas pu être tiré : {e}", contrat.lieu, contrat.graine),
+            }
+        }
         #[cfg(feature = "worldgen")]
         let instance_site_area =
             instance_site.map(|site| (index.sites[site].origin, index.sites[site].radius()));

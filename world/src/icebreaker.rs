@@ -43,12 +43,20 @@ pub const TOWN_PLACE_ATTEMPTS: usize = 12;
 pub const TOWN_ENOUGH_PLOTS: usize = 60;
 
 /// Whether this server runs an encounter instance.
-pub fn is_instance() -> bool { std::env::var_os(INSTANCE_SITE_VAR).is_some() }
+pub fn is_instance() -> bool { instance_site_name().is_some() }
+
+/// Icebreaker IN.2: the name of the site of this instance: the place of its contract of expedition
+/// (`common::icebreaker_contrat`) if it was launched with one, else `-Site` of the launcher.
+fn instance_site_name() -> Option<String> {
+    common::icebreaker_contrat::du_lancement()
+        .map(|contrat| contrat.lieu.clone())
+        .or_else(|| std::env::var(INSTANCE_SITE_VAR).ok())
+}
 
 /// The site kind the instance is built around: a dungeon (e.g. `Haniwa`) or,
 /// for the village, a town (e.g. `Town`).
 pub fn instance_site() -> Option<SiteKind> {
-    let name = std::env::var(INSTANCE_SITE_VAR).ok()?;
+    let name = instance_site_name()?;
     let kind = site_kind(&name);
     if kind.is_none() && name != ENTRAINEMENT {
         warn!(?name, "Unknown {INSTANCE_SITE_VAR}, no site placed");
@@ -73,7 +81,7 @@ pub fn se_creuse_ici(world: &crate::World, index: crate::IndexRef, wpos: vek::Ve
 /// Icebreaker O : ce serveur est le lieu d'entraînement (`icebreaker.ps1 entrainement`) : aucun
 /// site, un plateau nivelé (`arene`).
 pub fn is_entrainement() -> bool {
-    std::env::var(INSTANCE_SITE_VAR).is_ok_and(|name| name == ENTRAINEMENT)
+    instance_site_name().is_some_and(|name| name == ENTRAINEMENT)
 }
 
 /// Whether this server runs the whole campaign (decision 0016): the village
