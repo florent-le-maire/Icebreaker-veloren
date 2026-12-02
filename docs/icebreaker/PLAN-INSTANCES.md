@@ -91,7 +91,7 @@ Ce qu'on réutilise :
   Veloren au-dessus d'un donjon ou d'une grotte. Testé (bornes des trois générateurs ; les quatre lieux lancés
   depuis un contrat en 0,6 à 6,4 s ; grotte de 534 blocs d'étendue contre 232, sentier entier) ; canyon immense vu
   dans le vrai client (`wiki/images/instance-canyon-immense.png`), 508 Mo avec un joueur. Pas fait : la grille
-  par morceaux pour aller au-delà (IN.12) ; la carte reste de 4 km pour toutes les instances. Pas joué à pied.
+  par morceaux pour aller au-delà (IN.12) ; la carte reste de 4 km pour toutes les instances. Pas joué à pied. — 5283931229
 - [ ] **IN.8 Instances préchauffées** — *écartée par IN.1 : le démarrage tient largement sous le compte à rebours.*
  
   À reprendre seulement si IN.4 montre le contraire : site polyvalent (un site Icebreaker dont le contenu est l'un
