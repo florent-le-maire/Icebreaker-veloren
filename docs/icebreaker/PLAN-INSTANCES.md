@@ -40,10 +40,10 @@ Ce qu'on réutilise :
 ## Tâches
 
 - [x] **IN.0 Décision et plan** — décision `0025`, ce plan, ligne du README, architecture de `PLAN.md`. Docs
-  seulement.
-- [ ] **IN.1 Mesures** — temps de démarrage d'un lieu seul (carte générée ou relue, Lg 6, 7, 8, debug et release) ;
-  mémoire d'un serveur à vide ; temps et mémoire de chaque générateur à emprise ×2 et ×4 ; délai entre l'arrivée et
-  les tronçons reçus. *Fin* : un tableau ici, et l'ordre de IN.7 à IN.9 confirmé ou changé.
+  seulement. — aa9efcc4f1
+- [x] **IN.1 Mesures** — une instance démarre en 0,5 à 1,6 s avec une carte relue (build de développement), pèse 56
+  à 190 Mo à vide ; les générateurs tiennent jusqu'à deux fois la taille d'aujourd'hui tels quels. Tableau plus bas.
+  Pas mesuré : build release, mémoire avec des joueurs, délai des tronçons à l'arrivée (reporté à IN.6).
 - [ ] **IN.2 Contrat d'expédition** — type pur `common/src/icebreaker_contrat.rs` (sorte de lieu, graine,
   difficulté, profil, espèce, mission, groupe), en RON ; l'instance le lit au lancement (`ICEBREAKER_CONTRAT`) à la
   place des variables `ICEBREAKER_DONJON_*`, `ICEBREAKER_GROTTE_*`… ; la graine du contrat remplace le tirage au
@@ -64,7 +64,8 @@ Ce qu'on réutilise :
 - [ ] **IN.7 Lieux plus grands** — taille du monde de l'instance et emprise données par le contrat et le profil ;
   un fichier de carte générique commun aux instances ; ni civilisations ni décor de Veloren au-dessus d'un lieu
   souterrain. *Fin* : un lieu deux fois plus large qu'aujourd'hui, joué.
-- [ ] **IN.8 Instances préchauffées** — site polyvalent (un site Icebreaker dont le contenu est l'un des quatre
+- [ ] **IN.8 Instances préchauffées** — *écartée par IN.1 : le démarrage tient largement sous le compte à rebours.*
+  À reprendre seulement si IN.4 montre le contraire. site polyvalent (un site Icebreaker dont le contenu est l'un des quatre
   lieux, emprise maximale réservée) et contrat remis après le lancement. Seulement si IN.1 montre que le démarrage
   ne tient pas sous le compte à rebours.
 - [ ] **IN.9 Le monde est le lieu** — instance sans la simulation de Veloren. Note de décision à part après IN.1
@@ -79,4 +80,51 @@ les mesures.
 
 ## Mesures (IN.1)
 
-À remplir.
+Poste de Flo, 2026-12-02. Serveur : `veloren-server-cli` en build de développement, du lancement au port ouvert,
+sans joueur. Générateurs : build release, réglages par défaut, borne de l'emprise levée le temps de la mesure.
+
+| Démarrage d'une instance | Carte générée | Carte relue |
+|---|---|---|
+| Donjon généré, 2 km (Lg 6) | 2,1 s | 0,6 s |
+| Donjon généré, 4 km (Lg 7) | 7,1 s | — |
+| Donjon généré, 8 km (Lg 8) | 17,2 s | 0,5 s |
+| Grotte, 2 km | — | 1,6 s |
+| Forêt, 2 km | — | 1,1 s |
+| Canyon, 2 km | — | 1,1 à 1,6 s |
+
+| Mémoire à vide | Mo (pic) |
+|---|---|
+| Donjon généré, 2 km | 56 |
+| Donjon généré, 8 km | 95 (109) |
+| Grotte | 148 à 166 (192) |
+| Forêt | 89 |
+| Canyon | 85 |
+
+| Générateur | Emprise (blocs de chaque côté) | Temps | Grille en mémoire |
+|---|---|---|---|
+| Grotte | 250 (aujourd'hui) | 0,37 s | 22 Mo |
+| Grotte | 500 | 0,43 s | 89 Mo |
+| Grotte | 1000 | 0,77 s | 356 Mo |
+| Forêt | 200 (aujourd'hui) | 0,19 s | 26 Mo |
+| Forêt | 400 | 0,86 s | 103 Mo |
+| Forêt | 800 | 2,6 s | 401 Mo |
+| Canyon | 250 (aujourd'hui) | 0,61 s | 27 Mo |
+| Canyon | 500 | 1,7 s | 110 Mo |
+| Canyon | 1000 | 10,3 s | 440 Mo |
+
+Le plan d'un donjon généré moyen est tiré en moins de 0,1 s (journal du serveur).
+
+Ce que ça change :
+
+- **Pas besoin d'instances préchauffées** (IN.8) : lancer l'instance à la demande tient sous le compte à rebours de
+  5 s, même en build de développement.
+- **La carte doit être relue, jamais générée** : 17 s contre 0,5 s à 8 km. Le fichier de carte commun vient donc dès
+  IN.3 (le lieu seul `donjon` la génère encore à chaque lancement).
+- **« Le monde est le lieu » (IN.9) ne fait rien gagner au démarrage** ; son seul intérêt serait la vitesse de
+  génération des tronçons, à juger avec IN.6.
+- **Des dizaines d'instances vides tiennent sur une machine** ; ce que pèse un groupe en jeu reste à mesurer.
+- **Deux bornes de taille existent dans le code** : l'emprise maximale du profil (grotte 400, forêt 200, canyon 250,
+  `forme!`) et l'emprise réservée du lieu (`grotte.ron` 9 tronçons, `foret.ron` 7, `canyon.ron` 8,
+  `generation.ron` 14). IN.7 les lève.
+- **Au-delà de deux fois la taille d'aujourd'hui**, la grille dense coûte cher (350 à 620 Mo à quatre fois, 10 s
+  pour le canyon) : il faudra une grille par morceaux. Ajouté à IN.7.
