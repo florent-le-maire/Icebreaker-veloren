@@ -50,11 +50,14 @@ Ce qu'on réutilise :
   de son contrat, et s'arrête si le contrat est illisible. Testé (6 tests ; les quatre lieux lancés depuis un
   contrat : même contrat, même lieu). Les variables du lanceur marchent encore sans contrat (retirées en IN.11) ; le
   lieu est tiré deux fois au lancement (celui de la carte, puis celui du contrat). Rien à voir en jeu. — c74cad196b
-- [ ] **IN.3 Orchestrateur** — crate `icebreaker-orchestrateur` : plage de ports, états d'une instance (lancée,
-  prête, occupée, terminée), attribution d'un contrat, en logique pure testée ; branchement mince qui lance
-  `veloren-server-cli` sans console, avec une carte commune relue d'un fichier (IN.1), le surveille et l'arrête.
-  Hébergé par le serveur village ; plage de ports en configuration. *Fin* : deux contrats donnent deux instances
-  sur deux ports, arrêtées une fois vides.
+- [x] **IN.3 Orchestrateur** — crate `icebreaker-orchestrateur` (ports, instance lancée, prête, abandonnée, quand
+  s'arrêter) et `server/src/icebreaker_instances.rs` : le village lance un serveur par contrat, sans console, sur
+  une carte commune (`./maps/instance-lg7.bin`), et l'oublie quand il est fini ; l'instance s'arrête seule quand son
+  groupe est reparti ou si personne ne vient en 120 s. Réglages : `assets/icebreaker/instances.ron` ; essais :
+  `/instance <lieu> [graine] [profil]` (admin). Testé (10 tests ; au client texte : deux instances sur 14200 et
+  14202, prêtes en 1 s carte relue, 8 s carte à générer ; un joueur entre puis sort, l'instance s'arrête en 1 s).
+  Reste : une instance s'arrête dès que son dernier joueur se déconnecte, même par accident (IN.10) ; rien à voir
+  dans le vrai client avant IN.4.
 - [ ] **IN.4 Départ et retour par voyage, en campagne** — `/expedition` → contrat → instance prête → voyage (adresse
   complète, pas seulement le port) → retour → instance détruite. Plusieurs groupes et plusieurs départs en même
   temps ; la campagne n'a plus d'emplacements. *Fin* : aller et retour au vrai client sans les mains.

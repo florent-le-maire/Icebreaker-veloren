@@ -41,6 +41,8 @@ members = [
     "icebreaker-equilibrage",
     # Icebreaker : la décision de nos ennemis (docs/icebreaker/PLAN-IA.md, décision 0024)
     "icebreaker-ia",
+    # Icebreaker : l'orchestrateur des instances d'expédition (docs/icebreaker/PLAN-INSTANCES.md, décision 0025)
+    "icebreaker-orchestrateur",
 ]
 
 ### PACKAGE ###

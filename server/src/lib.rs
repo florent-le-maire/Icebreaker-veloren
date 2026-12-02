@@ -43,6 +43,8 @@ pub mod icebreaker_slots;
 pub mod icebreaker_treasury;
 // Icebreaker ZO.4 : niveau, XP et lot des zones de la partie.
 pub mod icebreaker_zones;
+// Icebreaker IN.3: the instances of expedition, started by the village (decision 0025).
+pub mod icebreaker_instances;
 pub mod icebreaker_village;
 pub mod icebreaker_warehouse;
 // Icebreaker : le fantôme du village a un corps (jalon FT).
@@ -832,6 +834,8 @@ impl Server {
         state.ecs_mut().insert(icebreaker_panneaux::IcebreakerPanneaux::default());
         // Icebreaker CA : les objectifs déjà envoyés à chaque joueur, pour sa carte.
         state.ecs_mut().insert(icebreaker_carte::IcebreakerCartes::default());
+        // Icebreaker IN.3: the instances of expedition started by this server.
+        state.ecs_mut().insert(icebreaker_instances::IcebreakerInstances::default());
 
         // Set the spawn point we calculated above
         state.ecs_mut().insert(spawn_point);
@@ -1975,6 +1979,11 @@ impl Server {
         self.state
             .create_persister(pos, view_distance, &self.world, &self.index)
             .build();
+    }
+
+    /// Icebreaker IN.3: this server is an instance of expedition whose party left: it is to stop.
+    pub fn icebreaker_instance_finie(&self) -> bool {
+        self.state.ecs().read_resource::<icebreaker_instances::IcebreakerInstances>().finie()
     }
 
     /// Used by benchmarking code.

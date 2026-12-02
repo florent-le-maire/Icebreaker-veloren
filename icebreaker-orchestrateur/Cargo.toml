@@ -1,0 +1,16 @@
+# Icebreaker : l'orchestrateur des instances d'expédition (docs/icebreaker/PLAN-INSTANCES.md, décision 0025). Un
+# crate sans dépendance à Veloren : il dit sur quel port lancer une instance, quand elle est prête, quand l'arrêter ;
+# le serveur village lance et arrête les processus (`server/src/icebreaker_instances.rs`).
+# Tests : `cargo test -p icebreaker-orchestrateur`.
+[package]
+name = "icebreaker-orchestrateur"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true }

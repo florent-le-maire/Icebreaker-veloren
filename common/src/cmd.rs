@@ -414,6 +414,8 @@ pub enum ServerChatCommand {
     GroupLeave,
     GroupPromote,
     Health,
+    /// Icebreaker IN.3: `/instance [lieu] [graine] [profil]`, the instances of expedition (tests).
+    Instance,
     IntoNpc,
     JoinFaction,
     Jump,
@@ -587,6 +589,11 @@ impl ServerChatCommand {
                 Content::localized("command-battlemode-desc"),
                 None,
 
+            ),
+            ServerChatCommand::Instance => cmd(
+                vec![Any("lieu", Optional), Any("graine", Optional), Any("profil", Optional)],
+                Content::localized("command-instance-desc"),
+                Some(Admin),
             ),
             ServerChatCommand::IntoNpc => cmd(
                 vec![AssetPath(
@@ -1298,6 +1305,7 @@ impl ServerChatCommand {
             ServerChatCommand::GroupLeave => "group_leave",
             ServerChatCommand::GroupPromote => "group_promote",
             ServerChatCommand::Health => "health",
+            ServerChatCommand::Instance => "instance",
             ServerChatCommand::IntoNpc => "into_npc",
             ServerChatCommand::JoinFaction => "join_faction",
             ServerChatCommand::Jump => "jump",

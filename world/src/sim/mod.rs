@@ -437,7 +437,10 @@ impl FileOpts {
             return;
         }
 
-        let file = match File::create(path.clone()) {
+        // Icebreaker IN.3: written aside then renamed. The instances of expedition share one map: two of them
+        // started together on a new machine both generate it, and neither may read half a file of the other.
+        let tmp = path.with_extension(format!("bin.{}.tmp", std::process::id()));
+        let file = match File::create(&tmp) {
             Ok(file) => file,
             Err(e) => {
                 warn!(?e, ?path, "Couldn't create file for maps");
@@ -448,6 +451,11 @@ impl FileOpts {
         let mut writer = BufWriter::new(file);
         if let Err(e) = encode_into_std_write(map, &mut writer, legacy()) {
             warn!(?e, "Couldn't write map");
+        }
+        if let Err(e) = writer.into_inner().map_err(|e| e.into_error()).and_then(|_| std::fs::rename(&tmp, &path)) {
+            warn!(?e, ?path, "Couldn't put the map in place");
+            let _ = std::fs::remove_file(&tmp);
+            return;
         }
         if let Ok(p) = std::fs::canonicalize(path) {
             info!("Map saved at {}", p.to_string_lossy());

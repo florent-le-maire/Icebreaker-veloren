@@ -1,6 +1,7 @@
 ## Icebreaker
 
 command-aller-desc = Testing: go in front of the nearest altar or portal (autel, portail)
+command-instance-desc = Testing: lists the expedition instances, or starts one (place, seed, profile)
 command-rentrer-desc = Leave the dungeon for the village, with a summary of what you bring back
 icebreaker-bilan-item = { $amount } × { $item }
 gameinput-icebreaker-topview = Village top view

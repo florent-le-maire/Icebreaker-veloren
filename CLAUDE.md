@@ -109,6 +109,12 @@ importante, écrire une note dans `docs/icebreaker/decisions/` (problème, optio
   `docs/icebreaker/equilibrage/` (lire `synthese.md` d'abord ; ils sont aussi des pages du wiki), et `cargo run -q -p
   icebreaker-equilibrage -- --resume [filtre]` affiche la vue d'ensemble. Régler un chiffre (mesurer, quel fichier changer, vérifier) : skill
   `equilibrage` (`.claude/skills/equilibrage`).
+- Instances d'expédition (jalon IN, `docs/icebreaker/PLAN-INSTANCES.md`, décision `0025`) : une expédition = un serveur
+  d'instance lancé par le serveur village. Règles dans le crate pur `icebreaker-orchestrateur` (`cargo test -p
+  icebreaker-orchestrateur`), réglages dans `assets/icebreaker/instances.ron` (ports 14200 à 14299), branchement dans
+  `server/src/icebreaker_instances.rs`. Essais : `/instance <Genere|Grotte|Foret|Canyon> [graine] [profil]` (admin) en
+  lance une, `/instance` les liste ; son monde et son journal sont dans `<userdata>/../instances/<port>/`. Une instance
+  lit son contrat (`ICEBREAKER_CONTRAT=<fichier .ron>`, `common/src/icebreaker_contrat.rs`) et s'arrête seule une fois vide.
 - Lieu d'entraînement (jalon O, `docs/icebreaker/PLAN-ENTRAINEMENT.md`) : `.icebreaker.ps1 entrainement` (port
   14150) ; tout s'y règle par `/entrainement` (classe, arme, niveau, ennemi, allie, nettoyer, soin…) ou par les deux
   cases du plan (touche U). Sans registre : `ICEBREAKER_AUTO_PERSONNAGE=1` fait entrer le vrai client dans le monde

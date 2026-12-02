@@ -322,6 +322,11 @@ fn server_loop(
 
         tick_no += 1;
         // Terminate the server if instructed to do so by the shutdown coordinator
+        // Icebreaker IN.3: an instance of expedition stops once its party has left (decision 0025).
+        if server.icebreaker_instance_finie() {
+            info!("Icebreaker: instance over, server stops");
+            break;
+        }
         if shutdown_coordinator.check(&mut server, &settings) {
             break;
         }

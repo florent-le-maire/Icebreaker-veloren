@@ -3681,6 +3681,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "icebreaker-orchestrateur"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "icebreaker-salles"
 version = "0.1.0"
 dependencies = [
@@ -9408,6 +9415,7 @@ dependencies = [
  "futures-util",
  "hashbrown 0.17.1",
  "humantime",
+ "icebreaker-orchestrateur",
  "itertools 0.14.0",
  "lazy_static",
  "noise",

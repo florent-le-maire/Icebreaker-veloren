@@ -1,0 +1,15 @@
+// Icebreaker IN.3 : les instances d'expédition (docs/icebreaker/PLAN-INSTANCES.md, décision 0025). Une expédition =
+// un serveur d'instance lancé par le serveur village, lu au lancement du serveur.
+(
+    // Le premier et le dernier port de jeu des instances. Chaque instance prend deux ports (jeu, puis interface web
+    // de son serveur) : cette plage en permet 50 à la fois. En LAN ou en ligne, le pare-feu doit la laisser passer.
+    ports: (14200, 14299),
+    // Secondes laissées à une instance pour répondre sur son port ; au-delà, elle est arrêtée. Large : la première
+    // instance d'une machine génère la carte commune (une vingtaine de secondes), les suivantes la relisent.
+    delai_pret: 90.0,
+    // Secondes qu'une instance attend son premier joueur avant de s'arrêter.
+    delai_arrivee: 120.0,
+    // La carte commune des instances : 2^lg tronçons de côté (7 : 4 km), et sa graine. Le lieu vient du contrat.
+    lg: 7,
+    graine_carte: 1,
+)
