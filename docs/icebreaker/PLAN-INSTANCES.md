@@ -66,7 +66,7 @@ Ce qu'on réutilise :
   avec le même personnage, retour au village, instance arrêtée). Le voyage de V.8 ne marchait pas : le serveur
   coupait la connexion avant l'envoi du message ; c'est le client qui part. Le message garde le port seul (instances
   sur la machine du village). Reste : bilan, XP de zone, morts et acquis du registre (IN.5) ; une seule expédition
-  en préparation à la fois, plusieurs en cours ; pas vu dans le vrai client (après IN.6).
+  en préparation à la fois, plusieurs en cours ; pas vu dans le vrai client (après IN.6). — 567c517d33
 - [ ] **IN.5 Sauvegarde partagée sûre** — un personnage n'appartient qu'à un serveur à la fois ; seul le village
   écrit caisse, village, zones, horloge ; l'instance rend un résultat (butin, morts, expérience) que le village
   applique. *Fin* : règles testées ; deux serveurs sur la même partie, rien de perdu.
