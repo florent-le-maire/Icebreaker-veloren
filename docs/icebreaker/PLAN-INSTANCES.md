@@ -92,12 +92,13 @@ Ce qu'on réutilise :
   depuis un contrat en 0,6 à 6,4 s ; grotte de 534 blocs d'étendue contre 232, sentier entier) ; canyon immense vu
   dans le vrai client (`wiki/images/instance-canyon-immense.png`), 508 Mo avec un joueur. Pas fait : la grille
   par morceaux pour aller au-delà (IN.12) ; la carte reste de 4 km pour toutes les instances. Pas joué à pied. — 5283931229
-- [ ] **IN.8 Instances préchauffées** — *écartée par IN.1 : le démarrage tient largement sous le compte à rebours.*
- 
-  À reprendre seulement si IN.4 montre le contraire : site polyvalent (un site Icebreaker dont le contenu est l'un
-  des quatre lieux, emprise maximale réservée) et contrat remis après le lancement.
-- [ ] **IN.9 Le monde est le lieu** — instance sans la simulation de Veloren. Note de décision à part après IN.1
-  et IN.7.
+- [x] **IN.8 Instances préchauffées** — *écartée* (IN.1, confirmé en IN.4 : une instance est prête 1 à 3 s après son
+  lancement). Le même gain s'obtient en la lançant au début du compte à rebours : noté dans `decisions/0026`, pas
+  fait.
+- [x] **IN.9 Le monde est le lieu** — note `decisions/0026-le-monde-de-l-instance.md` : mesuré (carte relue en
+  moins de 0,1 s, 530 tronçons autour du centre en 1,1 à 1,4 s pour les quatre lieux), le gain serait à peu près
+  nul pour une branche lourde à entretenir ; recommandation : garder le terrain de Veloren. À valider par
+  l'équipe ; rien n'a été codé.
 - [ ] **IN.10 Pannes et reprise** — instance qui plante : retour au village, contrat gardé ; reconnexion à une
   instance en cours.
 - [ ] **IN.11 Nettoyage** — retirer les emplacements (`icebreaker_slots`, `SLOT_DISTANCE`, placement dans `civ`,
