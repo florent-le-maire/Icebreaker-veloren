@@ -130,7 +130,7 @@ impl Lieu {
     pub fn sol(&self, wpos: Vec2<i32>) -> Option<i32> {
         let p = wpos - self.origine.xy();
         let z = self.foret.grille.sol(p.x, p.y);
-        (z != i32::MAX).then_some(z + self.origine.z)
+        (z != i32::MAX).then(|| z + self.origine.z)
     }
 
     /// What the ground of a column is (grass, trail, clearing).
@@ -338,6 +338,20 @@ fn peupler(settings: &Settings, foret: &Foret, seed: u64) -> (Vec<(Vec3<i32>, St
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Icebreaker CY.10: a column out of the grid (a corner of its box) has no
+    /// ground, without overflow (the bug: `then_some` computed `i32::MAX + z`).
+    #[test]
+    fn a_column_out_of_the_grid_has_no_ground() {
+        let settings = Settings::load().unwrap();
+        let lieu = generate(&settings, 5, Vec3::new(2048, 2048, 200), None).unwrap();
+        let zone = lieu.bounds();
+        let hors = (zone.min.x..=zone.max.x)
+            .flat_map(|x| (zone.min.y..=zone.max.y).map(move |y| Vec2::new(x, y)))
+            .filter(|p| lieu.sol(*p).is_none())
+            .count();
+        assert!(hors > 0, "no column out of the grid in its box");
+    }
 
     /// The files of the game are read, and every profile gives a forest one
     /// walks whole, within the area kept for it.

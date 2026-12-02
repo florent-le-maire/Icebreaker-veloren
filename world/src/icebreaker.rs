@@ -8,6 +8,8 @@ pub mod butin;
 pub mod dungeon;
 // Icebreaker FO.4 : la région Forêt.
 // Icebreaker CY.6 : le canyon.
+// Icebreaker CY.10 : la carte des hauteurs envoyée au client, sur nos lieux.
+pub mod carte;
 pub mod canyon;
 pub mod foret;
 pub mod grotte;
@@ -523,6 +525,34 @@ pub fn regenerate_slot(
         return Ok(replaced);
     }
     Ok(false)
+}
+
+/// Icebreaker CY.10: the heights of the map the client gets (distant terrain,
+/// light of the sky, mist) set to the real ground of the canyon or forest of
+/// `site` (`carte`). To call once its place is drawn for good. How many points
+/// of the map changed.
+pub fn corriger_carte(site: &Site, map: &mut common_net::msg::WorldMapMsg) -> usize {
+    let zone_de = |b: vek::Aabb<i32>| vek::Aabr { min: b.min.xy(), max: b.max.xy() };
+    let points = site.plots().find_map(|plot| match plot.kind() {
+        PlotKind::IcebreakerCanyon(canyon) => {
+            let plot = canyon.get();
+            Some(carte::sol_des_points(zone_de(plot.lieu().bounds()), |p| plot.lieu().sol(p)))
+        },
+        PlotKind::IcebreakerForet(foret) => {
+            let plot = foret.get();
+            Some(carte::sol_des_points(zone_de(plot.lieu().bounds()), |p| plot.lieu().sol(p)))
+        },
+        _ => None,
+    });
+    let (niveau_mer, hauteur_max) = (crate::CONFIG.sea_level, map.max_height);
+    let mut changes = 0;
+    for (p, z) in points.unwrap_or_default() {
+        if let Some(alt) = map.alt.get_mut(p) {
+            *alt = carte::code_hauteur(z, niveau_mer, hauteur_max);
+            changes += 1;
+        }
+    }
+    changes
 }
 
 /// Generates the chunks of the dungeon of our generator in `world` and checks

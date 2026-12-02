@@ -74,6 +74,10 @@ l'atelier en tire ses curseurs, le jeu son fichier (`assets/icebreaker/canyons/f
   Pas essayé : le départ en campagne (une campagne déjà créée doit refaire son monde), la pastille de la carte. — b021b7a5
 - [x] **CY.9 Classeur, wiki, commandes** — colonne « Ennemis, canyon » du classeur (relancé), fiche du wiki « Le
   canyon » avec deux images du générateur, `CLAUDE.md`. Wiki généré sans erreur (258 pages). Pas de capture du jeu. — 50b75ba0
+- [x] **CY.10 Le fond du canyon n'est plus « sous terre »** (Flo, 2026-12-02, aussi pour la forêt) — la carte des
+  hauteurs envoyée au client (terrain lointain, lumière du ciel, brume) prend le vrai sol du canyon ou de la forêt
+  (`world/src/icebreaker/carte.rs`) ; corrigé au passage : `Lieu::sol` débordait hors de la grille. Vu au vrai client :
+  fond de la gorge éclairé à midi. Pas vu : de nuit, la brume, le terrain lointain. — *hash*
 
 ## À surveiller
 

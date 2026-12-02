@@ -364,6 +364,8 @@ Ce que les tâches cochées n'ont vérifié qu'en test ou au client texte (déta
 `PLAN-GROTTE.md`). À parcourir dans le vrai client, en campagne, à deux si possible ; barrer ce qui est vu, ouvrir une
 tâche pour ce qui casse.
 
+- [ ] CY.10 (2026-12-02, `PLAN-CANYON.md`) : au fond du canyon de nuit, plus de brouillard noir ; dans la forêt, plus
+  de mur de brume à bord net ni de terrain lointain qui dépasse du sol.
 - [ ] IN (une instance par expédition, 2026-12-02, `PLAN-INSTANCES.md`) : en campagne, à deux : partir du panneau
   Départ pour chaque lieu (donjon, grotte, forêt, canyon) ; l'écran entre le village et le lieu (étapes, « Arrivée »),
   le voile noir à l'arrivée puis le monde déjà construit ; `/rentrer` et le portail ; le bilan de retour au village

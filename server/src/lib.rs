@@ -554,6 +554,14 @@ impl Server {
                 Err(e) => panic!("Icebreaker : le lieu du contrat ({}, graine {}) n'a pas pu être tiré : {e}", contrat.lieu, contrat.graine),
             }
         }
+        // Icebreaker CY.10: the map the client draws with knows the ground of the canyon or forest, once drawn.
+        #[cfg(feature = "worldgen")]
+        if let Some(site) = instance_site {
+            let points = world::icebreaker::corriger_carte(&index.sites[site], &mut state.ecs_mut().write_resource());
+            if points > 0 {
+                info!(points, "Icebreaker: map heights set to the ground of the place");
+            }
+        }
         #[cfg(feature = "worldgen")]
         let instance_site_area =
             instance_site.map(|site| (index.sites[site].origin, index.sites[site].radius()));
