@@ -83,7 +83,7 @@ Ce qu'on réutilise :
   la grotte, arrivée avec son personnage, `/rentrer`, retour au village avec l'XP de zone ; voile noir environ
   1,5 s puis forêt déjà construite (`wiki/images/instance-voile.png`). Pas fait : le fondu au départ (le client
   passe sec à l'écran des étapes) ; l'instance est lancée à la fin du compte à rebours, pas pendant. Pas vu :
-  l'écran des étapes pendant le voyage (trop bref pour la capture), le bilan dans le vrai client.
+  l'écran des étapes pendant le voyage (trop bref pour la capture), le bilan dans le vrai client. — d8d111b122
 - [ ] **IN.7 Lieux plus grands** — taille du monde de l'instance et emprise données par le contrat et le profil ;
   un fichier de carte générique commun aux instances ; ni civilisations ni décor de Veloren au-dessus d'un lieu
   souterrain. Au-delà de deux fois la taille d'aujourd'hui, une grille par morceaux
