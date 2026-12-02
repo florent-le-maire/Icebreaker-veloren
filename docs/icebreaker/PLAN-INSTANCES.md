@@ -58,9 +58,15 @@ Ce qu'on réutilise :
   14202, prêtes en 1 s carte relue, 8 s carte à générer ; un joueur entre puis sort, l'instance s'arrête en 1 s).
   Reste : une instance s'arrête dès que son dernier joueur se déconnecte, même par accident (IN.10) ; rien à voir
   dans le vrai client avant IN.4. — b09f3eefe4
-- [ ] **IN.4 Départ et retour par voyage, en campagne** — `/expedition` → contrat → instance prête → voyage (adresse
-  complète, pas seulement le port) → retour → instance détruite. Plusieurs groupes et plusieurs départs en même
-  temps ; la campagne n'a plus d'emplacements. *Fin* : aller et retour au vrai client sans les mains.
+- [x] **IN.4 Départ et retour par voyage, en campagne** — au départ, le village écrit le contrat du groupe (lieu,
+  forme, difficulté, espèce de la zone, port du retour), lance son instance et y envoie chacun quand elle répond ;
+  `/rentrer` et le portail renvoient au village. Un personnage du registre suit son joueur d'un serveur à l'autre.
+  L'instance tient un emplacement (son lieu) : ce que la campagne faisait dans un emplacement s'y fait. La campagne
+  n'a plus d'emplacements (`campagne.ron` vide). Testé (1 test ; au client texte : départ, arrivée dans l'instance
+  avec le même personnage, retour au village, instance arrêtée). Le voyage de V.8 ne marchait pas : le serveur
+  coupait la connexion avant l'envoi du message ; c'est le client qui part. Le message garde le port seul (instances
+  sur la machine du village). Reste : bilan, XP de zone, morts et acquis du registre (IN.5) ; une seule expédition
+  en préparation à la fois, plusieurs en cours ; pas vu dans le vrai client (après IN.6).
 - [ ] **IN.5 Sauvegarde partagée sûre** — un personnage n'appartient qu'à un serveur à la fois ; seul le village
   écrit caisse, village, zones, horloge ; l'instance rend un résultat (butin, morts, expérience) que le village
   applique. *Fin* : règles testées ; deux serveurs sur la même partie, rien de perdu.

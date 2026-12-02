@@ -38,6 +38,8 @@ pub struct Contrat {
     pub ambiance: Option<String>,
     /// Les pseudos des membres du groupe.
     pub groupe: Vec<String>,
+    /// Le port de jeu du serveur village, où le groupe revient (`/rentrer`, portail).
+    pub retour: Option<u16>,
 }
 
 impl Contrat {
@@ -89,6 +91,7 @@ mod tests {
             ennemis: Some("high".into()),
             ambiance: Some("glace".into()),
             groupe: vec!["Flo".into(), "Sayanel".into()],
+            retour: Some(14100),
         }
     }
 

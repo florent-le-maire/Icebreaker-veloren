@@ -66,7 +66,12 @@ impl IcebreakerSlots {
     pub fn new(world: &World, index: IndexRef, zone_margin: f32) -> Self {
         let center_chunk = world.sim().map_size_lg().chunks().map(i32::from) / 2;
         let map_center = TerrainChunkSize::center_wpos(center_chunk);
-        let mut names = world::icebreaker::campaign_slot_names();
+        // Icebreaker IN.4 (decision 0025): an instance of expedition holds one slot, the place of its contract:
+        // what the campaign did in a dungeon slot of its world (death, mission, summary) is done there.
+        let mut names = match common::icebreaker_contrat::du_lancement() {
+            Some(contrat) => vec![contrat.lieu.clone()],
+            None => world::icebreaker::campaign_slot_names(),
+        };
         names.dedup();
         let slots = names
             .into_iter()

@@ -144,8 +144,16 @@ impl PlayState for CharSelectionState {
                 (!list.loading)
                     .then(crate::icebreaker::take_character)
                     .flatten()
-                    .filter(|id| list.characters.iter().any(|c| c.character.id == Some(*id)))
-                    .map(ui::Event::Play)
+                    .and_then(|id| {
+                        if list.characters.iter().any(|c| c.character.id == Some(id)) {
+                            Some(ui::Event::Play(id))
+                        } else {
+                            // Icebreaker IN.4: a character of the common registry is not in the list of
+                            // the account: it is asked from the server of arrival as at the cart (jalon R).
+                            crate::icebreaker::jouer(Some(id));
+                            None
+                        }
+                    })
             };
 
             for event in events.into_iter().chain(travel_play) {

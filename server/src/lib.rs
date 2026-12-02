@@ -835,7 +835,17 @@ impl Server {
         // Icebreaker CA : les objectifs déjà envoyés à chaque joueur, pour sa carte.
         state.ecs_mut().insert(icebreaker_carte::IcebreakerCartes::default());
         // Icebreaker IN.3: the instances of expedition started by this server.
-        state.ecs_mut().insert(icebreaker_instances::IcebreakerInstances::default());
+        state.ecs_mut().insert(icebreaker_instances::IcebreakerInstances::new(
+            settings.day_length,
+            settings
+                .gameserver_protocols
+                .iter()
+                .find_map(|protocol| match protocol {
+                    settings::Protocol::Tcp { address } => Some(address.port()),
+                    settings::Protocol::Quic { .. } => None,
+                })
+                .unwrap_or(14100),
+        ));
 
         // Set the spawn point we calculated above
         state.ecs_mut().insert(spawn_point);
@@ -861,8 +871,11 @@ impl Server {
         // Icebreaker I.12: the generated dungeons and the cave of the campaign get a new plan at
         // each launch, not the one of the world seed kept by the save.
         #[cfg(feature = "worldgen")]
+        // Icebreaker IN.4: but the slot of an instance of expedition keeps the plan of its contract, drawn above.
+        if common::icebreaker_contrat::du_lancement().is_none() {
         for slot in slots.0.iter_mut() {
             sys::icebreaker_slots::new_layout(slot, &world, index.as_index_ref(), &mut mission, &mut sleep, u64::from(rand::random::<u32>()), None, None, None);
+        }
         }
         state.ecs_mut().insert(mission);
         state.ecs_mut().insert(sleep);

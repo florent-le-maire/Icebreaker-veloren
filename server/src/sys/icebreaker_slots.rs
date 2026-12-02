@@ -71,7 +71,9 @@ impl<'a> System<'a> for Sys {
             mut expedition,
         ): Self::SystemData,
     ) {
-        if slots.0.is_empty() {
+        // Icebreaker IN.4: the slot of an instance of expedition is never made new: the instance stops when its
+        // party has left (decision 0025).
+        if slots.0.is_empty() || common::icebreaker_contrat::du_lancement().is_some() {
             return;
         }
         let players = (&players, &positions)

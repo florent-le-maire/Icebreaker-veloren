@@ -36,6 +36,9 @@ impl<'a> System<'a> for Sys {
         ReadStorage<'a, Client>,
         WriteStorage<'a, Inventory>,
         WriteStorage<'a, Arrival>,
+        // Icebreaker IN.4: the instances of expedition, and who is who for their contracts.
+        Write<'a, crate::icebreaker_instances::IcebreakerInstances>,
+        ReadStorage<'a, common::uid::Uid>,
     );
 
     const NAME: &'static str = "icebreaker_expedition";
@@ -56,6 +59,8 @@ impl<'a> System<'a> for Sys {
             clients,
             mut inventories,
             mut arrivals,
+            mut instances,
+            uids,
         ): Self::SystemData,
     ) {
         if expedition.leader_pos().is_none() {
@@ -161,6 +166,23 @@ impl<'a> System<'a> for Sys {
         let annonces = crate::icebreaker_zones::zones().as_mut().map(|etat| etat.annonces()).unwrap_or_default();
         annonces.into_iter().for_each(tell_all);
 
+        // Icebreaker IN.4 (decision 0025): the instance of a party answers: each of its members still here
+        // travels to its port (V.8). The client leaves by itself on this message, which saves its character;
+        // disconnecting it here would close its connection before the message is sent.
+        for (instance, membres) in instances.departs_prets() {
+            for client in membres.into_iter().filter_map(|uid| id_maps.uid_entity(uid)).filter_map(|e| clients.get(e)) {
+                client.send_fallible(ServerGeneral::IcebreakerTravel(instance.port));
+            }
+        }
+        for membres in instances.departs_rates() {
+            for client in membres.into_iter().filter_map(|uid| id_maps.uid_entity(uid)).filter_map(|e| clients.get(e)) {
+                client.send_fallible(ServerGeneral::server_msg(
+                    ChatType::Meta,
+                    Content::Plain("L'expédition n'a pas pu partir : son lieu n'a pas démarré. Réessayez.".to_string()),
+                ));
+            }
+        }
+
         let Some((lieu, members, profil, difficulte)) = departure else {
             return;
         };
@@ -195,7 +217,38 @@ impl<'a> System<'a> for Sys {
             return;
         }
 
-        // A village run alone: to the server of the place.
+        // Icebreaker IN.4 (decision 0025): an instance of expedition is started for the party, from its
+        // contract; the party travels there once it answers (see above).
+        if let Some(site) = lieu.site().filter(|site| icebreaker_expedition::FormeLieu::of_site(site).is_some()) {
+            let groupe = members
+                .iter()
+                .filter_map(|entity| players.get(*entity).map(|player| player.alias.clone()))
+                .collect();
+            let contrat = crate::icebreaker_instances::contrat_du_depart(
+                site,
+                // A seed short enough to be read and typed in the workshop (U.11).
+                u64::from(rand::random::<u32>()),
+                profil,
+                difficulte,
+                common::icebreaker_zones::IcebreakerZones::actuel().espece_du_lieu(&lieu.nom).map(String::from),
+                groupe,
+                instances.port_village(),
+            );
+            let uids = members.iter().filter_map(|entity| uids.get(*entity).copied()).collect();
+            match instances.partir(&contrat, uids) {
+                Ok(instance) => tracing::info!(
+                    id = instance.id,
+                    port = instance.port,
+                    lieu = %lieu.nom,
+                    graine = contrat.graine,
+                    "Icebreaker: the party waits for its instance"
+                ),
+                Err(err) => tell_all(err),
+            }
+            return;
+        }
+
+        // A village run alone, to a place without a contract: to the server of the place.
         if let Err(err) = icebreaker_expedition::ensure_running(&lieu) {
             tell_all(err);
             return;

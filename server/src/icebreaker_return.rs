@@ -222,7 +222,16 @@ pub fn rentrer(server: &mut Server, client: EcsEntity) -> Result<(), Content> {
 
     // The client goes to the village by itself (V.8); disconnecting it here too
     // saves the character before it gets there.
+    // Icebreaker IN.4 (decision 0025): from an instance of expedition, to the village that started it (the port
+    // of its contract), which runs already.
+    let retour = common::icebreaker_contrat::du_lancement().and_then(|contrat| contrat.retour);
     match crate::icebreaker_expedition::village() {
+        _ if retour.is_some() => {
+            let clients = server.state.ecs().read_storage::<crate::client::Client>();
+            if let (Some(client), Some(port)) = (clients.get(client), retour) {
+                client.send_fallible(ServerGeneral::IcebreakerTravel(port));
+            }
+        },
         Some(village) => {
             let clients = server.state.ecs().read_storage::<crate::client::Client>();
             if let Some(client) = clients.get(client) {
@@ -235,6 +244,11 @@ pub fn rentrer(server: &mut Server, client: EcsEntity) -> Result<(), Content> {
                 "Retour au village : cliquer sur « Village » au menu principal.".to_string(),
             )),
         ),
+    }
+    // Icebreaker IN.4: sent to the village of its contract, the client leaves by itself (which saves its
+    // character); disconnecting it here would close its connection before the message is sent.
+    if retour.is_some() {
+        return Ok(());
     }
     server
         .state

@@ -125,6 +125,10 @@ fn main() {
             } else if msg == "!jouer" {
                 client.load_character_list();
                 joining = true;
+            } else if let Some(id) = msg.strip_prefix("!jouer ").and_then(|id| id.trim().parse::<i64>().ok()) {
+                // Icebreaker IN.4 : `!jouer <id>` demande ce personnage (du registre), comme le vrai client à
+                // l'arrivée d'un voyage entre serveurs.
+                registre_next = Some(Some(common::character::CharacterId(id)));
             } else if msg == "!fantome" {
                 // Icebreaker : entrer en fantôme (spectateur), comme au village avec le
                 // registre (jalon R).
@@ -493,6 +497,13 @@ fn main() {
                         e.destination, e.depart_dans, e.membres
                     ),
                     None => println!("Expédition : aucune"),
+                },
+                // Icebreaker IN.4 : le serveur nous envoie sur un autre serveur (voyage V.8) : on quitte celui-ci ;
+                // la suite se fait à la main : s'y connecter, puis `!jouer <id>`.
+                Event::IcebreakerTravel(port) => {
+                    println!("Voyage vers le port {port} avec le personnage {:?}", client.presence());
+                    // Like the real client: it leaves by itself, which saves its character.
+                    client.logout();
                 },
                 Event::IcebreakerJouer(next) => {
                     client.request_remove_character();
