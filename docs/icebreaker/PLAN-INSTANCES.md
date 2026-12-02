@@ -105,7 +105,7 @@ Ce qu'on réutilise :
   prévenir est annoncée à tout le village ; ses membres retrouvent leur personnage à sa dernière sauvegarde.
   Testé (1 test de règle ; au client texte : coupure, reprise, retour ; instance tuée, annonce au village). Pas
   fait : le contrat d'une instance en panne n'est pas rejoué (l'expédition est perdue) ; le client coupé ne
-  revient pas seul au village ; pas de bouton, la reprise est une commande. Pas vu dans le vrai client.
+  revient pas seul au village ; pas de bouton, la reprise est une commande. Pas vu dans le vrai client. — 50b575c509
 - [ ] **IN.11 Nettoyage** — retirer les emplacements (`icebreaker_slots`, `SLOT_DISTANCE`, placement dans `civ`,
   `campagne.ron`), mettre à jour `icebreaker.ps1`, `icebreaker.sh`, le service du VPS, `CLAUDE.md`, le wiki.
 
