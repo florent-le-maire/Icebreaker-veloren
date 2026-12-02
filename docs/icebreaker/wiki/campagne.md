@@ -36,8 +36,9 @@ prête en une à trois secondes ; chaque membre y est alors envoyé, avec son pe
 trouver sur une carte : autant d'expéditions à la fois que la machine en porte (cinquante au réglage d'origine), et
 des lieux jusqu'à deux fois plus larges qu'avant (presets « immense » et « vaste » au panneau Départ).
 
-À l'**arrivée**, l'écran reste noir tant que le terrain autour de vous n'est pas reçu, puis le lieu apparaît en
-fondu, déjà construit : on ne voit plus le monde se monter bloc par bloc. Pareil au retour au village.
+À l'**arrivée**, un écran de chargement (une image de Veloren et une astuce) reste tant que le terrain autour de
+vous n'est pas reçu et dessiné, puis le lieu apparaît en fondu, déjà construit : on ne voit plus le monde se monter
+bloc par bloc. Pareil au retour au village.
 
 `/rentrer` ou le portail renvoient au village. L'instance y dépose ce que chacun **rapporte** : le bilan (la
 fenêtre « Retour d'expédition » : la mission, les créatures tuées et les coffres ouverts sur le total, l'or et les
@@ -73,7 +74,7 @@ puis la soirée de démo (D.1).
 
 ![Le voyage entre le village et le lieu : l'écran des étapes, une à trois secondes (le titre est le nom de la partie ; ici l'adresse d'un serveur d'essai)](images/instance-voyage.png)
 
-![L'arrivée dans une forêt : le voile noir, puis le lieu déjà construit, une seconde et demie plus tard](images/instance-voile.png)
+![L'arrivée dans une forêt : l'écran de chargement, puis le lieu déjà construit](images/instance-voile.png)
 
 ![Un canyon « immense », deux fois plus large qu'avant, vu du plateau en fantôme](images/instance-canyon-immense.png)
 

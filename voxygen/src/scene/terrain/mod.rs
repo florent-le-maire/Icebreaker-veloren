@@ -1491,6 +1491,10 @@ impl<V: RectRasterableVol> Terrain<V> {
 
     pub fn chunk_count(&self) -> usize { self.chunks.len() }
 
+    /// Icebreaker IN.13: the chunks received that are not drawn yet (the veil of the arrival waits for them,
+    /// `crate::icebreaker::voile_leve`).
+    pub fn icebreaker_a_dessiner(&self) -> usize { self.mesh_todo.len() }
+
     pub fn visible_chunk_count(&self) -> usize {
         self.chunks
             .iter()

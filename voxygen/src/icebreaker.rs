@@ -307,14 +307,16 @@ pub fn panneau_lancement<'a, M: 'a>(
         .into()
 }
 
-/// Icebreaker IN.6 (`docs/icebreaker/PLAN-INSTANCES.md`) : le voile de l'arrivée (`assets/icebreaker/voile.ron`).
-/// En entrant dans un monde (le lieu d'une expédition, le village au retour), l'écran reste noir jusqu'à ce que
-/// le terrain autour du joueur soit reçu : on ne voit pas le monde se construire.
+/// Icebreaker IN.6, IN.13 (`docs/icebreaker/PLAN-INSTANCES.md`) : le voile de l'arrivée (`assets/icebreaker/voile.ron`).
+/// En entrant dans un monde (le lieu d'une expédition, le village au retour), un écran de chargement reste jusqu'à ce
+/// que le terrain autour du joueur soit reçu et dessiné : on ne voit pas le monde se construire.
 #[derive(Clone, Copy, Debug, serde::Deserialize)]
 pub struct Voile {
-    /// Le voile se lève quand le terrain est reçu jusqu'à cette distance du joueur (en blocs).
+    /// Le voile se lève quand le terrain est reçu jusqu'à cette distance du joueur (en blocs)…
     pub distance: f32,
-    /// Il se lève de toute façon après ce temps (en secondes) : on ne reste pas dans le noir.
+    /// … ou jusqu'à cette part de sa distance de vue, si elle est plus courte.
+    pub part_de_la_vue: f32,
+    /// Il se lève de toute façon après ce temps (en secondes).
     pub delai: f32,
 }
 
@@ -325,10 +327,21 @@ impl Voile {
     }
 }
 
-/// Le voile se lève-t-il ? `distance_chargee` : jusqu'où le terrain est reçu autour du joueur ; `depuis` : le
-/// temps écoulé depuis l'entrée dans le monde.
-pub fn voile_leve(voile: &Voile, distance_chargee: f32, depuis: f32) -> bool {
-    distance_chargee >= voile.distance || depuis >= voile.delai
+/// Où en est le terrain autour du joueur.
+#[derive(Clone, Copy, Debug)]
+pub struct Terrain {
+    /// Jusqu'où le terrain est reçu (en blocs).
+    pub recu: f32,
+    /// La distance de vue du joueur (en blocs).
+    pub vue: f32,
+    /// Les tronçons reçus qui ne sont pas encore dessinés.
+    pub a_dessiner: usize,
+}
+
+/// Le voile se lève-t-il ? `depuis` : le temps écoulé depuis l'entrée dans le monde.
+pub fn voile_leve(voile: &Voile, terrain: Terrain, depuis: f32) -> bool {
+    let recu = terrain.recu >= voile.distance.min(voile.part_de_la_vue * terrain.vue);
+    (recu && terrain.a_dessiner == 0) || depuis >= voile.delai
 }
 
 #[cfg(test)]
@@ -377,22 +390,41 @@ mod tests {
             (Etape::Village, EnCours),
         ]);
     }
-    /// Icebreaker IN.6 (décision 0025) : on ne voit pas le monde se construire : le voile reste tant que le
+    fn voile() -> Voile { Voile { distance: 300.0, part_de_la_vue: 0.8, delai: 20.0 } }
+
+    /// Icebreaker IN.6, IN.13 (décision 0025) : on ne voit pas le monde se construire : le voile reste tant que le
     /// terrain autour du joueur n'est pas reçu.
     #[test]
-    fn le_voile_reste_tant_que_le_terrain_n_est_pas_la() {
-        let voile = Voile { distance: 100.0, delai: 10.0 };
-        assert!(!voile_leve(&voile, 0.0, 0.0));
-        assert!(!voile_leve(&voile, 99.0, 9.0));
-        assert!(voile_leve(&voile, 100.0, 1.0));
-        assert!(voile_leve(&voile, 300.0, 0.0));
+    fn le_voile_reste_tant_que_le_terrain_n_est_pas_recu() {
+        let recu = |recu| Terrain { recu, vue: 1000.0, a_dessiner: 0 };
+        assert!(!voile_leve(&voile(), recu(0.0), 0.0));
+        assert!(!voile_leve(&voile(), recu(299.0), 9.0));
+        assert!(voile_leve(&voile(), recu(300.0), 1.0));
     }
 
-    /// Et on ne reste pas dans le noir : passé le délai, il se lève même si le terrain manque encore.
+    /// IN.13 (Flo, 2026-12-02 : « on dirait que le monde s'effondre, mais ça révèle le vrai monde ») : reçu ne
+    /// suffit pas, le terrain doit être dessiné ; tant qu'il reste des tronçons à dessiner, le voile reste.
+    #[test]
+    fn le_voile_reste_tant_que_le_terrain_n_est_pas_dessine() {
+        assert!(!voile_leve(&voile(), Terrain { recu: 900.0, vue: 1000.0, a_dessiner: 40 }, 5.0));
+        assert!(!voile_leve(&voile(), Terrain { recu: 900.0, vue: 1000.0, a_dessiner: 1 }, 5.0));
+        assert!(voile_leve(&voile(), Terrain { recu: 900.0, vue: 1000.0, a_dessiner: 0 }, 5.0));
+    }
+
+    /// Un joueur qui voit moins loin que la distance du voile n'attend pas un terrain qu'il ne recevra jamais :
+    /// la part réglée de sa propre distance de vue suffit.
+    #[test]
+    fn le_voile_suit_la_distance_de_vue_du_joueur() {
+        let courte_vue = |recu| Terrain { recu, vue: 200.0, a_dessiner: 0 };
+        assert!(!voile_leve(&voile(), courte_vue(150.0), 1.0));
+        assert!(voile_leve(&voile(), courte_vue(160.0), 1.0));
+    }
+
+    /// Et on ne reste pas devant l'écran de chargement : passé le délai, il se lève même si le terrain manque.
     #[test]
     fn le_voile_se_leve_apres_le_delai() {
-        let voile = Voile { distance: 100.0, delai: 10.0 };
-        assert!(!voile_leve(&voile, 20.0, 9.9));
-        assert!(voile_leve(&voile, 20.0, 10.0));
+        let en_retard = Terrain { recu: 20.0, vue: 1000.0, a_dessiner: 300 };
+        assert!(!voile_leve(&voile(), en_retard, 19.9));
+        assert!(voile_leve(&voile(), en_retard, 20.0));
     }
 }

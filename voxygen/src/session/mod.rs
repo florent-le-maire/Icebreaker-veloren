@@ -1878,7 +1878,14 @@ impl PlayState for SessionState {
             if !self.icebreaker_voile.2 {
                 self.icebreaker_voile.2 = crate::icebreaker::voile_leve(
                     &self.icebreaker_voile.0,
-                    self.client.borrow().loaded_distance(),
+                    {
+                        let client = self.client.borrow();
+                        crate::icebreaker::Terrain {
+                            recu: client.loaded_distance(),
+                            vue: client.view_distance().unwrap_or(0) as f32 * 32.0,
+                            a_dessiner: self.scene.terrain().icebreaker_a_dessiner(),
+                        }
+                    },
                     self.icebreaker_voile.1.elapsed().as_secs_f32(),
                 );
             }
@@ -2076,6 +2083,7 @@ impl PlayState for SessionState {
                         .avis(self.icebreaker_lock.is_some()),
                     icebreaker_roue: self.icebreaker_roue_vue(),
                     icebreaker_carte: self.icebreaker_carte.vue_hud(),
+                    icebreaker_voile: !self.icebreaker_voile.2,
                     persistence_load_error: self.metadata.skill_set_persistence_load_error,
                     key_state: &self.key_state,
                 },

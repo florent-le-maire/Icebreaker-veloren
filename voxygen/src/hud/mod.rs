@@ -15,6 +15,8 @@ pub(crate) mod icebreaker;
 pub(crate) mod icebreaker_roue;
 // Icebreaker : la carte 3D de l'expédition (jalon CA).
 pub(crate) mod icebreaker_carte;
+// Icebreaker IN.13 : l'écran de chargement de l'arrivée.
+pub(crate) mod icebreaker_chargement;
 // Icebreaker ZO.5 : la carte du départ.
 pub(crate) mod icebreaker_depart;
 mod loot_scroller;
@@ -689,6 +691,8 @@ pub struct HudInfo<'a> {
     pub icebreaker_roue: Option<icebreaker_roue::Ouverte>,
     /// Icebreaker : la carte de l'expédition, quand elle est ouverte (CA).
     pub icebreaker_carte: Option<icebreaker_carte::Ouverte>,
+    /// Icebreaker IN.13 : le voile de l'arrivée est baissé : l'écran de chargement couvre tout.
+    pub icebreaker_voile: bool,
     pub persistence_load_error: Option<SkillsPersistenceError>,
     pub key_state: &'a KeyState,
 }
@@ -1377,6 +1381,7 @@ pub struct Hud {
     icebreaker: icebreaker::Interface,
     icebreaker_roue: icebreaker_roue::Roue,
     icebreaker_carte: icebreaker_carte::Carte,
+    icebreaker_chargement: icebreaker_chargement::Chargement,
     icebreaker_depart: icebreaker_depart::CarteDepart,
     /// Icebreaker : l'allié que l'écran de mort propose, cherché au plus deux fois par seconde (N.9) :
     /// l'instant de la dernière recherche et son résultat.
@@ -1417,6 +1422,7 @@ impl Hud {
         let icebreaker = icebreaker::Interface::new(ui.id_generator());
         let icebreaker_roue = icebreaker_roue::Roue::new(ui.id_generator());
         let icebreaker_carte = icebreaker_carte::Carte::new(ui.id_generator());
+        let icebreaker_chargement = icebreaker_chargement::Chargement::new(ui.id_generator());
         let icebreaker_depart = icebreaker_depart::CarteDepart::new(ui.id_generator());
         // Load world map
         let mut layers = Vec::new();
@@ -1494,6 +1500,7 @@ impl Hud {
             icebreaker,
             icebreaker_roue,
             icebreaker_carte,
+            icebreaker_chargement,
             icebreaker_depart,
             icebreaker_allie: None,
             force_chat_input: None,
@@ -1565,6 +1572,8 @@ impl Hud {
         // Icebreaker CA : le dernier dessin de la carte de l'expédition.
         self.icebreaker_carte
             .maintenir(&mut self.ui, info.icebreaker_carte.as_ref());
+        // Icebreaker IN.13 : l'image de l'écran de chargement de l'arrivée.
+        self.icebreaker_chargement.maintenir(&mut self.ui, info.icebreaker_voile);
         let scale = self.ui.scale();
         let (ui_widgets, item_tooltip_manager, tooltip_manager) = &mut self.ui.set_widgets();
         // self.ui.set_item_widgets(); pulse time for pulsating elements
@@ -4413,6 +4422,11 @@ impl Hud {
                 i18n,
                 self.pulse,
             );
+        }
+        // Icebreaker IN.13 : l'écran de chargement de l'arrivée, par-dessus tout.
+        if info.icebreaker_voile {
+            self.icebreaker_chargement
+                .dessiner(ui_widgets, &self.fonts, i18n, &global_state.settings.controls);
         }
 
         // Camera clamp indicator
