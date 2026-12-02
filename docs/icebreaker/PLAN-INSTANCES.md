@@ -128,7 +128,7 @@ Ce qu'on réutilise :
   la fois (`voile.ron`). Build de développement, distance de vue 10 : première arrivée au village 12,5 s → 2,9 s ;
   changement de personnage 13,1 s → 1,9 s (le temps de redessiner). Testé (1 test de règle ajouté : rien à dessiner
   n'est pas tout dessiné) ; vu dans le vrai client après un changement. Limite : un bloc changé au village pendant
-  qu'on est à l'écran des personnages n'est pas rattrapé avant de s'éloigner et revenir. Pas mesuré en release.
+  qu'on est à l'écran des personnages n'est pas rattrapé avant de s'éloigner et revenir. Pas mesuré en release. — c1781db353
 - [ ] **IN.12 Grille par morceaux** — au-delà de deux fois la taille d'aujourd'hui, la grille dense des générateurs
   coûte 350 à 620 Mo et jusqu'à 10 s (IN.1) : la garder par morceaux, générés à la demande. À décider avec l'équipe
   (trois générateurs à reprendre), si des lieux encore plus grands sont voulus.
