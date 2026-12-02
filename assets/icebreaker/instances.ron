@@ -15,4 +15,7 @@
     // Secondes qu'un serveur attend, au plus, que le personnage qui arrive d'un autre serveur de la partie y soit
     // sauvé, avant de le charger. Une sauvegarde prend quelques dizaines de millisecondes.
     attente_sauvegarde: 2.0,
+    // Rayon, en tronçons de 32 blocs, du terrain qu'une instance génère autour de l'arrivée pendant que son groupe
+    // voyage : le voile de l'arrivée (voile.ron) se lève plus tôt. 0 : rien d'avance.
+    prechargement: 5,
 )

@@ -76,9 +76,14 @@ Ce qu'on réutilise :
   l'or gagné dans l'instance était perdu (sauvegarde jamais écrite quand l'instance s'arrête, ou écrite 10 s
   trop tard par le serveur quitté). Reste : le serveur d'arrivée attend en bloquant sa boucle ; pas vu dans le
   vrai client. — b84a034fe7
-- [ ] **IN.6 Écran de chargement** — fondu au départ et au retour, écrans d'étape pendant le transfert ; l'instance
-  pré-génère les tronçons autour de l'arrivée ; le voile se lève quand ils sont reçus ou après un délai (fonction
-  pure testée, délai en configuration). *Fin* : captures du départ et de l'arrivée, sans monde qui se construit.
+- [x] **IN.6 Écran de chargement** — le voile de l'arrivée : en entrant dans un monde, l'écran reste noir tant
+  que le terrain n'est pas reçu autour du joueur (`voile.ron` : 96 blocs, 12 s au plus), puis le monde apparaît en
+  fondu ; l'instance génère d'avance le terrain autour de l'arrivée (`instances.ron`, `prechargement`). Pendant le
+  voyage, l'écran des étapes dit « Arrivée ». Testé (2 tests) ; vu dans le vrai client sans les mains : départ pour
+  la grotte, arrivée avec son personnage, `/rentrer`, retour au village avec l'XP de zone ; voile noir environ
+  1,5 s puis forêt déjà construite (`wiki/images/instance-voile.png`). Pas fait : le fondu au départ (le client
+  passe sec à l'écran des étapes) ; l'instance est lancée à la fin du compte à rebours, pas pendant. Pas vu :
+  l'écran des étapes pendant le voyage (trop bref pour la capture), le bilan dans le vrai client.
 - [ ] **IN.7 Lieux plus grands** — taille du monde de l'instance et emprise données par le contrat et le profil ;
   un fichier de carte générique commun aux instances ; ni civilisations ni décor de Veloren au-dessus d'un lieu
   souterrain. Au-delà de deux fois la taille d'aujourd'hui, une grille par morceaux

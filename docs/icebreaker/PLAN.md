@@ -360,6 +360,11 @@ Ce que les tâches cochées n'ont vérifié qu'en test ou au client texte (déta
 `PLAN-GROTTE.md`). À parcourir dans le vrai client, en campagne, à deux si possible ; barrer ce qui est vu, ouvrir une
 tâche pour ce qui casse.
 
+- [ ] IN (une instance par expédition, 2026-12-02, `PLAN-INSTANCES.md`) : en campagne, à deux : partir du panneau
+  Départ pour chaque lieu (donjon, grotte, forêt, canyon) ; l'écran entre le village et le lieu (étapes, « Arrivée »),
+  le voile noir à l'arrivée puis le monde déjà construit ; `/rentrer` et le portail ; le bilan de retour au village
+  (vu au client texte seulement), l'or et le butin dans le sac ; mourir à deux (retour en fantôme, personnage retiré
+  du registre) ; l'XP de zone annoncée ; un second groupe qui part pendant que le premier est en expédition.
 - [ ] CY (canyon, 2026-12-01, `PLAN-CANYON.md`) : `.\icebreaker.ps1 donjon -Site Canyon -Profil gorge` puis `grand` :
   la vue depuis le plateau, les strates, l'eau ; descendre à pied jusqu'au chef par un lacet (les marches se montent
   sans sauter), traverser un pont de corde, une arche et un tunnel (noir ?), passer le gué ; les orcs des camps et

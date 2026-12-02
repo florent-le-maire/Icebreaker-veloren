@@ -88,6 +88,9 @@ pub struct MainMenuState {
     /// `parties`) : le mode, le début du compte à rebours et l'étape atteinte
     /// (0 attente, 1 choix des parties ouvert, 2 capture prise).
     icebreaker_auto_menu: Option<(String, Option<std::time::Instant>, u8)>,
+    /// Icebreaker IN.6 : essai sans les mains (`ICEBREAKER_AUTO_VOYAGE=1`) : le début de la connexion d'un voyage,
+    /// pour une capture de son écran peu après.
+    icebreaker_auto_voyage: Option<std::time::Instant>,
 }
 
 impl MainMenuState {
@@ -102,6 +105,7 @@ impl MainMenuState {
             secure_service_tx: None,
             pending_credentials: None,
             icebreaker_auto_tried: false,
+            icebreaker_auto_voyage: None,
             icebreaker_auto_menu: std::env::var("ICEBREAKER_AUTO_MENU")
                 .ok()
                 .map(|mode| (mode, None, 0)),
@@ -518,6 +522,14 @@ impl PlayState for MainMenuState {
             .then(crate::icebreaker::take_address)
             .flatten()
             .map(|address| self.main_menu_ui.icebreaker_travel(address));
+        // Icebreaker IN.6: hands-free trial, a screenshot of the screen of the travel (`ICEBREAKER_AUTO_VOYAGE=1`).
+        if travel.is_some() && std::env::var_os("ICEBREAKER_AUTO_VOYAGE").is_some() {
+            self.icebreaker_auto_voyage = Some(std::time::Instant::now());
+        }
+        if self.icebreaker_auto_voyage.is_some_and(|debut| debut.elapsed() >= Duration::from_millis(50)) {
+            self.icebreaker_auto_voyage = None;
+            global_state.window.take_screenshot(&global_state.settings);
+        }
         // Icebreaker: `ICEBREAKER_AUTO_CAMPAGNE=1` clicks « Campagne » at once, for
         // the tests (X.7).
         let auto = (matches!(self.init, InitState::None)

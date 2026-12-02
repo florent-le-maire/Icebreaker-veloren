@@ -1,0 +1,9 @@
+// Icebreaker IN.6 : le voile de l'arrivée (docs/icebreaker/PLAN-INSTANCES.md, décision 0025). En entrant dans un
+// monde (le lieu d'une expédition, le village au retour), l'écran reste noir tant que le terrain autour du joueur
+// n'est pas reçu, puis le monde apparaît en fondu. Lu par le client à l'entrée dans le monde.
+(
+    // Le voile se lève quand le terrain est reçu jusqu'à cette distance du joueur, en blocs (un tronçon : 32).
+    distance: 96.0,
+    // Il se lève de toute façon après ce temps, en secondes.
+    delai: 12.0,
+)

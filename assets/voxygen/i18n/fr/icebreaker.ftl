@@ -40,6 +40,7 @@ icebreaker-etape-serveur = Serveur lancé
 icebreaker-etape-monde = Préparation du monde
 icebreaker-etape-connexion = Connexion
 icebreaker-etape-village = Arrivée au village
+icebreaker-etape-arrivee = Arrivée
 icebreaker-etat-fait = fait
 icebreaker-etat-en-cours = en cours
 icebreaker-etat-a-venir = à venir

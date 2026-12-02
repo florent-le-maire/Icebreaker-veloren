@@ -135,6 +135,9 @@ pub struct Scene {
 
     pub screen_fade: f32,
     pub screen_fade_tgt: f32,
+    /// Icebreaker IN.6: the veil of the arrival: the screen stays black until the terrain around is received
+    /// (`crate::icebreaker::voile_leve`, set by the session).
+    pub icebreaker_voile: bool,
 
     pub debug_vectors_enabled: bool,
 }
@@ -379,6 +382,7 @@ impl Scene {
             // Keep the screen entirely black for a while, to give the scene time to sort itself out
             screen_fade: -0.5,
             screen_fade_tgt: 1.0,
+            icebreaker_voile: false,
             debug_vectors_enabled: false,
         }
     }
@@ -740,7 +744,8 @@ impl Scene {
                     // When dead, fade the screen to black
                     self.camera.reset_focus();
                 } else {
-                    self.screen_fade_tgt = 1.0;
+                    // Icebreaker IN.6: black under the veil of the arrival.
+                    self.screen_fade_tgt = if self.icebreaker_voile { 0.0 } else { 1.0 };
                     self.camera.set_focus_pos(viewpoint_pos + viewpoint_offset)
                 };
                 viewpoint_pos

@@ -275,6 +275,9 @@ fn main() -> io::Result<()> {
     if let Some(bench) = bench {
         server.create_centered_persister(bench.view_distance);
     }
+    // Icebreaker IN.6: the terrain around the arrival of an instance of expedition, generated ahead.
+    #[cfg(feature = "worldgen")]
+    server.icebreaker_precharger();
 
     server_loop(
         server,

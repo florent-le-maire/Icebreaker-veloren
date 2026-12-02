@@ -276,6 +276,9 @@ pub fn expeditions_en_cours() -> bool { EN_COURS.load(std::sync::atomic::Orderin
 /// Le temps laissé à la sauvegarde d'un personnage en transit (`instances.ron`).
 pub fn attente_sauvegarde() -> f64 { reglages().attente_sauvegarde }
 
+/// Le rayon (en tronçons) du terrain généré d'avance autour de l'arrivée d'une instance (`instances.ron`).
+pub fn prechargement() -> u32 { reglages().prechargement }
+
 /// Icebreaker IN.5 (décision 0025) : un personnage n'appartient qu'à un serveur à la fois. Envoyé ici par un autre
 /// serveur de la partie, il est « en transit » tant que sa sauvegarde là-bas n'est pas écrite : on l'attend, pas
 /// plus que `attente_sauvegarde` (`instances.ron`), avant de le charger.

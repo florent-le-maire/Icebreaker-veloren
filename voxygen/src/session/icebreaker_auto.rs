@@ -24,6 +24,16 @@ const ENTREE: Duration = Duration::from_secs(25);
 /// Le temps qu'un panneau arrive et s'affiche avant sa capture.
 const ENTRE_DEUX: Duration = Duration::from_secs(3);
 
+/// Le temps avant le premier pas : `ICEBREAKER_AUTO_ENTREE` (secondes), pour saisir l'arrivée dans un monde (le voile,
+/// IN.6), sinon `ENTREE`.
+fn entree() -> Duration {
+    std::env::var("ICEBREAKER_AUTO_ENTREE")
+        .ok()
+        .and_then(|s| s.parse::<f32>().ok())
+        .filter(|s| *s > 0.0)
+        .map_or(ENTREE, Duration::from_secs_f32)
+}
+
 /// Le temps entre deux pas : `ICEBREAKER_AUTO_PAS` (secondes), pour saisir un geste court (un ultime,
 /// A.22), sinon `ENTRE_DEUX`.
 fn entre_deux() -> Duration {
@@ -150,7 +160,7 @@ impl Auto {
         }
         Self {
             a_faire,
-            quand: maintenant + ENTREE,
+            quand: maintenant + entree(),
         }
     }
 

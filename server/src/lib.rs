@@ -1996,6 +1996,28 @@ impl Server {
             .build();
     }
 
+    /// Icebreaker IN.6 (decision 0025): an instance of expedition generates the terrain around the arrival of
+    /// its party while the party travels, so that the veil of the arrival lifts sooner
+    /// (`instances.ron`, `prechargement`).
+    #[cfg(feature = "worldgen")]
+    pub fn icebreaker_precharger(&mut self) {
+        if common::icebreaker_contrat::du_lancement().is_none() {
+            return;
+        }
+        let rayon = icebreaker_instances::prechargement();
+        let arrivee = self
+            .state
+            .ecs()
+            .read_resource::<icebreaker_slots::IcebreakerSlots>()
+            .0
+            .first()
+            .map(|slot| slot.arrival);
+        if let (Some(arrivee), true) = (arrivee, rayon > 0) {
+            info!(?arrivee, rayon, "Icebreaker: terrain generated ahead around the arrival");
+            self.state.create_persister(comp::Pos(arrivee), rayon, &self.world, &self.index).build();
+        }
+    }
+
     /// Icebreaker IN.3: this server is an instance of expedition whose party left: it is to stop.
     pub fn icebreaker_instance_finie(&self) -> bool {
         self.state.ecs().read_resource::<icebreaker_instances::IcebreakerInstances>().finie()

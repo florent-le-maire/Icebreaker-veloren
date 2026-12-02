@@ -135,6 +135,9 @@ pub struct SessionState {
     icebreaker_vue_settings: icebreaker_vue::Reglages,
     /// Icebreaker : essai du plan du village sans les mains (`ICEBREAKER_AUTO_PLAN`, jalon N).
     icebreaker_auto: Option<icebreaker_auto::Auto>,
+    /// Icebreaker IN.6 : le voile de l'arrivée (`crate::icebreaker::Voile`) : ses réglages, depuis quand on est entré,
+    /// et s'il est levé (il ne retombe pas).
+    icebreaker_voile: (crate::icebreaker::Voile, std::time::Instant, bool),
     auto_walk: bool,
     walking_speed: bool,
     camera_clamp: bool,
@@ -225,6 +228,7 @@ impl SessionState {
             icebreaker_carte: icebreaker_carte::Carte::charger(),
             icebreaker_vue_settings: icebreaker_vue::Reglages::charger(),
             icebreaker_auto: icebreaker_auto::Auto::charger(),
+            icebreaker_voile: (crate::icebreaker::Voile::charger(), std::time::Instant::now(), false),
             auto_walk: false,
             walking_speed: false,
             camera_clamp: false,
@@ -1869,6 +1873,16 @@ impl PlayState for SessionState {
             } else {
                 self.key_state.speed_mul = 1.0;
             }
+
+            // Icebreaker IN.6: the veil of the arrival stays until the terrain around is received.
+            if !self.icebreaker_voile.2 {
+                self.icebreaker_voile.2 = crate::icebreaker::voile_leve(
+                    &self.icebreaker_voile.0,
+                    self.client.borrow().loaded_distance(),
+                    self.icebreaker_voile.1.elapsed().as_secs_f32(),
+                );
+            }
+            self.scene.icebreaker_voile = !self.icebreaker_voile.2;
 
             // Recompute dependents just in case some input modified the camera
             self.scene

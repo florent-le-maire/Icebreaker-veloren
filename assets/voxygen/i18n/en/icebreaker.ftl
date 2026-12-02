@@ -40,6 +40,7 @@ icebreaker-etape-serveur = Server started
 icebreaker-etape-monde = Preparing the world
 icebreaker-etape-connexion = Connecting
 icebreaker-etape-village = Arriving at the village
+icebreaker-etape-arrivee = Arriving
 icebreaker-etat-fait = done
 icebreaker-etat-en-cours = in progress
 icebreaker-etat-a-venir = upcoming

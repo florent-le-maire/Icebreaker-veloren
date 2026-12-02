@@ -53,6 +53,7 @@ fn travel() -> std::sync::MutexGuard<'static, Option<Travel>> {
 /// Goes to the place listening on `port`, on the host of `current_server`
 /// (`host:port`), with `character`.
 pub fn go(current_server: &str, port: u16, character: Option<CharacterId>) {
+    EN_VOYAGE.store(true, Ordering::Relaxed);
     let host = current_server
         .rsplit_once(':')
         .map_or(current_server, |(host, _)| host);
@@ -126,9 +127,14 @@ pub struct Lancement {
 
 static LANCEMENT: Mutex<Option<Lancement>> = Mutex::new(None);
 
+/// Icebreaker IN.6 : le client voyage entre le village et une instance d'expédition (depuis le dernier lancement
+/// par le menu) : l'écran des étapes dit « Arrivée », pas « Arrivée au village ».
+static EN_VOYAGE: AtomicBool = AtomicBool::new(false);
+
 /// Note ce que le menu vient de lancer.
 pub fn noter_lancement(lancement: Lancement) {
     // Un bilan de retour resté ouvert dans une partie d'avant ne revient pas dans celle-ci (N.8).
+    EN_VOYAGE.store(false, Ordering::Relaxed);
     bilan_vu();
     *LANCEMENT.lock().unwrap_or_else(|e| e.into_inner()) = Some(lancement);
 }
@@ -164,7 +170,10 @@ impl Etape {
             Etape::Serveur => "icebreaker-etape-serveur",
             Etape::Monde => "icebreaker-etape-monde",
             Etape::Connexion => "icebreaker-etape-connexion",
-            Etape::Village => "icebreaker-etape-village",
+            Etape::Village => {
+                // Icebreaker IN.6 : pendant un voyage entre le village et une instance, on arrive dans un lieu.
+                if EN_VOYAGE.load(Ordering::Relaxed) { "icebreaker-etape-arrivee" } else { "icebreaker-etape-village" }
+            },
         }
     }
 }
@@ -298,6 +307,30 @@ pub fn panneau_lancement<'a, M: 'a>(
         .into()
 }
 
+/// Icebreaker IN.6 (`docs/icebreaker/PLAN-INSTANCES.md`) : le voile de l'arrivée (`assets/icebreaker/voile.ron`).
+/// En entrant dans un monde (le lieu d'une expédition, le village au retour), l'écran reste noir jusqu'à ce que
+/// le terrain autour du joueur soit reçu : on ne voit pas le monde se construire.
+#[derive(Clone, Copy, Debug, serde::Deserialize)]
+pub struct Voile {
+    /// Le voile se lève quand le terrain est reçu jusqu'à cette distance du joueur (en blocs).
+    pub distance: f32,
+    /// Il se lève de toute façon après ce temps (en secondes) : on ne reste pas dans le noir.
+    pub delai: f32,
+}
+
+impl Voile {
+    pub fn charger() -> Self {
+        use common::assets::AssetExt;
+        common::assets::Ron::<Self>::load_expect("icebreaker.voile").read().0
+    }
+}
+
+/// Le voile se lève-t-il ? `distance_chargee` : jusqu'où le terrain est reçu autour du joueur ; `depuis` : le
+/// temps écoulé depuis l'entrée dans le monde.
+pub fn voile_leve(voile: &Voile, distance_chargee: f32, depuis: f32) -> bool {
+    distance_chargee >= voile.distance || depuis >= voile.delai
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -343,5 +376,23 @@ mod tests {
             (Etape::Connexion, Fait),
             (Etape::Village, EnCours),
         ]);
+    }
+    /// Icebreaker IN.6 (décision 0025) : on ne voit pas le monde se construire : le voile reste tant que le
+    /// terrain autour du joueur n'est pas reçu.
+    #[test]
+    fn le_voile_reste_tant_que_le_terrain_n_est_pas_la() {
+        let voile = Voile { distance: 100.0, delai: 10.0 };
+        assert!(!voile_leve(&voile, 0.0, 0.0));
+        assert!(!voile_leve(&voile, 99.0, 9.0));
+        assert!(voile_leve(&voile, 100.0, 1.0));
+        assert!(voile_leve(&voile, 300.0, 0.0));
+    }
+
+    /// Et on ne reste pas dans le noir : passé le délai, il se lève même si le terrain manque encore.
+    #[test]
+    fn le_voile_se_leve_apres_le_delai() {
+        let voile = Voile { distance: 100.0, delai: 10.0 };
+        assert!(!voile_leve(&voile, 20.0, 9.9));
+        assert!(voile_leve(&voile, 20.0, 10.0));
     }
 }
