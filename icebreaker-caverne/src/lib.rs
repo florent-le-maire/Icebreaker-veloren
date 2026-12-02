@@ -71,14 +71,14 @@ macro_rules! forme {
 
 forme! {
     "Général" {
-        zones: 8.0, 2.0, 16.0, 1.0, "Nombre de zones";
+        zones: 8.0, 2.0, 32.0, 1.0, "Nombre de zones";
         verticalite: 0.3, 0.0, 1.0, 0.01, "Verticalité (0 : étalée, 1 : gouffre)";
         ecart: 0.0, -0.6, 1.5, 0.05, "Écart entre zones (négatif : elles se recouvrent)";
         variation: 0.25, 0.0, 0.6, 0.01, "Variation des tailles";
         part_plaine: 0.5, 0.0, 1.0, 0.01, "Part de zones plates (le reste : chaotiques)";
         niches: 1.0, 0.0, 3.0, 0.1, "Niches par zone (coffres)";
         boucles: 1.0, 0.0, 4.0, 1.0, "Boucles";
-        emprise: 250.0, 80.0, 400.0, 10.0, "Emprise (blocs de chaque côté de l'entrée)";
+        emprise: 250.0, 80.0, 800.0, 10.0, "Emprise (blocs de chaque côté de l'entrée)";
         profondeur: 160.0, 40.0, 320.0, 10.0, "Profondeur maximale";
         etendue_x: 1.0, 0.2, 1.0, 0.05, "Étendue sur X (1 : entière, moins : resserrée)";
         etendue_y: 1.0, 0.2, 1.0, 0.05, "Étendue sur Y (1 partout : grotte ronde)";
@@ -1418,6 +1418,8 @@ mod tests {
         let forme = Forme { zones: 11.0, verticalite: 0.85, ..Forme::default() };
         assert_eq!(Forme::depuis_valeurs(&forme.valeurs()), forme);
         assert_eq!(ron::from_str::<Forme>(&forme.vers_ron()).unwrap(), forme);
-        assert_eq!(Forme { zones: 99.0, ..Forme::default() }.bornee().zones, 16.0);
+        assert_eq!(Forme { zones: 99.0, ..Forme::default() }.bornee().zones, 32.0);
+        // Icebreaker IN.7 : une grotte deux fois plus large qu'avant (800 blocs de chaque côté de l'entrée).
+        assert_eq!(Forme { emprise: 9000.0, ..Forme::default() }.bornee().emprise, 800.0);
     }
 }

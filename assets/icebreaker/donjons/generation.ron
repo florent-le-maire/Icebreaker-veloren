@@ -449,7 +449,9 @@
         // Icebreaker I.11 : tronçons réservés autour de l'entrée, de chaque côté ; un donjon refait pour une expédition
         // (I.12) doit y tenir (un moyen sur deux tient sous 13, un grand sous 16) : refait sinon, comme au bord.
         // Plus grand : un donjon plus libre, mais plus de tronçons à dessiner et une zone fermée plus large.
-        emprise: 14,
+        // Icebreaker IN.7 : chaque donjon est seul dans son instance (décision 0025) : la place ne manque plus, un grand
+        // donjon tient presque toujours au premier tirage.
+        emprise: 28,
         // Icebreaker F.31 : le donjon est tout entier sous le sol, sans bouche en surface (on arrive dans l'abri) :
         // blocs de roche au moins entre le plafond de l'étage le plus haut et le sol le plus bas au-dessus du donjon.
         profondeur: 12,

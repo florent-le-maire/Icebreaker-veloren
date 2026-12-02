@@ -43,5 +43,14 @@
                 pont_longueur: 90.0, pont_largeur: 1.0, pont_creux: 4.0, montees: 0.05, echelles: 0.0, buissons: 0.4,
             ),
         ),
+        // Icebreaker IN.7 : une forêt deux fois plus large que les autres (une instance par expédition, décision
+        // 0025) : beaucoup de clairières, loin les unes des autres. Poids 0 : jamais tirée, seulement choisie.
+        "vaste": (
+            poids: 0.0,
+            forme: (
+                emprise: 400.0, densite: 0.45, geants: 0.15, clairieres: 14.0, clairiere_rayon: 16.0,
+                clairiere_ecart: 45.0, boucles: 3.0,
+            ),
+        ),
     },
 )

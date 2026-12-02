@@ -84,10 +84,14 @@ Ce qu'on réutilise :
   1,5 s puis forêt déjà construite (`wiki/images/instance-voile.png`). Pas fait : le fondu au départ (le client
   passe sec à l'écran des étapes) ; l'instance est lancée à la fin du compte à rebours, pas pendant. Pas vu :
   l'écran des étapes pendant le voyage (trop bref pour la capture), le bilan dans le vrai client. — d8d111b122
-- [ ] **IN.7 Lieux plus grands** — taille du monde de l'instance et emprise données par le contrat et le profil ;
-  un fichier de carte générique commun aux instances ; ni civilisations ni décor de Veloren au-dessus d'un lieu
-  souterrain. Au-delà de deux fois la taille d'aujourd'hui, une grille par morceaux
-  (IN.1). *Fin* : un lieu deux fois plus large qu'aujourd'hui, joué.
+- [x] **IN.7 Lieux plus grands** — les lieux peuvent être deux fois plus larges : bornes des profils (grotte 800
+  blocs de chaque côté et 32 zones, forêt 400 et 24 clairières, canyon 500, 300 de large, 20 camps) et place
+  réservée (`grotte.ron` 26 tronçons, `foret.ron` 13, `canyon.ron` 16, `generation.ron` 28). Presets à choisir au
+  départ : grotte et canyon « immense », forêt « vaste ». Une instance n'a plus de civilisation, ni de décor de
+  Veloren au-dessus d'un donjon ou d'une grotte. Testé (bornes des trois générateurs ; les quatre lieux lancés
+  depuis un contrat en 0,6 à 6,4 s ; grotte de 534 blocs d'étendue contre 232, sentier entier) ; canyon immense vu
+  dans le vrai client (`wiki/images/instance-canyon-immense.png`), 508 Mo avec un joueur. Pas fait : la grille
+  par morceaux pour aller au-delà (IN.12) ; la carte reste de 4 km pour toutes les instances. Pas joué à pied.
 - [ ] **IN.8 Instances préchauffées** — *écartée par IN.1 : le démarrage tient largement sous le compte à rebours.*
  
   À reprendre seulement si IN.4 montre le contraire : site polyvalent (un site Icebreaker dont le contenu est l'un
@@ -98,6 +102,10 @@ Ce qu'on réutilise :
   instance en cours.
 - [ ] **IN.11 Nettoyage** — retirer les emplacements (`icebreaker_slots`, `SLOT_DISTANCE`, placement dans `civ`,
   `campagne.ron`), mettre à jour `icebreaker.ps1`, `icebreaker.sh`, le service du VPS, `CLAUDE.md`, le wiki.
+
+- [ ] **IN.12 Grille par morceaux** — au-delà de deux fois la taille d'aujourd'hui, la grille dense des générateurs
+  coûte 350 à 620 Mo et jusqu'à 10 s (IN.1) : la garder par morceaux, générés à la demande. À décider avec l'équipe
+  (trois générateurs à reprendre), si des lieux encore plus grands sont voulus.
 
 Ordre : IN.0 → IN.1 → IN.2 → IN.3 → IN.4 (premier résultat jouable) → IN.5 → IN.6 → IN.7, puis IN.8 à IN.11 selon
 les mesures.

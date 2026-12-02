@@ -3,7 +3,7 @@
 (
     // Tronçons (32 blocs) réservés autour du centre de la forêt, de chaque côté : l'emprise d'une forme (formes.ron)
     // est ramenée à cette valeur, moins la marge des feuillages.
-    emprise: 7,
+    emprise: 13,
     // Couleurs des blocs (rouge, vert, bleu).
     couleurs: (
         tronc: (92, 64, 42),

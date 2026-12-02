@@ -28,5 +28,15 @@
                 riviere: 2.0, affluents: 5.0, buttes: 6.0, butte_rayon: 14.0,
             ),
         ),
+        // Icebreaker IN.7 : un canyon deux fois plus large que les autres (une instance par expédition, décision
+        // 0025) : une gorge longue, beaucoup de canyons latéraux et de camps. Poids 0 : jamais tiré, seulement choisi.
+        "immense": (
+            poids: 0.0,
+            forme: (
+                emprise: 500.0, profondeur: 200.0, largeur: 200.0, terrasses: 7.0, talus: 0.3, lit: 8.0,
+                riviere: 2.0, affluents: 9.0, buttes: 12.0, butte_rayon: 16.0, camps: 10.0, camp_ecart: 70.0,
+                descentes: 4.0, boucles: 2.0,
+            ),
+        ),
     },
 )

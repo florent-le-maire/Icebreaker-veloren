@@ -61,9 +61,9 @@ macro_rules! forme {
 
 forme! {
     "Canyon" {
-        emprise: 150.0, 80.0, 250.0, 10.0, "Emprise (blocs de chaque côté du centre)";
+        emprise: 150.0, 80.0, 500.0, 10.0, "Emprise (blocs de chaque côté du centre)";
         profondeur: 100.0, 30.0, 200.0, 5.0, "Profondeur, du plateau au lit de la rivière";
-        largeur: 70.0, 30.0, 150.0, 5.0, "Largeur, de la rivière au bord du plateau";
+        largeur: 70.0, 30.0, 300.0, 5.0, "Largeur, de la rivière au bord du plateau";
         decoupe: 0.4, 0.0, 1.0, 0.01, "Découpe des parois (0 : lisses)";
     }
     "Terrasses" {
@@ -75,15 +75,15 @@ forme! {
         meandres: 0.5, 0.0, 1.0, 0.01, "Méandres";
         lit: 5.0, 2.0, 12.0, 1.0, "Demi-largeur du lit";
         riviere: 1.0, 0.0, 3.0, 1.0, "Hauteur d'eau (0 : à sec)";
-        affluents: 3.0, 0.0, 6.0, 1.0, "Canyons latéraux";
+        affluents: 3.0, 0.0, 12.0, 1.0, "Canyons latéraux";
         affluent_longueur: 0.6, 0.2, 1.0, 0.01, "Longueur des canyons latéraux";
     }
     "Buttes" {
-        buttes: 3.0, 0.0, 10.0, 1.0, "Nombre de buttes dans la gorge";
+        buttes: 3.0, 0.0, 20.0, 1.0, "Nombre de buttes dans la gorge";
         butte_rayon: 10.0, 4.0, 30.0, 1.0, "Rayon de leur sommet";
     }
     "Camps" {
-        camps: 5.0, 2.0, 10.0, 1.0, "Nombre de camps (avec l'arrivée et le fond)";
+        camps: 5.0, 2.0, 20.0, 1.0, "Nombre de camps (avec l'arrivée et le fond)";
         camp_rayon: 8.0, 5.0, 16.0, 1.0, "Rayon";
         camp_ecart: 35.0, 15.0, 100.0, 1.0, "Écart minimal entre deux camps";
     }
@@ -1745,7 +1745,7 @@ mod tests {
             }
             .bornee(),
             Forme {
-                emprise: 250.0,
+                emprise: 500.0,
                 ..Forme::default()
             }
         );

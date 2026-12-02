@@ -252,7 +252,8 @@ impl Civs {
         let instance_site = crate::icebreaker::instance_site();
         // Icebreaker O : le lieu d'entraînement n'a ni civilisation ni site.
         let entrainement = crate::icebreaker::is_entrainement();
-        let initial_civ_count = if entrainement || instance_site.is_some_and(crate::icebreaker::is_town) {
+        // Icebreaker IN.7 (decision 0025): nor does an instance of expedition, which holds its place only.
+        let initial_civ_count = if entrainement || instance_site.is_some() {
             0
         } else {
             initial_civ_count(sim.map_size_lg())

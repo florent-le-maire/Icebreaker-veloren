@@ -63,7 +63,7 @@ macro_rules! forme {
 
 forme! {
     "Forêt" {
-        emprise: 90.0, 50.0, 200.0, 10.0, "Emprise (blocs de chaque côté du centre)";
+        emprise: 90.0, 50.0, 400.0, 10.0, "Emprise (blocs de chaque côté du centre)";
         densite: 0.5, 0.0, 1.0, 0.01, "Densité des arbres";
         arbre_rayon: 3.0, 2.0, 10.0, 0.5, "Rayon des troncs";
         arbre_hauteur: 45.0, 25.0, 160.0, 1.0, "Hauteur des arbres";
@@ -78,7 +78,7 @@ forme! {
         lianes: 0.3, 0.0, 1.0, 0.01, "Lianes sous les feuillages";
     }
     "Clairières" {
-        clairieres: 5.0, 2.0, 12.0, 1.0, "Nombre de clairières";
+        clairieres: 5.0, 2.0, 24.0, 1.0, "Nombre de clairières";
         clairiere_rayon: 14.0, 8.0, 30.0, 1.0, "Rayon";
         clairiere_ecart: 20.0, 5.0, 80.0, 1.0, "Écart minimal entre deux clairières";
     }
@@ -1420,7 +1420,7 @@ mod tests {
         assert_eq!(relue, forme);
         assert_eq!(Forme::depuis_valeurs(&forme.valeurs()), forme);
         assert_eq!(Forme { emprise: 9000.0, densite: f32::NAN, ..Forme::default() }.bornee(), Forme {
-            emprise: 200.0,
+            emprise: 400.0,
             ..Forme::default()
         });
     }

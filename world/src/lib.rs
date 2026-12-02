@@ -542,16 +542,18 @@ impl World {
         if index.features.caves && !icebreaker::is_instance() {
             layer::apply_caves_to(&mut canvas, &mut dynamic_rng);
         }
-        if index.features.rocks {
+        // Icebreaker IN.7: no decor of Veloren above a place under the ground (nobody sees it; chunks come faster).
+        let decor = !icebreaker::instance_souterraine();
+        if index.features.rocks && decor {
             layer::apply_rocks_to(&mut canvas, &mut dynamic_rng);
         }
-        if index.features.shrubs {
+        if index.features.shrubs && decor {
             layer::apply_shrubs_to(&mut canvas, &mut dynamic_rng);
         }
-        if index.features.trees {
+        if index.features.trees && decor {
             layer::apply_trees_to(&mut canvas, &mut dynamic_rng, calendar);
         }
-        if index.features.scatter {
+        if index.features.scatter && decor {
             layer::apply_scatter_to(&mut canvas, &mut dynamic_rng, calendar);
         }
         if index.features.paths {
@@ -559,7 +561,7 @@ impl World {
         }
         // Icebreaker O : pas de camps ni de bêtes au lieu d'entraînement (leurs ennemis compteraient
         // dans l'arène).
-        if index.features.spots && !icebreaker::is_entrainement() {
+        if index.features.spots && !icebreaker::is_entrainement() && decor {
             layer::apply_spots_to(&mut canvas, &mut dynamic_rng);
         }
         // layer::apply_coral_to(&mut canvas);

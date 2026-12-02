@@ -3,7 +3,7 @@
 (
     // Tronçons (32 blocs) réservés autour du centre du canyon, de chaque côté : l'emprise d'une forme (formes.ron)
     // est ramenée à cette valeur.
-    emprise: 8,
+    emprise: 16,
     // Blocs gardés sous le lit de la rivière : le plateau est relevé au besoin pour que le canyon tienne au-dessus.
     plancher: 40,
     // Couleurs des blocs (rouge, vert, bleu).

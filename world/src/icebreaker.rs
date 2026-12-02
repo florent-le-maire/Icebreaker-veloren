@@ -64,6 +64,14 @@ pub fn instance_site() -> Option<SiteKind> {
     kind
 }
 
+/// Icebreaker IN.7 (decision 0025): the instance is built around a place under the ground (a dungeon of our
+/// generator, a cave): nobody sees its surface, which gets no decor of Veloren (trees, rocks, camps…).
+pub fn instance_souterraine() -> bool {
+    static SOUTERRAINE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *SOUTERRAINE
+        .get_or_init(|| matches!(instance_site(), Some(SiteKind::IcebreakerDungeon | SiteKind::IcebreakerGrotte)))
+}
+
 /// Icebreaker U.16 : la pioche casse tout (`common::icebreaker_destruction`) dans les tronçons
 /// d'une Grotte ou d'un donjon généré ; leur bord est la limite, ailleurs Veloren garde ses règles.
 pub fn se_creuse_ici(world: &crate::World, index: crate::IndexRef, wpos: vek::Vec2<i32>) -> bool {

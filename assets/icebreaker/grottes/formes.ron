@@ -37,5 +37,14 @@
             poids: 1.0,
             forme: (zones: 9.0, verticalite: 0.45, part_plaine: 0.5, ecart: 0.0),
         ),
+        // Icebreaker IN.7 : une grotte deux fois plus large que les autres (une instance par expédition, décision
+        // 0025) : beaucoup de zones, étalées et reliées en boucles. Poids 0 : jamais tirée, seulement choisie.
+        "immense": (
+            poids: 0.0,
+            forme: (
+                zones: 30.0, verticalite: 0.12, part_plaine: 0.6, ecart: 1.2, profondeur: 200.0, emprise: 560.0,
+                boucles: 3.0, plaine_rayon: 60.0, chaos_rayon: 36.0,
+            ),
+        ),
     },
 )

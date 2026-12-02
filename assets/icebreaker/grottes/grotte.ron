@@ -4,7 +4,7 @@
 (
     // Icebreaker I.11 : tronçons (32 blocs) réservés autour de la bouche, de chaque côté ; la grotte et celles refaites
     // à sa place pour une expédition (I.12) y tiennent : l'emprise d'une forme (formes.ron) est ramenée à cette valeur.
-    emprise: 9,
+    emprise: 26,
     // Hauteur des cristaux luisants (K.3), en blocs (min, max).
     hauteur_cristaux: (3, 7),
     // Habitants (K.5) : dans chaque zone, par_poche créatures (min, max) plus par_niveau par niveau ; dans chaque
