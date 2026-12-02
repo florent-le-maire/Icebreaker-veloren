@@ -120,7 +120,7 @@ Ce qu'on réutilise :
   image de chargement de Veloren avec « Arrivée… » et une astuce (`voxygen/src/hud/icebreaker_chargement.rs`) ;
   l'instance génère d'avance 10 tronçons autour de l'arrivée. Testé (4 tests de règle) ; vu dans le vrai client :
   écran de chargement, puis forêt « vaste » construite. Attente de 12 s dans ce cas en build de développement
-  (forêt de 800 blocs, distance de vue 10) ; pas mesuré en release ; pas rejoué à la main.
+  (forêt de 800 blocs, distance de vue 10) ; pas mesuré en release ; pas rejoué à la main. — 0e0367e214
 - [ ] **IN.12 Grille par morceaux** — au-delà de deux fois la taille d'aujourd'hui, la grille dense des générateurs
   coûte 350 à 620 Mo et jusqu'à 10 s (IN.1) : la garder par morceaux, générés à la demande. À décider avec l'équipe
   (trois générateurs à reprendre), si des lieux encore plus grands sont voulus.
