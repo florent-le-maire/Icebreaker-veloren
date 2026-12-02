@@ -360,6 +360,8 @@ pub struct Client {
     loaded_distance: f32,
 
     pending_chunks: HashMap<Vec2<i32>, Instant>,
+    /// Icebreaker IN.14: how many chunks are asked for at once (pending in all, per tick).
+    icebreaker_demandes: (usize, usize),
     target_time_of_day: Option<TimeOfDay>,
     dt_adjustment: f64,
 
@@ -1047,6 +1049,7 @@ impl Client {
             loaded_distance: 0.0,
 
             pending_chunks: HashMap::new(),
+            icebreaker_demandes: (12, 2),
             target_time_of_day: None,
             dt_adjustment: 1.0,
 
@@ -2215,6 +2218,30 @@ impl Client {
         self.pending_chunks.clear();
     }
 
+    /// Icebreaker IN.14 : en entrant dans le monde, garde le terrain déjà reçu de ce serveur (un changement de
+    /// personnage au village) au lieu de tout redemander : chaque tronçon est annoncé de nouveau, pour que la scène
+    /// neuve le dessine. Dit combien sont gardés. Les blocs changés sur le serveur pendant que le client était à
+    /// l'écran des personnages ne sont pas rattrapés.
+    pub fn icebreaker_reannoncer_terrain(&mut self) -> usize {
+        let troncons = self
+            .state
+            .terrain()
+            .iter()
+            .map(|(key, troncon)| (key, Arc::clone(troncon)))
+            .collect::<Vec<_>>();
+        self.clear_terrain();
+        for (key, troncon) in &troncons {
+            self.state.insert_chunk(*key, Arc::clone(troncon));
+        }
+        troncons.len()
+    }
+
+    /// Icebreaker IN.14 : combien de tronçons le client demande à la fois au serveur (en attente au total, et par
+    /// tick) ; Veloren : 12 et 2, pour ménager un serveur public.
+    pub fn icebreaker_regler_demandes(&mut self, en_attente: usize, par_tick: usize) {
+        self.icebreaker_demandes = (en_attente.max(1), par_tick.max(1));
+    }
+
     pub fn place_block(&mut self, pos: Vec3<i32>, block: Block) {
         self.send_msg(ClientGeneral::PlaceBlock(pos, block));
     }
@@ -2561,11 +2588,11 @@ impl Client {
                         } else {
                             drop(terrain);
                             if !skip_mode && !self.pending_chunks.contains_key(key) {
-                                const TOTAL_PENDING_CHUNKS_LIMIT: usize = 12;
-                                const CURRENT_TICK_PENDING_CHUNKS_LIMIT: usize = 2;
-                                if self.pending_chunks.len() < TOTAL_PENDING_CHUNKS_LIMIT
+                                // Icebreaker IN.14: the limits of Veloren (12 and 2) are settings (`voile.ron`).
+                                let (total_pending_chunks_limit, current_tick_pending_chunks_limit) = self.icebreaker_demandes;
+                                if self.pending_chunks.len() < total_pending_chunks_limit
                                     && current_tick_send_chunk_requests
-                                        < CURRENT_TICK_PENDING_CHUNKS_LIMIT
+                                        < current_tick_pending_chunks_limit
                                 {
                                     self.send_msg_err(ClientGeneral::TerrainChunkRequest {
                                         key: *key,

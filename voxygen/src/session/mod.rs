@@ -137,7 +137,7 @@ pub struct SessionState {
     icebreaker_auto: Option<icebreaker_auto::Auto>,
     /// Icebreaker IN.6 : le voile de l'arrivée (`crate::icebreaker::Voile`) : ses réglages, depuis quand on est entré,
     /// et s'il est levé (il ne retombe pas).
-    icebreaker_voile: (crate::icebreaker::Voile, std::time::Instant, bool),
+    icebreaker_voile: (crate::icebreaker::Voile, std::time::Instant, bool, Option<f32>),
     auto_walk: bool,
     walking_speed: bool,
     camera_clamp: bool,
@@ -228,7 +228,7 @@ impl SessionState {
             icebreaker_carte: icebreaker_carte::Carte::charger(),
             icebreaker_vue_settings: icebreaker_vue::Reglages::charger(),
             icebreaker_auto: icebreaker_auto::Auto::charger(),
-            icebreaker_voile: (crate::icebreaker::Voile::charger(), std::time::Instant::now(), false),
+            icebreaker_voile: (crate::icebreaker::Voile::charger(), std::time::Instant::now(), false, None),
             auto_walk: false,
             walking_speed: false,
             camera_clamp: false,
@@ -668,7 +668,15 @@ impl PlayState for SessionState {
         // Trap the cursor.
         global_state.window.grab_cursor(true);
 
-        self.client.borrow_mut().clear_terrain();
+        // Icebreaker IN.14 : le terrain déjà reçu de ce serveur est gardé (changer de personnage au village ne
+        // redemande pas tout) ; Veloren le vidait. Et le client demande les tronçons manquants plus vite.
+        {
+            let voile = self.icebreaker_voile.0;
+            let mut client = self.client.borrow_mut();
+            let gardes = client.icebreaker_reannoncer_terrain();
+            client.icebreaker_regler_demandes(voile.demandes_en_attente, voile.demandes_par_tick);
+            info!(gardes, "Icebreaker: entrée dans le monde, tronçons gardés");
+        }
 
         // Send startup commands to the server
         if global_state.settings.send_logon_commands {
@@ -1874,20 +1882,34 @@ impl PlayState for SessionState {
                 self.key_state.speed_mul = 1.0;
             }
 
-            // Icebreaker IN.6: the veil of the arrival stays until the terrain around is received.
+            // Icebreaker IN.6, IN.13: the veil of the arrival stays until the terrain around is received and drawn.
+            // IN.14: how long it took, and what was missing, is logged to tune it (`voile.ron`).
             if !self.icebreaker_voile.2 {
-                self.icebreaker_voile.2 = crate::icebreaker::voile_leve(
-                    &self.icebreaker_voile.0,
-                    {
-                        let client = self.client.borrow();
-                        crate::icebreaker::Terrain {
-                            recu: client.loaded_distance(),
-                            vue: client.view_distance().unwrap_or(0) as f32 * 32.0,
-                            a_dessiner: self.scene.terrain().icebreaker_a_dessiner(),
-                        }
-                    },
-                    self.icebreaker_voile.1.elapsed().as_secs_f32(),
-                );
+                let terrain = {
+                    let client = self.client.borrow();
+                    crate::icebreaker::Terrain {
+                        recu: client.loaded_distance(),
+                        vue: client.view_distance().unwrap_or(0) as f32 * 32.0,
+                        a_dessiner: self.scene.terrain().icebreaker_a_dessiner(),
+                        dessines: self.scene.terrain().chunk_count(),
+                    }
+                };
+                let depuis = self.icebreaker_voile.1.elapsed().as_secs_f32();
+                if self.icebreaker_voile.3.is_none() && crate::icebreaker::terrain_recu(&self.icebreaker_voile.0, terrain) {
+                    self.icebreaker_voile.3 = Some(depuis);
+                }
+                self.icebreaker_voile.2 = crate::icebreaker::voile_leve(&self.icebreaker_voile.0, terrain, depuis);
+                if self.icebreaker_voile.2 {
+                    info!(
+                        leve_apres = depuis,
+                        recu_apres = ?self.icebreaker_voile.3,
+                        recu = terrain.recu,
+                        vue = terrain.vue,
+                        a_dessiner = terrain.a_dessiner,
+                        dessines = self.scene.terrain().chunk_count(),
+                        "Icebreaker: voile de l'arrivée levé"
+                    );
+                }
             }
             self.scene.icebreaker_voile = !self.icebreaker_voile.2;
 

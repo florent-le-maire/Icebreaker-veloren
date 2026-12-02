@@ -318,6 +318,10 @@ pub struct Voile {
     pub part_de_la_vue: f32,
     /// Il se lève de toute façon après ce temps (en secondes).
     pub delai: f32,
+    /// IN.14 : combien de tronçons le client demande à la fois au serveur : en attente au total, et par tick
+    /// (Veloren : 12 et 2).
+    pub demandes_en_attente: usize,
+    pub demandes_par_tick: usize,
 }
 
 impl Voile {
@@ -336,12 +340,18 @@ pub struct Terrain {
     pub vue: f32,
     /// Les tronçons reçus qui ne sont pas encore dessinés.
     pub a_dessiner: usize,
+    /// Les tronçons dessinés.
+    pub dessines: usize,
+}
+
+/// Le terrain est reçu assez loin pour lever le voile (il reste à le dessiner).
+pub fn terrain_recu(voile: &Voile, terrain: Terrain) -> bool {
+    terrain.recu >= voile.distance.min(voile.part_de_la_vue * terrain.vue)
 }
 
 /// Le voile se lève-t-il ? `depuis` : le temps écoulé depuis l'entrée dans le monde.
 pub fn voile_leve(voile: &Voile, terrain: Terrain, depuis: f32) -> bool {
-    let recu = terrain.recu >= voile.distance.min(voile.part_de_la_vue * terrain.vue);
-    (recu && terrain.a_dessiner == 0) || depuis >= voile.delai
+    (terrain_recu(voile, terrain) && terrain.a_dessiner == 0 && terrain.dessines > 0) || depuis >= voile.delai
 }
 
 #[cfg(test)]
@@ -390,13 +400,13 @@ mod tests {
             (Etape::Village, EnCours),
         ]);
     }
-    fn voile() -> Voile { Voile { distance: 300.0, part_de_la_vue: 0.8, delai: 20.0 } }
+    fn voile() -> Voile { Voile { distance: 300.0, part_de_la_vue: 0.8, delai: 20.0, demandes_en_attente: 12, demandes_par_tick: 2 } }
 
     /// Icebreaker IN.6, IN.13 (décision 0025) : on ne voit pas le monde se construire : le voile reste tant que le
     /// terrain autour du joueur n'est pas reçu.
     #[test]
     fn le_voile_reste_tant_que_le_terrain_n_est_pas_recu() {
-        let recu = |recu| Terrain { recu, vue: 1000.0, a_dessiner: 0 };
+        let recu = |recu| Terrain { recu, vue: 1000.0, a_dessiner: 0, dessines: 100 };
         assert!(!voile_leve(&voile(), recu(0.0), 0.0));
         assert!(!voile_leve(&voile(), recu(299.0), 9.0));
         assert!(voile_leve(&voile(), recu(300.0), 1.0));
@@ -406,16 +416,16 @@ mod tests {
     /// suffit pas, le terrain doit être dessiné ; tant qu'il reste des tronçons à dessiner, le voile reste.
     #[test]
     fn le_voile_reste_tant_que_le_terrain_n_est_pas_dessine() {
-        assert!(!voile_leve(&voile(), Terrain { recu: 900.0, vue: 1000.0, a_dessiner: 40 }, 5.0));
-        assert!(!voile_leve(&voile(), Terrain { recu: 900.0, vue: 1000.0, a_dessiner: 1 }, 5.0));
-        assert!(voile_leve(&voile(), Terrain { recu: 900.0, vue: 1000.0, a_dessiner: 0 }, 5.0));
+        assert!(!voile_leve(&voile(), Terrain { recu: 900.0, vue: 1000.0, a_dessiner: 40, dessines: 100 }, 5.0));
+        assert!(!voile_leve(&voile(), Terrain { recu: 900.0, vue: 1000.0, a_dessiner: 1, dessines: 100 }, 5.0));
+        assert!(voile_leve(&voile(), Terrain { recu: 900.0, vue: 1000.0, a_dessiner: 0, dessines: 100 }, 5.0));
     }
 
     /// Un joueur qui voit moins loin que la distance du voile n'attend pas un terrain qu'il ne recevra jamais :
     /// la part réglée de sa propre distance de vue suffit.
     #[test]
     fn le_voile_suit_la_distance_de_vue_du_joueur() {
-        let courte_vue = |recu| Terrain { recu, vue: 200.0, a_dessiner: 0 };
+        let courte_vue = |recu| Terrain { recu, vue: 200.0, a_dessiner: 0, dessines: 100 };
         assert!(!voile_leve(&voile(), courte_vue(150.0), 1.0));
         assert!(voile_leve(&voile(), courte_vue(160.0), 1.0));
     }
@@ -423,8 +433,17 @@ mod tests {
     /// Et on ne reste pas devant l'écran de chargement : passé le délai, il se lève même si le terrain manque.
     #[test]
     fn le_voile_se_leve_apres_le_delai() {
-        let en_retard = Terrain { recu: 20.0, vue: 1000.0, a_dessiner: 300 };
+        let en_retard = Terrain { recu: 20.0, vue: 1000.0, a_dessiner: 300, dessines: 0 };
         assert!(!voile_leve(&voile(), en_retard, 19.9));
         assert!(voile_leve(&voile(), en_retard, 20.0));
+    }
+    /// IN.14 (bug vu à la mesure du 2026-12-02) : au changement de personnage, le terrain gardé est « reçu » dès
+    /// l'entrée, avant que la scène neuve n'ait commencé à le dessiner : rien à dessiner ne veut pas dire tout
+    /// dessiné. Tant qu'aucun tronçon n'est dessiné, le voile reste.
+    #[test]
+    fn le_voile_reste_tant_que_rien_n_est_dessine() {
+        let garde = |dessines| Terrain { recu: 297.0, vue: 320.0, a_dessiner: 0, dessines };
+        assert!(!voile_leve(&voile(), garde(0), 0.003));
+        assert!(voile_leve(&voile(), garde(393), 0.6));
     }
 }

@@ -10,4 +10,8 @@
     part_de_la_vue: 0.8,
     // Il se lève de toute façon après ce temps, en secondes.
     delai: 25.0,
+    // IN.14 : combien de tronçons le client demande à la fois au serveur : en attente au total, et par tick. Veloren
+    // en demande 12 et 2, pour ménager un serveur public ; plus haut, le terrain arrive plus vite.
+    demandes_en_attente: 64,
+    demandes_par_tick: 8,
 )

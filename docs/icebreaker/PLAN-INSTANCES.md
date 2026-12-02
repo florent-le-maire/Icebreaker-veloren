@@ -121,6 +121,14 @@ Ce qu'on réutilise :
   l'instance génère d'avance 10 tronçons autour de l'arrivée. Testé (4 tests de règle) ; vu dans le vrai client :
   écran de chargement, puis forêt « vaste » construite. Attente de 12 s dans ce cas en build de développement
   (forêt de 800 blocs, distance de vue 10) ; pas mesuré en release ; pas rejoué à la main. — 0e0367e214
+- [x] **IN.14 Arriver plus vite, surtout au changement de personnage** (Flo, 2026-12-02) — mesuré d'abord (journal du
+  client : quand le terrain est reçu, quand le voile se lève) : presque tout le temps partait à *recevoir* le
+  terrain, que le client demandait 12 tronçons à la fois et vidait à chaque entrée dans le monde. Le client garde
+  maintenant le terrain du serveur où il est déjà (changer de personnage ne redemande rien) et demande 64 tronçons à
+  la fois (`voile.ron`). Build de développement, distance de vue 10 : première arrivée au village 12,5 s → 2,9 s ;
+  changement de personnage 13,1 s → 1,9 s (le temps de redessiner). Testé (1 test de règle ajouté : rien à dessiner
+  n'est pas tout dessiné) ; vu dans le vrai client après un changement. Limite : un bloc changé au village pendant
+  qu'on est à l'écran des personnages n'est pas rattrapé avant de s'éloigner et revenir. Pas mesuré en release.
 - [ ] **IN.12 Grille par morceaux** — au-delà de deux fois la taille d'aujourd'hui, la grille dense des générateurs
   coûte 350 à 620 Mo et jusqu'à 10 s (IN.1) : la garder par morceaux, générés à la demande. À décider avec l'équipe
   (trois générateurs à reprendre), si des lieux encore plus grands sont voulus.
