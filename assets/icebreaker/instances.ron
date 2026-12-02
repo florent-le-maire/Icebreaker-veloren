@@ -18,4 +18,7 @@
     // Rayon, en tronçons de 32 blocs, du terrain qu'une instance génère autour de l'arrivée pendant que son groupe
     // voyage : le voile de l'arrivée (voile.ron) se lève plus tôt. 0 : rien d'avance.
     prechargement: 5,
+    // Secondes qu'une instance vide attend un joueur coupé par accident (parti sans /rentrer, sans portail, sans y
+    // être mort) avant de s'arrêter : il revient par le menu, puis « /expedition reprendre » au village.
+    delai_reprise: 180.0,
 )

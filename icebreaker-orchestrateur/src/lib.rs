@@ -25,6 +25,8 @@ pub struct Reglages {
     /// Le rayon (en tronçons) du terrain qu'une instance génère autour de l'arrivée avant que son groupe n'arrive
     /// (IN.6) ; 0 : rien d'avance.
     pub prechargement: u32,
+    /// Le temps (en secondes) qu'une instance vide attend un joueur coupé par accident avant de s'arrêter (IN.10).
+    pub delai_reprise: f64,
 }
 
 /// Où en est une instance.
@@ -151,12 +153,23 @@ pub struct Presence {
     pub a_eu_des_joueurs: bool,
     /// Le temps écoulé depuis le lancement (secondes).
     pub depuis_le_lancement: f64,
+    /// Un joueur au moins est parti sans rentrer au village (coupé par accident) et n'est pas revenu.
+    pub partis_sans_rentrer: bool,
+    /// Le temps écoulé depuis que le dernier joueur est parti (secondes).
+    pub depuis_le_dernier_depart: f64,
 }
 
 /// Une instance s'arrête d'elle-même quand son groupe est reparti, ou si personne n'est venu à temps
-/// (`delai_arrivee`). Elle ne s'arrête jamais tant qu'un joueur y est.
-pub fn doit_s_arreter(presence: Presence, delai_arrivee: f64) -> bool {
-    presence.joueurs == 0 && (presence.a_eu_des_joueurs || presence.depuis_le_lancement > delai_arrivee)
+/// (`delai_arrivee`). Elle ne s'arrête jamais tant qu'un joueur y est. Un joueur coupé par accident peut revenir :
+/// elle l'attend `delai_reprise` (IN.10).
+pub fn doit_s_arreter(presence: Presence, delai_arrivee: f64, delai_reprise: f64) -> bool {
+    if presence.joueurs > 0 {
+        false
+    } else if !presence.a_eu_des_joueurs {
+        presence.depuis_le_lancement > delai_arrivee
+    } else {
+        !presence.partis_sans_rentrer || presence.depuis_le_dernier_depart > delai_reprise
+    }
 }
 
 #[cfg(test)]
@@ -164,7 +177,7 @@ mod tests {
     use super::*;
 
     fn reglages(ports: (u16, u16)) -> Reglages {
-        Reglages { ports, delai_pret: 60.0, delai_arrivee: 120.0, lg: 7, graine_carte: 1, attente_sauvegarde: 2.0, prechargement: 5 }
+        Reglages { ports, delai_pret: 60.0, delai_arrivee: 120.0, lg: 7, graine_carte: 1, attente_sauvegarde: 2.0, prechargement: 5, delai_reprise: 180.0 }
     }
 
     const TOUT_LIBRE: &dyn Fn(u16) -> bool = &|_| true;
@@ -258,17 +271,38 @@ mod tests {
     /// Décision 0025 : l'instance s'arrête quand son groupe est reparti, jamais tant qu'un joueur y est.
     #[test]
     fn une_instance_s_arrete_quand_son_groupe_est_reparti() {
-        let presence = |joueurs, a_eu_des_joueurs| Presence { joueurs, a_eu_des_joueurs, depuis_le_lancement: 5000.0 };
-        assert!(!doit_s_arreter(presence(2, true), 120.0));
-        assert!(!doit_s_arreter(presence(1, true), 120.0));
-        assert!(doit_s_arreter(presence(0, true), 120.0));
+        let presence =
+            |joueurs, a_eu_des_joueurs| Presence { joueurs, a_eu_des_joueurs, depuis_le_lancement: 5000.0, ..Presence::default() };
+        assert!(!doit_s_arreter(presence(2, true), 120.0, 180.0));
+        assert!(!doit_s_arreter(presence(1, true), 120.0, 180.0));
+        assert!(doit_s_arreter(presence(0, true), 120.0, 180.0));
     }
 
     /// Une instance où personne n'est venu ne reste pas ouverte : elle attend `delai_arrivee`, pas plus.
     #[test]
     fn une_instance_ou_personne_ne_vient_s_arrete_apres_le_delai() {
-        let attente = |depuis_le_lancement| Presence { joueurs: 0, a_eu_des_joueurs: false, depuis_le_lancement };
-        assert!(!doit_s_arreter(attente(119.0), 120.0));
-        assert!(doit_s_arreter(attente(121.0), 120.0));
+        let attente = |depuis_le_lancement| Presence { depuis_le_lancement, ..Presence::default() };
+        assert!(!doit_s_arreter(attente(119.0), 120.0, 180.0));
+        assert!(doit_s_arreter(attente(121.0), 120.0, 180.0));
+    }
+    /// Icebreaker IN.10 (décision 0025, pannes et reprise) : un joueur coupé par accident (sans `/rentrer`, sans
+    /// portail, sans y être mort) peut revenir : l'instance l'attend `delai_reprise` après le départ du dernier
+    /// joueur, pas plus.
+    #[test]
+    fn une_instance_attend_le_joueur_coupe_par_accident() {
+        let coupe = |depuis_le_dernier_depart| Presence {
+            joueurs: 0,
+            a_eu_des_joueurs: true,
+            depuis_le_lancement: 5000.0,
+            partis_sans_rentrer: true,
+            depuis_le_dernier_depart,
+        };
+        assert!(!doit_s_arreter(coupe(1.0), 120.0, 180.0));
+        assert!(!doit_s_arreter(coupe(179.0), 120.0, 180.0));
+        assert!(doit_s_arreter(coupe(181.0), 120.0, 180.0));
+        // Tout le monde est rentré pour de bon : elle s'arrête sans attendre.
+        assert!(doit_s_arreter(Presence { partis_sans_rentrer: false, ..coupe(1.0) }, 120.0, 180.0));
+        // Il est revenu : elle ne s'arrête pas.
+        assert!(!doit_s_arreter(Presence { joueurs: 1, ..coupe(500.0) }, 120.0, 180.0));
     }
 }

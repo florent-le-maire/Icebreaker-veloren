@@ -200,6 +200,8 @@ pub fn rentrer(server: &mut Server, client: EcsEntity) -> Result<(), Content> {
                 ecs.write_resource::<crate::icebreaker_instances::IcebreakerInstances>().un_survivant();
             }
             if let Some(player) = ecs.read_storage::<comp::Player>().get(client) {
+                // Icebreaker IN.10: it leaves the instance for good, which will not wait for it.
+                crate::icebreaker_instances::noter_retour(&player.uuid().to_string());
                 crate::icebreaker_resultats::deposer(&player.uuid().to_string(), common::icebreaker_resultat::RetourJoueur {
                     personnage: personnage.map(|id| id.0),
                     bilan: Some(bilan),

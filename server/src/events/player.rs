@@ -373,6 +373,8 @@ pub(super) fn persist_entity(state: &mut State, entity: EcsEntity) -> EcsEntity 
                         char_id,
                     );
                     icebreaker_mort = Some(fiche.nom);
+                    // Icebreaker IN.10: its player has no one left to come back with.
+                    crate::icebreaker_instances::noter_retour(&player_info.uuid().to_string());
                     crate::icebreaker_resultats::deposer(
                         &player_info.uuid().to_string(),
                         common::icebreaker_resultat::RetourJoueur {

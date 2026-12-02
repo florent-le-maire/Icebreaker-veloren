@@ -99,8 +99,13 @@ Ce qu'on réutilise :
   moins de 0,1 s, 530 tronçons autour du centre en 1,1 à 1,4 s pour les quatre lieux), le gain serait à peu près
   nul pour une branche lourde à entretenir ; recommandation : garder le terrain de Veloren. À valider par
   l'équipe ; rien n'a été codé.
-- [ ] **IN.10 Pannes et reprise** — instance qui plante : retour au village, contrat gardé ; reconnexion à une
-  instance en cours.
+- [x] **IN.10 Pannes et reprise** — une instance n'attend plus rien si tout son groupe est rentré (`/rentrer`,
+  portail, mort), mais attend 180 s (`instances.ron`, `delai_reprise`) un joueur coupé par accident ; revenu au
+  village par le menu, il est prévenu et y retourne par `/expedition reprendre`. Une instance qui s'arrête sans
+  prévenir est annoncée à tout le village ; ses membres retrouvent leur personnage à sa dernière sauvegarde.
+  Testé (1 test de règle ; au client texte : coupure, reprise, retour ; instance tuée, annonce au village). Pas
+  fait : le contrat d'une instance en panne n'est pas rejoué (l'expédition est perdue) ; le client coupé ne
+  revient pas seul au village ; pas de bouton, la reprise est une commande. Pas vu dans le vrai client.
 - [ ] **IN.11 Nettoyage** — retirer les emplacements (`icebreaker_slots`, `SLOT_DISTANCE`, placement dans `civ`,
   `campagne.ron`), mettre à jour `icebreaker.ps1`, `icebreaker.sh`, le service du VPS, `CLAUDE.md`, le wiki.
 

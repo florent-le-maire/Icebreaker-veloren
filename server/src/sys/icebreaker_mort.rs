@@ -155,6 +155,7 @@ impl<'a> System<'a> for Sys {
                     // The village shows the summary; the client leaves by itself, which takes its dead
                     // character out of the registry (`persist_entity`).
                     Some(port) => {
+                        crate::icebreaker_instances::noter_retour(compte);
                         crate::icebreaker_resultats::deposer(compte, common::icebreaker_resultat::RetourJoueur {
                             bilan: Some(bilan),
                             ..Default::default()

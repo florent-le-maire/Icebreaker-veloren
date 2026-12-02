@@ -27,6 +27,9 @@ pub const LIEUX: [&str; 4] = ["Genere", "Grotte", "Foret", "Canyon"];
 
 /// Tous les combien de secondes le village regarde ses instances.
 const REGARD: f64 = 1.0;
+/// Le temps (en secondes) après le lancement d'une instance pendant lequel ses membres encore au village sont en
+/// train d'y partir, pas à prévenir qu'ils peuvent la reprendre (IN.10).
+const DEPART_EN_COURS: f64 = 20.0;
 
 fn reglages() -> Reglages { Ron::<Reglages>::load_expect("icebreaker.instances").read().0.clone() }
 
@@ -49,6 +52,25 @@ pub struct IcebreakerInstances {
     finie: bool,
     /// Serveur d'instance (IN.5) : un membre au moins est rentré vivant au village.
     survivant: bool,
+    /// Serveur d'instance (IN.10) : les comptes venus, combien étaient là au dernier regard, et quand le dernier
+    /// est parti.
+    venus: std::collections::HashSet<String>,
+    presents: usize,
+    dernier_depart: f64,
+    /// Village (IN.10) : le lieu et les membres (pseudos) du groupe de chaque instance, tant qu'elle tourne ; ceux
+    /// à qui on a déjà dit qu'ils peuvent la reprendre ; ce qu'il faut annoncer à tout le monde.
+    groupes: HashMap<u64, (String, Vec<String>)>,
+    prevenus: std::collections::HashSet<(u64, String)>,
+    annonces: Vec<String>,
+}
+
+/// Serveur d'instance (IN.10) : les comptes rentrés au village pour de bon (`/rentrer`, portail, expédition qui
+/// périt, personnage mort) ; les autres absents ont été coupés par accident et peuvent revenir.
+static RENTRES: std::sync::Mutex<Option<std::collections::HashSet<String>>> = std::sync::Mutex::new(None);
+
+/// Le joueur `compte` quitte l'instance pour de bon : elle ne l'attendra pas.
+pub fn noter_retour(compte: &str) {
+    RENTRES.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(Default::default).insert(compte.to_string());
 }
 
 impl Default for IcebreakerInstances {
@@ -66,6 +88,12 @@ impl Default for IcebreakerInstances {
             a_eu_des_joueurs: false,
             finie: false,
             survivant: false,
+            venus: Default::default(),
+            presents: 0,
+            dernier_depart: 0.0,
+            groupes: HashMap::new(),
+            prevenus: Default::default(),
+            annonces: Vec::new(),
         }
     }
 }
@@ -88,7 +116,35 @@ impl IcebreakerInstances {
     pub fn partir(&mut self, contrat: &Contrat, membres: Vec<Uid>) -> Result<Instance, String> {
         let instance = self.lancer(contrat)?;
         self.departs.insert(instance.id, membres);
+        self.groupes.insert(instance.id, (contrat.lieu.clone(), contrat.groupe.clone()));
         Ok(instance)
+    }
+
+    /// Icebreaker IN.10 : l'instance prête dont le groupe compte le joueur `pseudo`, et son lieu : il peut la
+    /// reprendre (`/expedition reprendre`).
+    pub fn instance_du_joueur(&self, pseudo: &str) -> Option<(Instance, String)> {
+        self.instances().iter().filter(|instance| instance.etat == Etat::Prete).find_map(|instance| {
+            let (lieu, groupe) = self.groupes.get(&instance.id)?;
+            groupe.iter().any(|membre| membre == pseudo).then(|| (instance.clone(), lieu.clone()))
+        })
+    }
+
+    /// Ce qu'il faut dire à tout le monde (une instance arrêtée sans prévenir), vidé.
+    pub fn annonces(&mut self) -> Vec<String> { std::mem::take(&mut self.annonces) }
+
+    /// Un joueur du village dont le groupe est en expédition, à prévenir une fois qu'il peut la reprendre.
+    pub fn a_prevenir(&mut self, pseudo: &str) -> Option<String> {
+        let (instance, lieu) = self.instance_du_joueur(pseudo)?;
+        // Not the members still leaving for it: they are here for a moment after it answers.
+        if self.maintenant() - instance.lancee_a < DEPART_EN_COURS {
+            return None;
+        }
+        self.prevenus.insert((instance.id, pseudo.to_string())).then_some(lieu)
+    }
+
+    /// Un joueur qui a quitté le village sera prévenu de nouveau s'il y revient pendant l'expédition de son groupe.
+    pub fn oublier_les_absents(&mut self, presents: &[String]) {
+        self.prevenus.retain(|(_, pseudo)| presents.contains(pseudo));
     }
 
     /// Les groupes dont l'instance vient de répondre : ils peuvent voyager vers son port.
@@ -141,10 +197,10 @@ impl IcebreakerInstances {
             return;
         };
         for instance in orchestrateur.instances().to_vec() {
-            let processus_fini = self
-                .processus
-                .get_mut(&instance.id)
-                .is_none_or(|processus| !matches!(processus.try_wait(), Ok(None)));
+            let sortie = self.processus.get_mut(&instance.id).map(|processus| processus.try_wait());
+            let processus_fini = !matches!(sortie, Some(Ok(None)));
+            // Icebreaker IN.10: an instance that ends by itself ends well; any other end is a breakdown.
+            let panne = matches!(&sortie, Some(Ok(Some(status))) if !status.success());
             let port_repond = !processus_fini
                 && instance.etat == Etat::Lancee
                 && TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], instance.port)), Duration::from_millis(50)).is_ok();
@@ -165,7 +221,16 @@ impl IcebreakerInstances {
                     // Over before it was ready: its party stays in the village.
                     self.departs_rates.extend(self.departs.remove(&instance.id));
                     self.processus.remove(&instance.id);
-                    info!(id = instance.id, port = instance.port, "Icebreaker: instance over, its port is free");
+                    self.prevenus.retain(|(id, _)| *id != instance.id);
+                    let groupe = self.groupes.remove(&instance.id);
+                    if let (true, Etat::Prete, Some((lieu, _))) = (panne, instance.etat, groupe) {
+                        warn!(id = instance.id, port = instance.port, "Icebreaker: instance broke down");
+                        self.annonces.push(format!(
+                            "Le serveur de l'expédition ({lieu}) s'est arrêté sans prévenir : l'expédition est perdue. \
+                             Ses membres retrouvent leur personnage au village, tel qu'il était à sa dernière sauvegarde."
+                        ));
+                    }
+                    info!(id = instance.id, port = instance.port, panne, "Icebreaker: instance over, its port is free");
                 },
             }
         }
@@ -323,15 +388,54 @@ impl<'a> System<'a> for Sys {
         instances.dernier_regard = maintenant;
         instances.regarder();
         EN_COURS.store(instances.en_cours(), std::sync::atomic::Ordering::Relaxed);
+        let dire = |client: &Client, texte: String| {
+            client.send_fallible(common_net::msg::ServerGeneral::server_msg(
+                common::comp::ChatType::Meta,
+                Content::Plain(texte),
+            ));
+        };
+        // Icebreaker IN.10 (village): an instance broke down, everyone is told; a player whose party is away in an
+        // instance (cut off by accident, back through the menu) is told once that it can go back there.
+        for annonce in instances.annonces() {
+            (&clients).join().for_each(|client| dire(client, annonce.clone()));
+        }
+        if instances.en_cours() {
+            let presents = (&players, &clients).join().map(|(player, _)| player.alias.clone()).collect::<Vec<_>>();
+            instances.oublier_les_absents(&presents);
+            for (player, client) in (&players, &clients).join() {
+                if let Some(lieu) = instances.a_prevenir(&player.alias) {
+                    dire(client, format!(
+                        "Ton groupe est en expédition ({lieu}). Pour le rejoindre : prends ton personnage à la \
+                         charrette, puis /expedition reprendre."
+                    ));
+                }
+            }
+        }
         if icebreaker_contrat::du_lancement().is_some() && !instances.finie {
-            let joueurs = (&players, &clients).join().count();
+            let comptes = (&players, &clients).join().map(|(player, _)| player.uuid().to_string()).collect::<Vec<_>>();
+            let joueurs = comptes.len();
             instances.a_eu_des_joueurs |= joueurs > 0;
+            if joueurs == 0 && instances.presents > 0 {
+                instances.dernier_depart = maintenant;
+            }
+            instances.presents = joueurs;
+            instances.venus.extend(comptes.iter().cloned());
+            // Icebreaker IN.10: who came, is not here and did not go back to the village for good was cut off.
+            let rentres = RENTRES.lock().unwrap_or_else(|e| e.into_inner());
+            let partis_sans_rentrer = instances
+                .venus
+                .iter()
+                .any(|compte| !comptes.contains(compte) && !rentres.as_ref().is_some_and(|rentres| rentres.contains(compte)));
+            drop(rentres);
             let presence = Presence {
                 joueurs,
                 a_eu_des_joueurs: instances.a_eu_des_joueurs,
                 depuis_le_lancement: maintenant,
+                partis_sans_rentrer,
+                depuis_le_dernier_depart: maintenant - instances.dernier_depart,
             };
-            if icebreaker_orchestrateur::doit_s_arreter(presence, reglages().delai_arrivee) {
+            let reglages = reglages();
+            if icebreaker_orchestrateur::doit_s_arreter(presence, reglages.delai_arrivee, reglages.delai_reprise) {
                 info!(a_eu_des_joueurs = instances.a_eu_des_joueurs, "Icebreaker: the instance is empty, it stops");
                 instances.finie = true;
                 // Icebreaker IN.5: the expedition is over, the village gives its zone its XP (decision 0025).
@@ -354,6 +458,30 @@ impl<'a> System<'a> for Sys {
             }
         }
     }
+}
+
+/// Icebreaker IN.10 : `/expedition reprendre`, au village : le joueur retourne dans l'instance de son groupe, avec
+/// le personnage qu'il joue (coupé par accident, il est revenu par le menu).
+pub(crate) fn reprendre(server: &mut Server, client: specs::Entity) -> Result<(), Content> {
+    let ecs = server.state.ecs();
+    let pseudo = ecs
+        .read_storage::<Player>()
+        .get(client)
+        .map(|player| player.alias.clone())
+        .ok_or_else(|| Content::Plain("Il faut être en jeu.".to_string()))?;
+    let (instance, _) = ecs
+        .read_resource::<IcebreakerInstances>()
+        .instance_du_joueur(&pseudo)
+        .ok_or_else(|| Content::Plain("Ton groupe n'est pas en expédition.".to_string()))?;
+    // Its character is in transit until its save is written here.
+    crate::icebreaker_resultats::partir(match ecs.read_storage::<common::comp::Presence>().get(client).map(|p| p.kind) {
+        Some(common::comp::PresenceKind::Character(id)) => Some(id),
+        _ => None,
+    });
+    if let Some(client) = ecs.read_storage::<Client>().get(client) {
+        client.send_fallible(common_net::msg::ServerGeneral::IcebreakerTravel(instance.port));
+    }
+    Ok(())
 }
 
 /// `/instance` : la liste des instances ; `/instance <lieu> [graine] [profil]` : en lance une (essais, admin).

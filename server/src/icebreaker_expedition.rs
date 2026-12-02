@@ -575,6 +575,10 @@ pub(crate) fn handle_expedition(
     if crate::icebreaker_registre::is_ghost(ecs, client) {
         return Err(Content::Plain(crate::icebreaker_registre::GHOST_REFUSAL.to_string()));
     }
+    // Icebreaker IN.10: `/expedition reprendre`, back to the instance of one's party after a disconnection.
+    if args.first().is_some_and(|word| word == "reprendre") {
+        return crate::icebreaker_instances::reprendre(server, client);
+    }
     // Icebreaker U.11: `/expedition forme <preset|hasard>`, or the preset after the destination.
     // Icebreaker DF: `/expedition difficulte <1-6>`.
     let difficulte = args.first().is_some_and(|word| word == DIFFICULTE || word == "difficulté");
@@ -588,7 +592,7 @@ pub(crate) fn handle_expedition(
     {
         return Err(Content::Plain(
             "/expedition zone <zone> <expédition du lot>, <numéro de destination> [preset de grotte ou de donjon], forme \
-             <preset|hasard>, difficulte <1-6>, rejoindre, pret, attendre ou quitter"
+             <preset|hasard>, difficulte <1-6>, rejoindre, pret, attendre, quitter ou reprendre"
                 .to_string(),
         ));
     }
