@@ -75,7 +75,7 @@ Ce qu'on réutilise :
   vivant avec bilan et XP de zone, expédition qui périt, deux joueurs partis ensemble). Bug trouvé et corrigé :
   l'or gagné dans l'instance était perdu (sauvegarde jamais écrite quand l'instance s'arrête, ou écrite 10 s
   trop tard par le serveur quitté). Reste : le serveur d'arrivée attend en bloquant sa boucle ; pas vu dans le
-  vrai client.
+  vrai client. — b84a034fe7
 - [ ] **IN.6 Écran de chargement** — fondu au départ et au retour, écrans d'étape pendant le transfert ; l'instance
   pré-génère les tronçons autour de l'arrivée ; le voile se lève quand ils sont reçus ou après un délai (fonction
   pure testée, délai en configuration). *Fin* : captures du départ et de l'arrivée, sans monde qui se construit.
