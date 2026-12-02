@@ -88,9 +88,9 @@ impl IcebreakerDifficulte {
     }
 }
 
-/// La difficulté demandée par le lanceur pour un lieu lancé seul (`-Difficulte`, variable
-/// `ICEBREAKER_DIFFICULTE`).
-pub fn du_lanceur() -> Option<u8> { std::env::var("ICEBREAKER_DIFFICULTE").ok()?.trim().parse().ok() }
+/// La difficulté du contrat de ce serveur (IN.2) : celle de l'expédition, ou `-Difficulte` du lanceur pour un lieu
+/// lancé seul.
+pub fn du_lanceur() -> Option<u8> { crate::icebreaker_contrat::du_lancement().and_then(|contrat| contrat.difficulte) }
 
 /// La ligne de la difficulté `voulue` par l'expédition ; sinon celle du lanceur, sinon celle par
 /// défaut.

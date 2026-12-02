@@ -82,8 +82,9 @@ Ce qu'on réutilise :
   voyage, l'écran des étapes dit « Arrivée ». Testé (2 tests) ; vu dans le vrai client sans les mains : départ pour
   la grotte, arrivée avec son personnage, `/rentrer`, retour au village avec l'XP de zone ; voile noir environ
   1,5 s puis forêt déjà construite (`wiki/images/instance-voile.png`). Pas fait : le fondu au départ (le client
-  passe sec à l'écran des étapes) ; l'instance est lancée à la fin du compte à rebours, pas pendant. Pas vu :
-  l'écran des étapes pendant le voyage (trop bref pour la capture), le bilan dans le vrai client. — d8d111b122
+  passe sec à l'écran des étapes) ; l'instance est lancée à la fin du compte à rebours, pas pendant. Vu en
+  IN.11 : l'écran des étapes pendant le voyage (`wiki/images/instance-voyage.png`). Pas vu : le bilan dans le vrai
+  client. — d8d111b122
 - [x] **IN.7 Lieux plus grands** — les lieux peuvent être deux fois plus larges : bornes des profils (grotte 800
   blocs de chaque côté et 32 zones, forêt 400 et 24 clairières, canyon 500, 300 de large, 20 camps) et place
   réservée (`grotte.ron` 26 tronçons, `foret.ron` 13, `canyon.ron` 16, `generation.ron` 28). Presets à choisir au
@@ -106,9 +107,13 @@ Ce qu'on réutilise :
   Testé (1 test de règle ; au client texte : coupure, reprise, retour ; instance tuée, annonce au village). Pas
   fait : le contrat d'une instance en panne n'est pas rejoué (l'expédition est perdue) ; le client coupé ne
   revient pas seul au village ; pas de bouton, la reprise est une commande. Pas vu dans le vrai client. — 50b575c509
-- [ ] **IN.11 Nettoyage** — retirer les emplacements (`icebreaker_slots`, `SLOT_DISTANCE`, placement dans `civ`,
-  `campagne.ron`), mettre à jour `icebreaker.ps1`, `icebreaker.sh`, le service du VPS, `CLAUDE.md`, le wiki.
-
+- [x] **IN.11 Nettoyage** — retirés : le placement des emplacements dans le monde, `campagne.ron`, leur remise à
+  neuf, le départ par téléportation, l'XP de zone par emplacement, l'ancien lanceur de lieux (console PowerShell),
+  les variables `ICEBREAKER_DONJON_*`, `_GROTTE_*`, `_FORET_PROFIL`, `_CANYON_PROFIL`, `_DIFFICULTE` (un lieu lancé
+  seul écrit un contrat et prend la carte des instances). `icebreaker_slots` reste : c'est le lieu de l'instance.
+  Mis à jour : `icebreaker.ps1`, `icebreaker.sh`, `deployer.sh` (ports 14200 à 14299), le service, `CLAUDE.md`,
+  `MAINTENANCE.md`, la fiche et le schéma du wiki, le classeur d'équilibrage. Testé (suites ; aller et retour au
+  client texte après le nettoyage ; lieu seul lancé par `icebreaker.ps1`). Pas essayé : `icebreaker.sh` et le VPS.
 - [ ] **IN.12 Grille par morceaux** — au-delà de deux fois la taille d'aujourd'hui, la grille dense des générateurs
   coûte 350 à 620 Mo et jusqu'à 10 s (IN.1) : la garder par morceaux, générés à la demande. À décider avec l'équipe
   (trois générateurs à reprendre), si des lieux encore plus grands sont voulus.

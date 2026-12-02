@@ -36,7 +36,7 @@ pub fn dessiner(nom: &str, reglages: &[Fichier], racine: &str) -> Option<Schema>
     let fichier = |chemin: &str| reglages.iter().find(|f| f.chemin == chemin);
     match nom {
         "frise-mort" => Some(frise_mort(fichier("mort.ron")?, racine)),
-        "carte-campagne" => Some(carte_campagne(fichier("campagne.ron")?, racine)),
+        "carte-campagne" => Some(carte_campagne(fichier("instances.ron")?, racine)),
         "circuit-charrette" => Some(circuit_charrette(fichier("registre.ron")?, racine)),
         "etages-donjon" => Some(etages_donjon(fichier("donjons/generation.ron")?)),
         "coupe-grotte" => Some(coupe_grotte(fichier("grottes/grotte.ron")?, racine)),
@@ -184,36 +184,36 @@ fouillé en {} s.",
     }
 }
 
-/// Le village au centre, les emplacements de donjon autour, chacun dans son cercle fermé.
-fn carte_campagne(campagne: &Fichier, racine: &str) -> Schema {
-    let motif = Regex::new(r#"\(\s*"(\w+)"\s*,\s*(\d+)\s*\)"#).expect("regex");
-    let valeur = nombres_bruts(&campagne.entrees, "emplacements");
-    let mut lieux: Vec<(String, usize)> = motif
-        .captures_iter(&valeur)
-        .map(|c| (c[1].to_string(), c[2].parse().unwrap_or(1)))
+/// Le serveur village au centre, les lieux d'expédition autour, chacun dans son instance (décision 0025).
+fn carte_campagne(instances: &Fichier, racine: &str) -> Schema {
+    // Les ports des instances : deux par instance (jeu, interface web de son serveur).
+    let ports: Vec<u32> = Regex::new(r"\d+")
+        .expect("regex")
+        .find_iter(&nombres_bruts(&instances.entrees, "ports"))
+        .filter_map(|n| n.as_str().parse().ok())
         .collect();
-    if lieux.is_empty() {
-        lieux.push(("Donjon".into(), 1));
-    }
-    let noeuds: Vec<&str> = lieux.iter().flat_map(|(n, k)| std::iter::repeat_n(n.as_str(), *k)).collect();
+    let a_la_fois = match ports.as_slice() {
+        [premier, dernier] if dernier > premier => (dernier - premier).div_ceil(2),
+        _ => 1,
+    };
+    let noeuds = [
+        (DUNGEON, "donjon généré"),
+        (CAVE, "grotte"),
+        (DUNGEON, "forêt"),
+        (DUNGEON, "canyon"),
+    ];
     let mut images = vec![TOWN.to_string()];
     let mut c = String::new();
     let (cx, cy) = (360.0, 190.0);
-    // Zone du village.
+    // Le serveur village.
     c += &format!("<circle cx=\"{cx}\" cy=\"{cy}\" r=\"58\" class=\"sch-zone\"/>");
     c += &image(racine, TOWN, cx - 22.0, cy - 30.0, 44.0);
     c += &texte(cx, cy + 36.0, "sch-centre sch-fort", "village");
-    c += &texte(cx, cy + 52.0, "sch-centre sch-petit", "la base, au centre");
+    c += &texte(cx, cy + 52.0, "sch-centre sch-petit", "le serveur qui dure");
     let n = noeuds.len() as f64;
-    for (i, nom) in noeuds.iter().enumerate() {
-        let angle = -std::f64::consts::FRAC_PI_2 + i as f64 * std::f64::consts::TAU / n;
+    for (i, (icone, libelle)) in noeuds.iter().enumerate() {
+        let angle = -std::f64::consts::FRAC_PI_4 + i as f64 * std::f64::consts::TAU / n;
         let (x, y) = (cx + 280.0 * angle.cos(), cy + 130.0 * angle.sin());
-        let (icone, libelle) = match *nom {
-            "Gnarling" => (GNARLING, "donjon Gnarling (Veloren)"),
-            "Genere" => (DUNGEON, "donjon généré (le nôtre)"),
-            "Grotte" => (CAVE, "grotte"),
-            autre => (DUNGEON, autre),
-        };
         if !images.iter().any(|i| i == icone) {
             images.push(icone.to_string());
         }
@@ -222,18 +222,12 @@ fn carte_campagne(campagne: &Fichier, racine: &str) -> Schema {
         c += &image(racine, icone, x - 16.0, y - 24.0, 32.0);
         c += &texte(x, y + 24.0, "sch-centre sch-petit", libelle);
     }
-    c += &texte(cx, cy - 72.0, "sch-centre sch-petit", "téléportation à l'aller, /rentrer au retour");
+    c += &texte(cx, cy - 72.0, "sch-centre sch-petit", "voyage à l'aller, /rentrer ou portail au retour");
     Schema {
         svg: svg(720.0, 380.0, &c),
         legende: format!(
-            "Un seul monde : le village au centre et {} emplacements loin autour ({}). Chaque cercle est une zone \
-fermée ; un emplacement occupé est remis à neuf quand tout le monde en est parti.",
-            noeuds.len(),
-            lieux
-                .iter()
-                .map(|(n, k)| format!("{k} {n}"))
-                .collect::<Vec<_>>()
-                .join(", ")
+            "Un serveur village qui dure, et un serveur d'instance par expédition, lancé au départ et arrêté au \
+retour (jusqu'à {a_la_fois} à la fois). Chaque cercle est un monde à lui : le lieu y est seul, tiré de son contrat.",
         ),
         images,
     }
@@ -539,7 +533,7 @@ mod tests {
         assert!(mort.svg.contains("30 s à ramper"));
         assert!(mort.svg.contains("25 % des PV"));
         let campagne = dessiner("carte-campagne", &fichiers, "../").unwrap();
-        assert_eq!(campagne.svg.matches("sch-zone\"").count(), 6); // le village et cinq emplacements
+        assert_eq!(campagne.svg.matches("sch-zone\"").count(), 5); // le village et les quatre sortes de lieu
         assert!(dessiner("inconnu", &fichiers, "../").is_none());
     }
 }

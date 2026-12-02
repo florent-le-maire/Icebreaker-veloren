@@ -687,36 +687,12 @@ impl Mission {
         }
     }
 
-    /// Icebreaker IN.2: the mission of this server: the one of its contract if it was launched with one, else the
-    /// one of the launcher's variables.
+    /// Icebreaker IN.2: the mission of this server: the one of its contract (an instance of expedition, or a place
+    /// run alone by the launcher, which writes one too), else the default one.
     pub fn du_lancement(seed: u64) -> Result<Self, String> {
-        match common::icebreaker_contrat::du_lancement() {
-            Some(contrat) => Ok(Self::du_contrat(seed, contrat)),
-            None => Self::from_env(seed),
-        }
-    }
-
-    /// The mission given by the `ICEBREAKER_DONJON_*` variables (set by the
-    /// launcher: `-Taille`, `-Objectif`, `-Region`, `-Saison`, `-Difficulte`,
-    /// `-Ennemis`, `-Faction`); unset or empty: the default.
-    pub fn from_env(seed: u64) -> Result<Self, String> {
-        let var = |name: &str| {
-            std::env::var(format!("ICEBREAKER_DONJON_{name}"))
-                .ok()
-                .filter(|v| !v.is_empty())
-        };
-        let default = Self::default();
-        Ok(Self {
-            seed,
-            size: var("TAILLE").unwrap_or(default.size),
-            objective: var("OBJECTIF").unwrap_or(default.objective),
-            faction: var("FACTION"),
-            race: var("RACE"),
-            region: var("REGION"),
-            season: var("SAISON"),
-            difficulte: common::icebreaker_difficulte::du_lanceur(),
-            density: var("ENNEMIS"),
-            profil: var("PROFIL"),
+        Ok(match common::icebreaker_contrat::du_lancement() {
+            Some(contrat) => Self::du_contrat(seed, contrat),
+            None => Self { seed, ..Self::default() },
         })
     }
 }

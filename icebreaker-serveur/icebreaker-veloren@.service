@@ -1,5 +1,6 @@
 # Icebreaker : un lieu de la campagne sur le serveur de test (PLAN.md S.2).
-# Posé par deployer.sh ; un service par lieu : icebreaker-veloren@campagne (village et donjons, décision 0016).
+# Posé par deployer.sh ; un service par lieu : icebreaker-veloren@campagne (le village ; il lance lui-même un serveur
+# d'instance par expédition, décision 0025, arrêtés avec lui : même groupe de processus).
 [Unit]
 Description=Icebreaker sur Veloren : %i
 After=network-online.target

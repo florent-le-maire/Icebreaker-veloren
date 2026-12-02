@@ -1,7 +1,8 @@
-//! Icebreaker: the dungeon slots of the campaign (decision 0016). The campaign
-//! server generates one world: the village and, far from it, a few dungeons
-//! (`assets/icebreaker/campagne.ron`). An expedition goes to a free slot of its
-//! destination, each with its own closed zone.
+//! Icebreaker: the place of an instance of expedition (decision 0025). An expedition plays in a server of its
+//! own, started by the village from its contract (`icebreaker_instances`); this server holds one « slot »: the
+//! site of its place, with its closed zone and where the party arrives. What depends on being in the place of an
+//! expedition (death for good, the party that perished, the mission, the summary) asks `IcebreakerSlots::at`.
+//! (Until the jalon IN, the campaign was one world with several such slots, decision 0016.)
 
 use common::{store::Id, terrain::TerrainChunkSize};
 use tracing::info;
@@ -22,12 +23,9 @@ pub struct Slot {
     pub zone_radius: f32,
     /// Where the expedition arrives.
     pub arrival: Vec3<f32>,
-    /// Whether a player was in its zone at the last tick (it is made new
-    /// again when the last one leaves, I.9).
-    pub occupied: bool,
 }
 
-/// The dungeon slots (none outside the campaign).
+/// The place of this instance of expedition (none in a village or a place run alone).
 #[derive(Default)]
 pub struct IcebreakerSlots(pub Vec<Slot>);
 
@@ -62,17 +60,11 @@ pub fn arrival_pos(world: &World, index: IndexRef, site: &Site, map_center: Vec2
 }
 
 impl IcebreakerSlots {
-    /// The dungeon slots of the campaign's world.
+    /// The slot of this server: the site of the place of its contract, if it is an instance of expedition.
     pub fn new(world: &World, index: IndexRef, zone_margin: f32) -> Self {
         let center_chunk = world.sim().map_size_lg().chunks().map(i32::from) / 2;
         let map_center = TerrainChunkSize::center_wpos(center_chunk);
-        // Icebreaker IN.4 (decision 0025): an instance of expedition holds one slot, the place of its contract:
-        // what the campaign did in a dungeon slot of its world (death, mission, summary) is done there.
-        let mut names = match common::icebreaker_contrat::du_lancement() {
-            Some(contrat) => vec![contrat.lieu.clone()],
-            None => world::icebreaker::campaign_slot_names(),
-        };
-        names.dedup();
+        let names = common::icebreaker_contrat::d_expedition().map(|contrat| contrat.lieu.clone());
         let slots = names
             .into_iter()
             .filter_map(|name| Some((world::icebreaker::site_kind(&name)?, name)))
@@ -94,7 +86,6 @@ impl IcebreakerSlots {
                     radius: site.radius(),
                     zone_radius: site.radius() + zone_margin,
                     arrival,
-                    occupied: false,
                 };
                 info!(?slot.name, ?slot.center, ?slot.arrival, "Icebreaker dungeon slot");
                 slot
@@ -105,13 +96,6 @@ impl IcebreakerSlots {
 }
 
 impl IcebreakerSlots {
-    /// A slot of site `site` holding none of the `players` (positions).
-    pub fn free(&self, site: &str, players: &[Vec2<f32>]) -> Option<&Slot> {
-        self.0
-            .iter()
-            .find(|slot| slot.name == site && !players.iter().any(|pos| slot.holds(*pos)))
-    }
-
     /// The slot holding `pos`, if any.
     pub fn at(&self, pos: Vec2<f32>) -> Option<&Slot> { self.0.iter().find(|slot| slot.holds(pos)) }
 }
@@ -121,7 +105,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_slot_with_a_player_in_its_zone_is_taken() {
+    fn a_player_is_in_the_slot_whose_zone_holds_it() {
         let slot = |name: &str, x: f32| Slot {
             name: name.to_string(),
             site: Id::new(0),
@@ -129,19 +113,12 @@ mod tests {
             radius: 50.0,
             zone_radius: 100.0,
             arrival: Vec3::new(x, 60.0, 0.0),
-            occupied: false,
         };
         let slots = IcebreakerSlots(vec![
             slot("Gnarling", 0.0),
             slot("Gnarling", 1000.0),
             slot("Genere", 2000.0),
         ]);
-        let players = [Vec2::new(90.0, 0.0)];
-        assert_eq!(slots.free("Gnarling", &players).map(|s| s.center.x), Some(1000.0));
-        assert_eq!(slots.free("Genere", &players).map(|s| s.center.x), Some(2000.0));
-        let players = [Vec2::new(0.0, 0.0), Vec2::new(1000.0, 50.0)];
-        assert!(slots.free("Gnarling", &players).is_none());
-        assert!(slots.free("Haniwa", &[]).is_none());
         assert_eq!(slots.at(Vec2::new(2050.0, 0.0)).map(|s| s.name.as_str()), Some("Genere"));
         assert!(slots.at(Vec2::new(500.0, 0.0)).is_none());
     }

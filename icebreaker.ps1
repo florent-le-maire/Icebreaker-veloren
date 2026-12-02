@@ -1,7 +1,8 @@
 # Icebreaker : lance un serveur pour un lieu de la campagne.
 #
-#   .\icebreaker.ps1 campagne                (port 14100 ; la campagne en un seul serveur, décision 0016 : le
-#                                             village et des emplacements de donjon, assets\icebreaker\campagne.ron)
+#   .\icebreaker.ps1 campagne                (port 14100 ; le village de la campagne ; chaque expédition part dans
+#                                             un serveur d'instance qu'il lance, décision 0025 : ports 14200 à
+#                                             14299, assets\icebreaker\instances.ron)
 #   .\icebreaker.ps1 donjon -Site Gnarling   (port 14110)
 #   .\icebreaker.ps1 donjon -Site Genere     (port 14110 ; donjon de notre générateur, jalon G ; mission :
 #                                             -Taille -Objectif -Region -Saison -Difficulte -Ennemis -Faction -Race)
@@ -25,7 +26,8 @@
 #   .\icebreaker.ps1 equilibrage             (réécrit docs\icebreaker\equilibrage.xlsx, la vue d'ensemble de
 #                                             l'équilibrage, jalon EQ ; fermer le classeur avant)
 #
-# Chaque lieu génère son propre petit monde à chaque lancement (graine au hasard, ou -Seed).
+# Un lieu seul (donjon) tire son lieu à chaque lancement (graine au hasard, ou -Seed) sur la carte commune des
+# instances ; le village garde sa graine pour toute la partie.
 # Les personnages sont communs à tous les lieux : ils vivent dans la partie, userdata-icebreaker\parties\<nom>
 # (-Partie <nom>, la dernière jouée par défaut).
 # Dans le jeu : Multijoueur, serveur « localhost:<port> », n'importe quel pseudo.
@@ -37,7 +39,7 @@ param(
     [string]$Site,
     # Taille de la ville du village (Town seulement), de 0.03 (hameau) à 1.0 (grande ville).
     [double]$TailleVille = 1.0,
-    # Taille du monde (2^Lg tronçons de côté) : 7 par défaut pour la campagne, 6 pour un lieu seul.
+    # Taille du monde (2^Lg tronçons de côté) : 7 par défaut (4 km), 6 pour le village seul et l'entraînement.
     [int]$Lg = 0,
     [int]$Seed = (Get-Random -Maximum 1000000),
     # Durée d'une journée en minutes réelles (1 min réelle = 30 min de carte).
@@ -187,7 +189,8 @@ if ($Lieu -eq "route") {
     exit 1
 }
 if (-not $Site) { $Site = @{ campagne = "Town"; village = "Town"; donjon = "Gnarling"; entrainement = "Entrainement" }[$Lieu] }
-if (-not $Lg) { $Lg = if ($Lieu -eq "campagne") { 7 } else { 6 } }
+# 7 partout depuis IN.11 : la campagne n'a plus d'emplacements à loger, mais un lieu seul prend la carte des instances.
+if (-not $Lg) { $Lg = if ($Lieu -in "village", "entrainement") { 6 } else { 7 } }
 
 $root = "$repo\userdata-icebreaker"
 # Le monde de la campagne a son dossier à lui, à côté des parties (personnages, caisse, entrepôt…).
@@ -232,7 +235,11 @@ if ($Lieu -in "village", "campagne", "entrainement" -and -not $PSBoundParameters
 
 # Icebreaker : le terrain du village (graine gardée par la partie) est enregistré dans maps\ au premier
 # lancement, puis relu : le serveur démarre bien plus vite.
-$carte = if ($Lieu -eq "donjon") { "Generate((x_lg: $Lg, y_lg: $Lg))" }
+# Icebreaker IN.11 : un lieu lancé seul prend la carte commune des instances d'expédition (assets\icebreaker\
+# instances.ron : graine_carte, lg) : même graine (-Seed) et même forme, même lieu qu'en expédition, et le serveur
+# démarre en une seconde. La graine du lieu est dans son contrat (plus bas), pas dans celle du monde.
+$graineMonde = if ($Lieu -eq "donjon") { 1 } else { $Seed }
+$carte = if ($Lieu -eq "donjon") { "LoadOrGenerate(name: `"instance-lg$Lg`", opts: (x_lg: $Lg, y_lg: $Lg))" }
 else { "LoadOrGenerate(name: `"$Lieu-$Seed-lg$Lg`", opts: (x_lg: $Lg, y_lg: $Lg))" }
 
 [IO.File]::WriteAllText("$ud\server\server_config\settings.ron", @"
@@ -240,7 +247,7 @@ else { "LoadOrGenerate(name: `"$Lieu-$Seed-lg$Lg`", opts: (x_lg: $Lg, y_lg: $Lg)
     gameserver_protocols: [Tcp(address: "0.0.0.0:$port")],
     auth_server_address: None,
     query_address: None,
-    world_seed: $Seed,
+    world_seed: $graineMonde,
     server_name: "Icebreaker - $Lieu",
     day_length: $DayLength,
     map_file: Some($carte),
@@ -261,22 +268,19 @@ $env:ICEBREAKER_CAMPAGNE = if ($Lieu -eq "campagne") { "1" } else { $null }
 $env:ICEBREAKER_REGISTRE = if ($Lieu -in "campagne", "village") { "1" } else { $null }
 $env:ICEBREAKER_TOWN_SIZE = $TailleVille.ToString([Globalization.CultureInfo]::InvariantCulture)
 $env:ICEBREAKER_DONJON_SALLE = $Salle
-$env:ICEBREAKER_DONJON_TAILLE = $Taille
-$env:ICEBREAKER_DONJON_OBJECTIF = $Objectif
-$env:ICEBREAKER_DONJON_REGION = $Region
-$env:ICEBREAKER_DONJON_SAISON = $Saison
-$env:ICEBREAKER_DONJON_ENNEMIS = $Ennemis
-$env:ICEBREAKER_DIFFICULTE = $Difficulte
-$env:ICEBREAKER_DONJON_FACTION = $Faction
-$env:ICEBREAKER_DONJON_RACE = $Race
-$env:ICEBREAKER_GROTTE_AMBIANCE = $Ambiance
-$env:ICEBREAKER_GROTTE_PROFIL = $Profil
-# Icebreaker FO.4 : et celle de la forêt (forets/formes.ron).
-$env:ICEBREAKER_FORET_PROFIL = $Profil
-# Icebreaker CY.6 : et celle du canyon (canyons/formes.ron).
-$env:ICEBREAKER_CANYON_PROFIL = $Profil
-# Icebreaker F.33 : la forme du donjon généré (donjons/formes.ron), même paramètre.
-$env:ICEBREAKER_DONJON_PROFIL = $Profil
+# Icebreaker IN.11 (décision 0025) : un lieu lancé seul tire son lieu d'un contrat, comme l'instance d'une
+# expédition (common/src/icebreaker_contrat.rs) : la graine, la mission du donjon, la difficulté, la race, l'ambiance
+# de la grotte et la forme (-Profil : donjons, grottes, forets ou canyons/formes.ron). Sans port de retour : ce
+# serveur ne s'arrête pas de lui-même et ne rend rien à un village.
+if ($Lieu -eq "donjon") {
+    $champs = @("lieu: `"$Site`"", "graine: $Seed")
+    if ($Difficulte) { $champs += "difficulte: Some($Difficulte)" }
+    $textes = @{ profil = $Profil; espece = $Race; taille = $Taille; objectif = $Objectif; faction = $Faction
+        region = $Region; saison = $Saison; ennemis = $Ennemis; ambiance = $Ambiance }
+    foreach ($cle in $textes.Keys) { if ($textes[$cle]) { $champs += "$cle`: Some(`"$($textes[$cle])`")" } }
+    [IO.File]::WriteAllText("$ud\contrat.ron", "(" + ($champs -join ", ") + ")", $utf8)
+    $env:ICEBREAKER_CONTRAT = "$ud\contrat.ron"
+} else { $env:ICEBREAKER_CONTRAT = $null }
 Write-Host "Icebreaker : $Lieu ($Site), partie « $Partie », graine $Seed, port $port"
 Set-Location $repo
 & ".\target\debug\veloren-server-cli.exe" --no-auth

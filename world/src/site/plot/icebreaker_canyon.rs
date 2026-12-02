@@ -62,7 +62,7 @@ impl IcebreakerCanyon {
     ) -> Result<Self, String> {
         let profil = voulu
             .map(str::to_string)
-            .or_else(|| std::env::var("ICEBREAKER_CANYON_PROFIL").ok().filter(|p| !p.is_empty()));
+            .or_else(|| common::icebreaker_contrat::du_lancement().and_then(|contrat| contrat.profil.clone()));
         let base = origin.with_z(land.get_alt_approx(origin) as i32);
         let lieu = canyon::generate(settings, seed, base, profil.as_deref())?;
         // Where to go and look, for who tests it (`/goto`).

@@ -1,21 +1,20 @@
-//! Icebreaker: `/rentrer`, leaving an encounter instance for the village (V.5).
+//! Icebreaker: `/rentrer`, leaving the place of an expedition for the village (V.5).
 //!
 //! The summary is what the character carries more than when it arrived in the
-//! instance (coins, then items), told to every player of the instance. In the
-//! campaign (decision 0016), the player is teleported back to the village
-//! square; from a place run alone, the player goes back to the village by
-//! itself (V.8), its server started if needed; the character, saved on disconnect, keeps what it carries since
-//! characters are shared by every instance (I.3).
+//! place (coins, then items), told to every player there. An expedition plays in an
+//! instance started by the village (decision 0025): the summary goes to the village, which
+//! shows it to the player, who travels back there (V.8) with its character, saved here
+//! first (`icebreaker_resultats`). From a place run alone for a trial (`icebreaker.ps1
+//! donjon`), there is no village to go back to: the summary only.
 
-use crate::{Server, SpawnPoint, icebreaker_slots::IcebreakerSlots, icebreaker_treasury::COINS};
+use crate::{Server, icebreaker_slots::IcebreakerSlots, icebreaker_treasury::COINS};
 use common::{
     comp::{
         self, ChatType, Content, Inventory, Item, ItemKey, LocalizationArg,
         item::{ItemDefinitionIdOwned, ItemDesc, ItemI18n},
     },
-    event::{ClientDisconnectEvent, EventBus, TeleportToPositionEvent},
 };
-use common_net::msg::{DisconnectReason, ServerGeneral};
+use common_net::msg::ServerGeneral;
 use common::cmd::ServerChatCommand;
 use specs::{Component, DenseVecStorage, Entity as EcsEntity, WorldExt};
 use std::collections::HashMap;
@@ -82,23 +81,10 @@ pub(crate) fn handle_rentrer(
 /// Icebreaker : `client` rentre au village, par `/rentrer` ou en traversant un portail allumé (T.10).
 pub fn rentrer(server: &mut Server, client: EcsEntity) -> Result<(), Content> {
     let ecs = server.state.ecs();
-    // In the campaign (decision 0016), from a dungeon slot of this server.
-    // Icebreaker IN.5 (decision 0025): or from an instance of expedition, which holds one slot and does there what
-    // the campaign did in a slot of its world; the summary goes to the village, which shows it.
+    // Icebreaker IN.5 (decision 0025): from an instance of expedition, which holds one slot (its place); the
+    // summary goes to the village, which shows it. Or from a place run alone, for a trial.
     let instance = crate::icebreaker_resultats::en_instance();
-    let campaign = world::icebreaker::is_campaign() || instance;
-    let in_slot = ecs
-        .read_storage::<comp::Pos>()
-        .get(client)
-        .is_some_and(|pos| ecs.read_resource::<IcebreakerSlots>().at(pos.0.xy()).is_some());
-    let away = if instance {
-        true
-    } else if campaign {
-        in_slot
-    } else {
-        world::icebreaker::is_instance() && !world::icebreaker::is_village()
-    };
-    if !away {
+    if !instance && !(world::icebreaker::is_instance() && !world::icebreaker::is_village()) {
         return Err(Content::Plain("Tu es déjà au village.".to_string()));
     }
     // Icebreaker T.11 : les cristaux des morts ne sortent pas du donjon.
@@ -134,14 +120,14 @@ pub fn rentrer(server: &mut Server, client: EcsEntity) -> Result<(), Content> {
     // Icebreaker : en campagne la liste des objets ne suit pas dans le chat (elle est dans le
     // bilan) : la ligne finit par un point.
     let header = match header.strip_suffix(" :") {
-        Some(debut) if campaign => format!("{debut}."),
+        Some(debut) if instance => format!("{debut}."),
         _ => header,
     };
     let i18n = ItemI18n::new_expect();
     let mut summary = vec![Content::Plain(header)];
     // Icebreaker : en campagne, les objets sont dans le bilan (une fenêtre) envoyé à celui qui
     // rentre ; le chat ne garde que la ligne d'en-tête.
-    if !campaign {
+    if !instance {
         summary.extend(items.iter().map(|(item, amount)| {
             Content::localized_with_args("icebreaker-bilan-item", [
                 ("amount", LocalizationArg::from(*amount)),
@@ -152,7 +138,7 @@ pub fn rentrer(server: &mut Server, client: EcsEntity) -> Result<(), Content> {
     for line in summary {
         server.notify_players(ServerGeneral::server_msg(ChatType::Meta, line));
     }
-    if campaign {
+    if instance {
         // Icebreaker : le bilan de retour (N.8), pour le joueur qui rentre.
         let retour = {
             let ecs = server.state.ecs();
@@ -161,11 +147,6 @@ pub fn rentrer(server: &mut Server, client: EcsEntity) -> Result<(), Content> {
                 .read_storage::<comp::Pos>()
                 .get(client)
                 .and_then(|pos| slots.at(pos.0.xy()));
-            // Icebreaker ZO.4: one of the party comes back alive, its zone gains the XP of survival.
-            let vivant = ecs.read_storage::<comp::Health>().get(client).is_some_and(|h| !h.is_dead);
-            if let (Some(slot), true, Some(etat)) = (slot, vivant, crate::icebreaker_zones::zones().as_mut()) {
-                etat.survivant(slot.site);
-            }
             crate::icebreaker_bilan::Retour {
                 lieu: slot
                     .map(|slot| crate::icebreaker_expedition::nom_du_site(&slot.name))
@@ -190,7 +171,7 @@ pub fn rentrer(server: &mut Server, client: EcsEntity) -> Result<(), Content> {
             }
         };
         let bilan = crate::icebreaker_bilan::panneau(&retour);
-        if instance {
+        {
             let ecs = server.state.ecs();
             let personnage = match ecs.read_storage::<comp::Presence>().get(client).map(|presence| presence.kind) {
                 Some(comp::PresenceKind::Character(id)) => Some(id),
@@ -210,75 +191,26 @@ pub fn rentrer(server: &mut Server, client: EcsEntity) -> Result<(), Content> {
             }
             // Its character is in transit until its save is written here.
             crate::icebreaker_resultats::partir(personnage);
-        } else {
-            server.notify_client(client, ServerGeneral::IcebreakerBilan(bilan));
         }
     }
 
-    // In the campaign: back on the village square, counting from there again.
-    if campaign && !instance {
-        // Icebreaker: new recruits at the cart for whoever has no one (jalon R).
-        if crate::icebreaker_registre::active() {
-            // Icebreaker : ce que le personnage a acquis en bas repart dans sa fiche (jalon A).
-            crate::icebreaker_registre::sauver_acquis(server.state.ecs(), client);
-            let config = crate::icebreaker_registre::config();
-            server
-                .state
-                .ecs()
-                .write_resource::<crate::icebreaker_registre::IcebreakerRegistre>()
-                .completer(&config, &mut rand::rng());
-        }
-        let square = server.state.ecs().read_resource::<SpawnPoint>().0;
-        server
-            .state
-            .ecs()
-            .write_storage::<Arrival>()
-            .insert(client, Arrival::of(&inventory))
-            .ok();
-        server
-            .state
-            .mut_resource::<EventBus<TeleportToPositionEvent>>()
-            .emit_now(TeleportToPositionEvent {
-                entity: client,
-                position: square,
-            });
-        return Ok(());
-    }
-
-    // The client goes to the village by itself (V.8); disconnecting it here too
-    // saves the character before it gets there.
-    // Icebreaker IN.4 (decision 0025): from an instance of expedition, to the village that started it (the port
-    // of its contract), which runs already.
-    let retour = common::icebreaker_contrat::du_lancement().and_then(|contrat| contrat.retour);
-    match crate::icebreaker_expedition::village() {
-        _ if retour.is_some() => {
-            let clients = server.state.ecs().read_storage::<crate::client::Client>();
-            if let (Some(client), Some(port)) = (clients.get(client), retour) {
-                client.send_fallible(ServerGeneral::IcebreakerTravel(port));
-            }
-        },
-        Some(village) => {
+    // The client goes to the village by itself on this message (V.8), which saves its character; disconnecting
+    // it here would close its connection before the message is sent.
+    match common::icebreaker_contrat::du_lancement().and_then(|contrat| contrat.retour) {
+        Some(port) => {
             let clients = server.state.ecs().read_storage::<crate::client::Client>();
             if let Some(client) = clients.get(client) {
-                crate::icebreaker_expedition::travel(client, &village);
+                client.send_fallible(ServerGeneral::IcebreakerTravel(port));
             }
         },
         None => server.notify_client(
             client,
-            ServerGeneral::Disconnect(DisconnectReason::Kicked(
-                "Retour au village : cliquer sur « Village » au menu principal.".to_string(),
-            )),
+            ServerGeneral::server_msg(
+                ChatType::Meta,
+                Content::Plain("Ce lieu est lancé seul, pour un essai : pas de village où rentrer.".to_string()),
+            ),
         ),
     }
-    // Icebreaker IN.4: sent to the village of its contract, the client leaves by itself (which saves its
-    // character); disconnecting it here would close its connection before the message is sent.
-    if retour.is_some() {
-        return Ok(());
-    }
-    server
-        .state
-        .mut_resource::<EventBus<ClientDisconnectEvent>>()
-        .emit_now(ClientDisconnectEvent(client, comp::DisconnectReason::Kicked));
     Ok(())
 }
 

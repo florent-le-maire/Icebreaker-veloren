@@ -39,7 +39,7 @@ static DERNIER_REGARD: Mutex<Option<Instant>> = Mutex::new(None);
 pub fn partie() -> Option<PathBuf> { std::env::var_os("ICEBREAKER_CAMPAIGN_DIR").map(PathBuf::from) }
 
 /// Ce serveur est une instance d'expédition (lancé avec un contrat).
-pub fn en_instance() -> bool { common::icebreaker_contrat::du_lancement().is_some() }
+pub fn en_instance() -> bool { common::icebreaker_contrat::d_expedition().is_some() }
 
 /// Le personnage est envoyé vers un autre serveur (message de voyage) : il est en transit jusqu'à ce que sa
 /// sauvegarde soit écrite ici.

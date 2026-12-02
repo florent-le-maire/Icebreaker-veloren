@@ -1,33 +1,19 @@
 //! Icebreaker ZO.4 : où en sont les zones dans la partie (`docs/icebreaker/design/zones.md`). Le niveau et l'XP de
 //! chaque zone sont gardés dans le dossier de la partie (`zones.ron`) ; le lot d'expéditions est tiré au lancement
-//! et après chaque expédition. Une expédition commence quand le groupe arrive dans son emplacement, compte un
-//! survivant quand l'un d'eux rentre vivant, et finit quand le dernier joueur quitte l'emplacement : la zone gagne
-//! alors son XP (règles pures : `common::icebreaker_zones`).
+//! et après chaque expédition. Une expédition se joue dans une instance (décision 0025) ; à sa fin, l'instance en
+//! rend le résultat au village (zone, difficulté, un survivant ou non, mission réussie ou non,
+//! `icebreaker_resultats`) et la zone gagne son XP (règles pures : `common::icebreaker_zones`).
 
-use common::{
-    icebreaker_zones::{EtatZone, IcebreakerZones, VueZone, tirer_lot},
-    store::Id,
-};
+use common::icebreaker_zones::{EtatZone, IcebreakerZones, VueZone, tirer_lot};
 use hashbrown::HashMap;
 use std::{
     path::PathBuf,
     sync::{Mutex, MutexGuard},
 };
 use tracing::{info, warn};
-use world::site::Site;
 
 /// Fichier du dossier de la partie qui garde les zones.
 const FICHIER: &str = "zones.ron";
-
-/// Une expédition en cours dans un emplacement.
-#[derive(Clone, Debug, PartialEq)]
-struct EnCours {
-    /// Le nom de sa zone.
-    zone: String,
-    difficulte: u8,
-    /// Au moins un membre est rentré vivant.
-    survivant: bool,
-}
 
 /// Les zones de la partie.
 #[derive(Default)]
@@ -37,7 +23,6 @@ pub struct EtatZones {
     etats: HashMap<String, EtatZone>,
     /// Le lot d'expéditions, une liste de difficultés par zone de `zones.ron`.
     lot: Vec<Vec<u8>>,
-    en_cours: HashMap<Id<Site>, EnCours>,
     /// Ce qu'il faut dire à tout le monde (vidé par `sys::icebreaker_expedition`).
     annonces: Vec<String>,
 }
@@ -119,39 +104,25 @@ impl EtatZones {
         self.lot = tirer_lot(&self.niveaux(reglages), reglages.expeditions_par_zone, graine);
     }
 
-    /// Un groupe arrive dans l'emplacement `site`, parti vers le lieu `lieu` (un `nom` de `lieux.ron`) à la
-    /// difficulté `difficulte` ; rien si ce lieu n'est d'aucune zone.
-    pub fn commencer(&mut self, reglages: &IcebreakerZones, site: Id<Site>, lieu: &str, difficulte: u8) {
-        if let Some(zone) = reglages.zones.iter().find(|z| z.lieu.as_deref() == Some(lieu)) {
-            self.en_cours.insert(site, EnCours { zone: zone.nom.clone(), difficulte, survivant: false });
-        }
-    }
-
-    /// Un membre de l'expédition de `site` rentre vivant au village.
-    pub fn survivant(&mut self, site: Id<Site>) {
-        if let Some(en_cours) = self.en_cours.get_mut(&site) {
-            en_cours.survivant = true;
-        }
-    }
-
-    /// Le dernier joueur a quitté l'emplacement `site` : l'expédition est finie, sa mission `reussie` ou non. La
-    /// zone gagne son XP (gardée), un nouveau lot est tiré (`graine`) ; ce qu'il faut annoncer.
-    pub fn finir(&mut self, reglages: &IcebreakerZones, site: Id<Site>, reussie: bool, graine: u64) -> Vec<String> {
-        let Some(en_cours) = self.en_cours.remove(&site) else {
+    /// Une expédition est finie, voici le résultat que son instance a rendu (IN.5) : rien si son lieu n'est
+    /// d'aucune zone ; sinon sa zone gagne son XP (gardée), un nouveau lot est tiré (`graine`) ; ce qu'il faut
+    /// annoncer.
+    pub fn appliquer(
+        &mut self,
+        reglages: &IcebreakerZones,
+        resultat: &common::icebreaker_resultat::Resultat,
+        graine: u64,
+    ) -> Vec<String> {
+        let Some(zone) = &resultat.zone else {
             return Vec::new();
         };
-        self.gagner(reglages, &en_cours, reussie, graine)
-    }
-
-    /// La zone de l'expédition `en_cours` gagne son XP (gardée), un nouveau lot est tiré ; ce qu'il faut annoncer.
-    fn gagner(&mut self, reglages: &IcebreakerZones, en_cours: &EnCours, reussie: bool, graine: u64) -> Vec<String> {
-        let gain = reglages.gain(en_cours.difficulte, en_cours.survivant, reussie);
-        let avant = self.etat(&en_cours.zone);
+        let (difficulte, survivant, reussie) = (resultat.difficulte, resultat.survivant, resultat.reussie);
+        let gain = reglages.gain(difficulte, survivant, reussie);
+        let avant = self.etat(zone);
         let apres = reglages.ajouter(avant, gain);
-        self.etats.insert(en_cours.zone.clone(), apres);
+        self.etats.insert(zone.clone(), apres);
         self.sauver();
         self.tirer(reglages, graine);
-        let zone = &en_cours.zone;
         let mut annonces = vec![if gain == 0 {
             format!("{zone} : personne n'est revenu, pas d'XP de zone.")
         } else {
@@ -167,23 +138,8 @@ impl EtatZones {
                 apres.niveau, apres.niveau
             ));
         }
-        info!(zone, difficulte = en_cours.difficulte, survivant = en_cours.survivant, reussie, gain, ?avant, ?apres, "Icebreaker: fin d'expédition");
+        info!(zone, difficulte, survivant, reussie, gain, ?avant, ?apres, "Icebreaker: fin d'expédition");
         annonces
-    }
-
-    /// Icebreaker IN.5 : une expédition jouée dans une instance est finie, voici son résultat : sa zone gagne son
-    /// XP comme dans `finir`.
-    pub fn appliquer(
-        &mut self,
-        reglages: &IcebreakerZones,
-        resultat: &common::icebreaker_resultat::Resultat,
-        graine: u64,
-    ) -> Vec<String> {
-        let Some(zone) = resultat.zone.clone() else {
-            return Vec::new();
-        };
-        let en_cours = EnCours { zone, difficulte: resultat.difficulte, survivant: resultat.survivant };
-        self.gagner(reglages, &en_cours, resultat.reussie, graine)
     }
 
     /// Garde des annonces pour tout le monde.
@@ -196,39 +152,35 @@ impl EtatZones {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use common::icebreaker_resultat::Resultat;
 
     fn reglages() -> IcebreakerZones { IcebreakerZones::actuel() }
 
-    fn site(n: u64) -> Id<Site> { Id::new(n) }
+    /// Le résultat qu'une instance rend pour une expédition dans `zone`.
+    fn resultat(zone: &str, difficulte: u8, survivant: bool, reussie: bool) -> Resultat {
+        Resultat { zone: Some(zone.into()), difficulte, survivant, reussie }
+    }
 
     // design/zones.md : « l'XP de survie si au moins un membre sort vivant ; un bonus si la mission est réussie ».
     #[test]
     fn une_expedition_reussie_rapporte_survie_et_bonus() {
         let z = reglages();
         let mut etat = EtatZones::default();
-        etat.commencer(&z, site(1), "Grotte", 1);
-        etat.survivant(site(1));
-        let annonces = etat.finir(&z, site(1), true, 0);
+        let annonces = etat.appliquer(&z, &resultat("Grotte", 1, true, true), 0);
         assert_eq!(etat.etat("Grotte").xp, z.gain(1, true, true));
         assert!(annonces[0].starts_with("Grotte : +"), "{annonces:?}");
     }
 
     // Icebreaker IN.5 (décision 0025) : l'expédition s'est jouée dans une instance, qui en rend le résultat ; le
-    // village donne à la zone la même XP que si elle s'était jouée chez lui, et tire un nouveau lot.
+    // village donne à la zone son XP et tire un nouveau lot.
     #[test]
     fn le_resultat_d_une_instance_donne_l_xp_de_sa_zone() {
-        use common::icebreaker_resultat::Resultat;
         let z = reglages();
         let mut etat = EtatZones::default();
-        let annonces =
-            etat.appliquer(&z, &Resultat { zone: Some("Grotte".into()), difficulte: 2, survivant: true, reussie: true }, 0);
+        let annonces = etat.appliquer(&z, &resultat("Grotte", 2, true, true), 0);
         assert_eq!(etat.etat("Grotte").xp, z.gain(2, true, true));
         assert!(annonces[0].starts_with("Grotte : +"), "{annonces:?}");
         assert!(!etat.lot().is_empty());
-        // An expedition that is of no zone changes nothing.
-        let avant = etat.etat("Grotte");
-        assert!(etat.appliquer(&z, &Resultat { zone: None, difficulte: 6, survivant: true, reussie: true }, 0).is_empty());
-        assert_eq!(etat.etat("Grotte"), avant);
     }
 
     // « rien si tout le groupe y reste ».
@@ -236,8 +188,7 @@ mod tests {
     fn personne_ne_revient_pas_d_xp() {
         let z = reglages();
         let mut etat = EtatZones::default();
-        etat.commencer(&z, site(1), "Forêt", 1);
-        let annonces = etat.finir(&z, site(1), true, 0);
+        let annonces = etat.appliquer(&z, &resultat("Forêt", 1, false, true), 0);
         assert_eq!(etat.etat("Forêt"), EtatZone::default());
         assert!(annonces[0].contains("pas d'XP"));
     }
@@ -251,9 +202,7 @@ mod tests {
         assert!(etat.lot()[donjon].iter().all(|&d| d == 1));
         let mut annonces = Vec::new();
         for _ in 0..3 {
-            etat.commencer(&z, site(2), "Donjon généré", 1);
-            etat.survivant(site(2));
-            annonces = etat.finir(&z, site(2), true, 0);
+            annonces = etat.appliquer(&z, &resultat("Donjon", 1, true, true), 0);
         }
         assert_eq!(etat.etat("Donjon").niveau, 2);
         assert!(annonces.iter().any(|a| a.contains("passe au niveau 2")), "{annonces:?}");
@@ -262,12 +211,12 @@ mod tests {
     }
 
     #[test]
-    fn un_lieu_sans_zone_ou_un_emplacement_inconnu_ne_comptent_pas() {
+    fn une_expedition_sans_zone_ne_compte_pas() {
         let z = reglages();
         let mut etat = EtatZones::default();
-        etat.commencer(&z, site(3), "Entraînement", 2);
-        assert!(etat.finir(&z, site(3), true, 0).is_empty());
-        assert!(etat.finir(&z, site(4), true, 0).is_empty());
+        let sans_zone = Resultat { zone: None, difficulte: 6, survivant: true, reussie: true };
+        assert!(etat.appliquer(&z, &sans_zone, 0).is_empty());
+        assert!(etat.etats.is_empty());
     }
 
     // « Il est gardé dans la partie (survit à une relance du serveur). »
@@ -278,9 +227,7 @@ mod tests {
         std::fs::create_dir_all(&dossier).unwrap();
         let chemin = dossier.join(FICHIER);
         let mut etat = EtatZones::lire(Some(chemin.clone()));
-        etat.commencer(&z, site(5), "Grotte", 2);
-        etat.survivant(site(5));
-        etat.finir(&z, site(5), false, 0);
+        etat.appliquer(&z, &resultat("Grotte", 2, true, false), 0);
         let relu = EtatZones::lire(Some(chemin));
         assert_eq!(relu.etat("Grotte"), etat.etat("Grotte"));
         assert!(relu.etat("Grotte").xp > 0);

@@ -73,6 +73,11 @@ pub fn du_lancement() -> Option<&'static Contrat> {
         })
         .as_ref()
 }
+/// Le contrat de ce serveur s'il est l'instance d'une expédition lancée par un village (son contrat dit où
+/// revenir). Un lieu lancé seul pour un essai (`icebreaker.ps1 donjon`) a un contrat sans retour : il tire son
+/// lieu de la même façon, mais ne s'arrête pas de lui-même et ne rend rien à un village.
+pub fn d_expedition() -> Option<&'static Contrat> { du_lancement().filter(|contrat| contrat.retour.is_some()) }
+
 
 #[cfg(test)]
 mod tests {

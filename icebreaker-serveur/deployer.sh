@@ -8,7 +8,7 @@
 # avec CC_/CXX_/AR_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc/g++/ar, et un lien
 # /usr/bin/aarch64-linux-gnu-ld.mold vers mold (le gcc croisé d'Ubuntu 22.04 le cherche sous ce nom).
 # BINAIRE : son chemin, par défaut target/vps/veloren-server-cli, posé par compiler-vps.sh.
-# LIEUX : lieux lancés (« campagne » par défaut, décision 0016 : village et donjons dans un seul serveur) ; leurs ports sont ouverts dans le pare-feu (ufw).
+# LIEUX : lieux lancés (« campagne » par défaut : le village, qui lance une instance par expédition, décision 0025) ; leurs ports sont ouverts dans le pare-feu (ufw).
 # Sur le VPS : /opt/icebreaker-veloren, utilisateur veloren ; les personnages (userdata-icebreaker) restent.
 set -e
 hote="$1"
@@ -43,6 +43,9 @@ systemctl daemon-reload
 for l in $LIEUX; do
     case $l in campagne|village) p=14100 ;; donjon) p=14110 ;; esac
     ufw allow $p/tcp comment "icebreaker-veloren $l" >/dev/null
+    # Icebreaker IN.11 (décision 0025) : le village lance un serveur d'instance par expédition, sur ces ports
+    # (assets/icebreaker/instances.ron).
+    [ "$l" = campagne ] && ufw allow 14200:14299/tcp comment "icebreaker-veloren instances" >/dev/null
     systemctl enable --now icebreaker-veloren@$l 2>/dev/null
     systemctl restart icebreaker-veloren@$l
 done

@@ -70,8 +70,9 @@ importante, écrire une note dans `docs/icebreaker/decisions/` (problème, optio
   chargé) ; le client : `cargo build -p veloren-voxygen`. Le mod (`plugin/icebreaker`) : `.\icebreaker.ps1 mod`
   (cible `wasm32-wasip2`, plan dans `docs/icebreaker/PLAN-MOD.md`).
 - Tests ciblés : `cargo test -p <crate> <filtre>`.
-- Campagne (décision 0016) : `powershell -ExecutionPolicy Bypass -File .\icebreaker.ps1 campagne` (port 14100 : le
-  village et les emplacements de donjon dans un seul serveur), ou le bouton « Campagne » du menu principal. Un lieu
+- Campagne (décision 0025) : `powershell -ExecutionPolicy Bypass -File .\icebreaker.ps1 campagne` (port 14100 : le
+  village ; chaque expédition part dans un serveur d'instance qu'il lance, ports 14200 à 14299), ou le bouton
+  « Campagne » du menu principal. Un lieu
   seul, pour tester : `village`, `donjon -Site Gnarling` (port 14110), `donjon -Site Genere` (`-Difficulte 1..6`,
   jalon DF ; en campagne `/expedition difficulte <1-6>`, au lieu d'entraînement `/entrainement difficulte <1-6>`) ; client en multijoueur
   sur `localhost:<port>`. Une partie (personnages, caisse, village…) = `userdata-icebreaker\parties\<nom>`, choisie
@@ -109,12 +110,18 @@ importante, écrire une note dans `docs/icebreaker/decisions/` (problème, optio
   `docs/icebreaker/equilibrage/` (lire `synthese.md` d'abord ; ils sont aussi des pages du wiki), et `cargo run -q -p
   icebreaker-equilibrage -- --resume [filtre]` affiche la vue d'ensemble. Régler un chiffre (mesurer, quel fichier changer, vérifier) : skill
   `equilibrage` (`.claude/skills/equilibrage`).
-- Instances d'expédition (jalon IN, `docs/icebreaker/PLAN-INSTANCES.md`, décision `0025`) : une expédition = un serveur
-  d'instance lancé par le serveur village. Règles dans le crate pur `icebreaker-orchestrateur` (`cargo test -p
-  icebreaker-orchestrateur`), réglages dans `assets/icebreaker/instances.ron` (ports 14200 à 14299), branchement dans
-  `server/src/icebreaker_instances.rs`. Essais : `/instance <Genere|Grotte|Foret|Canyon> [graine] [profil]` (admin) en
-  lance une, `/instance` les liste ; son monde et son journal sont dans `<userdata>/../instances/<port>/`. Une instance
-  lit son contrat (`ICEBREAKER_CONTRAT=<fichier .ron>`, `common/src/icebreaker_contrat.rs`) et s'arrête seule une fois vide.
+- Instances d'expédition (jalon IN, `docs/icebreaker/PLAN-INSTANCES.md`, décisions `0025` et `0026`) : une expédition =
+  un serveur d'instance lancé par le serveur village au départ, arrêté une fois son groupe rentré. Règles dans le crate
+  pur `icebreaker-orchestrateur` (`cargo test -p icebreaker-orchestrateur`), réglages dans
+  `assets/icebreaker/instances.ron` (ports, délais, carte commune `./maps/instance-lg7.bin`) et `voile.ron` (le voile de
+  l'arrivée), branchement dans `server/src/icebreaker_instances.rs` (lancer, surveiller) et `icebreaker_resultats.rs`
+  (ce que l'instance rend : `retours/`, `resultats/`, `transit/` dans le dossier de la partie ; seul le village écrit
+  registre, zones et horloge). Le lieu vient du contrat (`ICEBREAKER_CONTRAT=<fichier .ron>`,
+  `common/src/icebreaker_contrat.rs`) ; un lieu lancé seul (`donjon -Site …`) en écrit un aussi, sans retour. Essais :
+  `/instance <Genere|Grotte|Foret|Canyon> [graine] [profil]` (admin) en lance une, `/instance` les liste,
+  `/expedition reprendre` y renvoie un joueur coupé ; le monde et le journal d'une instance sont dans
+  `userdata-icebreaker/instances/<port>/`. Pour voir l'arrivée sans les mains : `ICEBREAKER_AUTO_ENTREE=0.3` (secondes
+  avant le premier pas) avec `ICEBREAKER_AUTO_PAS=0.5`.
 - Lieu d'entraînement (jalon O, `docs/icebreaker/PLAN-ENTRAINEMENT.md`) : `.icebreaker.ps1 entrainement` (port
   14150) ; tout s'y règle par `/entrainement` (classe, arme, niveau, ennemi, allie, nettoyer, soin…) ou par les deux
   cases du plan (touche U). Sans registre : `ICEBREAKER_AUTO_PERSONNAGE=1` fait entrer le vrai client dans le monde

@@ -1,6 +1,0 @@
-// Icebreaker : la campagne (`icebreaker.ps1 campagne`). Depuis la décision 0025 (jalon IN), une expédition part dans
-// un serveur d'instance lancé pour elle (`assets/icebreaker/instances.ron`) : le monde de la campagne ne contient plus
-// que le village, sans emplacement de donjon. Ce fichier part avec le code des emplacements (IN.11).
-(
-    emplacements: [],
-)

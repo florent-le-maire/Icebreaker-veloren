@@ -183,7 +183,7 @@ impl IcebreakerRegistre {
     fn save(&self) {
         // Icebreaker IN.4 (decision 0025): only the village writes the registry; an instance of expedition works
         // on its own copy, and tells the village what changed.
-        if common::icebreaker_contrat::du_lancement().is_some() {
+        if common::icebreaker_contrat::d_expedition().is_some() {
             return;
         }
         if let Some(path) = &self.path

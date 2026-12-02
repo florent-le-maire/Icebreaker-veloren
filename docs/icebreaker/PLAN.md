@@ -60,16 +60,20 @@ Le jeu doit rester lançable après chaque tâche.
   reste (`design/donjon.md`). Le protocole a changé : client et serveur à recompiler ensemble, VPS à redéployer.
 - **Carte de l'expédition (2026-11-27)** : un objet du sac ouvre une carte en volume de ce qu'on a exploré, avec le
   chef en rouge (jalon CA). Le protocole a changé : client et serveur à recompiler ensemble, VPS à redéployer.
+- **Une instance par expédition (jalon IN, 2026-12-02)** : la campagne n'a plus d'emplacements ; chaque expédition
+  part dans un serveur à elle, lancé par le village (`PLAN-INSTANCES.md`, décisions `0025` et `0026`). Vu dans le
+  vrai client sans les mains (départ, arrivée, retour, voile de l'arrivée) ; pas encore joué à la main. Client et
+  serveur à recompiler ensemble, VPS à redéployer (ports 14200 à 14299 à ouvrir).
 
 ## Architecture visée
 
-- **Un seul serveur pour la campagne** (`0016`, remplace pour ce prototype le processus par instance de `0005`) :
-  le village et des emplacements de donjon dans un même monde ; une expédition prend un emplacement libre. Les lieux
-  restent lançables seuls pour tester un donjon. **Cible depuis le 2026-12-02** (`0025`, jalon IN,
-  `PLAN-INSTANCES.md`) : un serveur village et un serveur d'instance par expédition, sans emplacements.
-- **Ce qui dure entre les instances** (personnages, inventaires, caisse et entrepôt du village, horloge, traces des
-  donjons) vit dans un dossier de **campagne** commun à tous les processus, pas dans le monde d'une instance.
-- Le client passe d'une instance à l'autre en se reconnectant (à la main d'abord, automatiquement ensuite).
+- **Un serveur village et un serveur d'instance par expédition** (`0025`, jalon IN, `PLAN-INSTANCES.md` ; remplace
+  le monde unique à emplacements de `0016`) : au départ, le village écrit le contrat du groupe et lance l'instance
+  qui tire son lieu ; le client y voyage avec son personnage, et revient par `/rentrer` ou le portail. Les lieux
+  restent lançables seuls pour tester.
+- **Ce qui dure** (personnages, inventaires, caisse et entrepôt du village, registre, zones, horloge) vit dans le
+  dossier de la **partie**, commun au village et à ses instances ; seul le village écrit le registre, les zones et
+  l'horloge, l'instance y dépose ce qu'elle rend (`retours/`, `resultats/`).
 
 ## Jalons finis (détail dans `HISTORIQUE.md`)
 

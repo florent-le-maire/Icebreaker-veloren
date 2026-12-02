@@ -57,7 +57,7 @@ Deux choix, rappelés avec leur touche :
   dit qui vous regardez et où en est sa vie. Sans allié en vie, ce choix est grisé.
 
 Si le **dernier joueur vivant tombe**, l'expédition a péri : tout le monde rentre au village en fantôme, et les sacs
-restent en bas jusqu'à ce que l'emplacement du donjon soit remis à neuf. Chacun retrouve au village la fenêtre
+restent en bas : le lieu de l'expédition (son instance) s'arrête avec elle. Chacun retrouve au village la fenêtre
 « Retour d'expédition », qui le dit : rien de rapporté, un personnage perdu.
 
 ## Pourquoi

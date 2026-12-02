@@ -19,7 +19,6 @@ pub mod icebreaker_portail;
 pub mod icebreaker_panneaux;
 pub mod icebreaker_rondes;
 pub mod icebreaker_sleep;
-pub mod icebreaker_slots;
 pub mod icebreaker_village;
 pub mod icebreaker_zone;
 pub mod invite_timeout;
@@ -64,7 +63,6 @@ pub fn add_server_systems(dispatch_builder: &mut DispatcherBuilder) {
     dispatch::<icebreaker_charrette::Sys>(dispatch_builder, &[]);
     dispatch::<icebreaker_armes::Sys>(dispatch_builder, &[]);
     dispatch::<icebreaker_expedition::Sys>(dispatch_builder, &[]);
-    dispatch::<icebreaker_slots::Sys>(dispatch_builder, &[]);
     dispatch::<icebreaker_village::Sys>(dispatch_builder, &[]);
     dispatch::<icebreaker_entrainement::Sys>(dispatch_builder, &[]);
     dispatch::<icebreaker_mort::Sys>(dispatch_builder, &[]);

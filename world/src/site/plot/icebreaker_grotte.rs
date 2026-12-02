@@ -248,16 +248,12 @@ impl IcebreakerGrotte {
         voulu: Option<&str>,
     ) -> (Self, bool) {
         let mouth = origin.with_z(land.get_alt_approx(origin) as i32);
-        // The mood and the shape asked for (`-Ambiance` and `-Profil` of the launcher), or drawn by the seed.
-        // Icebreaker IN.2: the mood of the contract of the expedition first.
-        let ambiance = common::icebreaker_contrat::du_lancement()
-            .and_then(|contrat| contrat.ambiance.clone())
-            .or_else(|| std::env::var("ICEBREAKER_GROTTE_AMBIANCE").ok().filter(|a| !a.is_empty()));
-        let profil = voulu
-            .map(str::to_string)
-            .or_else(|| std::env::var("ICEBREAKER_GROTTE_PROFIL").ok().filter(|p| !p.is_empty()));
-        // Icebreaker H.4: the race asked for (`-Race`), or one drawn by the seed.
-        let race = std::env::var("ICEBREAKER_DONJON_RACE").ok().filter(|r| !r.is_empty());
+        // The mood, the shape and the race (H.4) asked for by the contract of this server (IN.2: an expedition, or
+        // `-Ambiance`, `-Profil` and `-Race` of the launcher), or drawn by the seed.
+        let contrat = common::icebreaker_contrat::du_lancement();
+        let ambiance = contrat.and_then(|contrat| contrat.ambiance.clone());
+        let profil = voulu.map(str::to_string).or_else(|| contrat.and_then(|contrat| contrat.profil.clone()));
+        let race = contrat.and_then(|contrat| contrat.espece.clone());
         let kept = Self::emprise(settings, origin);
         let mut plot = None;
         for seed in seed..seed + FIT_TRIES {

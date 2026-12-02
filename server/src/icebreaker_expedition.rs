@@ -6,7 +6,7 @@
 //! the client leaves and connects there with the same character.
 
 use crate::{
-    client::Client,
+
     icebreaker_services::say,
     icebreaker_warehouse::{chunk_of, village_npc},
 };
@@ -19,13 +19,8 @@ use common::{
 };
 use common_net::msg::ServerGeneral;
 use serde::Deserialize;
-use std::{
-    net::{Ipv4Addr, SocketAddr, TcpStream},
-    process::Command,
-    sync::{Mutex, MutexGuard},
-    time::Duration,
-};
-use tracing::{info, warn};
+use std::sync::{Mutex, MutexGuard};
+use tracing::info;
 use vek::*;
 
 /// Where the expedition leader stands (none outside the village).
@@ -36,27 +31,8 @@ pub struct IcebreakerExpedition {
     pub last_shown: f64,
     /// Icebreaker : ce qui a été montré au village en dernier (jalon N).
     pub montree: Option<common::icebreaker_panneau::Expedition>,
-    /// Icebreaker U.11: the party that left for a cave, while it is dug again.
-    pub partance: Option<Partance>,
 }
 
-/// Icebreaker U.11: a party that left for a cave of the campaign. Its slot is
-/// first made new, with the shape it chose (`sys::icebreaker_slots`, which
-/// says `refait` and which cave came out); then it arrives.
-pub struct Partance {
-    pub site: common::store::Id<world::site::Site>,
-    pub members: Vec<specs::Entity>,
-    pub profil: Option<String>,
-    /// Icebreaker DF: the difficulty it chose, 1 to 6.
-    pub difficulte: Option<u8>,
-    /// Icebreaker ZO.3: the species of the zone of its place (`zones.ron`; none: drawn as before).
-    pub espece: Option<String>,
-    /// Icebreaker ZO.4: the name of its place (`lieux.ron`), whose zone gains the XP of the expedition.
-    pub lieu: String,
-    pub refait: bool,
-    /// What was dug (`Grotte`, `Donjon`), its shape, its seed and its difficulty.
-    pub grotte: Option<(&'static str, String, u64, u8)>,
-}
 
 /// The sites (`-Site`) whose shape a party chooses: the cave (U.11), the generated dungeon (F.33).
 pub const SITE_GROTTE: &str = "Grotte";
@@ -83,6 +59,16 @@ impl FormeLieu {
             SITE_FORET => Some(Self::Foret),
             SITE_CANYON => Some(Self::Canyon),
             _ => None,
+        }
+    }
+
+    /// « Grotte », « Donjon » : le nom du lieu dans l'annonce de sa forme (`annonce_forme`).
+    pub fn nom(self) -> &'static str {
+        match self {
+            Self::Grotte => "Grotte",
+            Self::Donjon => "Donjon",
+            Self::Foret => "Forêt",
+            Self::Canyon => "Canyon",
         }
     }
 
@@ -128,7 +114,6 @@ impl IcebreakerExpedition {
             leader_pos,
             last_shown: 0.0,
             montree: None,
-            partance: None,
         }
     }
 
@@ -918,65 +903,6 @@ fn tick_on(
     (None, announce)
 }
 
-/// The village (or the campaign), where `/rentrer` leads from a place run
-/// alone.
-pub fn village() -> Option<Lieu> {
-    lieux()
-        .into_iter()
-        .find(Lieu::is_home)
-}
-
-/// Starts the server of `lieu` if nothing listens on its port yet, from the
-/// root of the repository (where this server runs): `icebreaker.ps1` in a
-/// console of its own on Windows, `icebreaker.sh` in the background elsewhere.
-pub fn ensure_running(lieu: &Lieu) -> Result<(), String> {
-    let local = SocketAddr::from((Ipv4Addr::LOCALHOST, lieu.port));
-    if TcpStream::connect_timeout(&local, Duration::from_millis(300)).is_ok() {
-        return Ok(());
-    }
-    #[cfg(windows)]
-    let mut command = {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
-        let mut command = Command::new("powershell");
-        command
-            .args(["-NoExit", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
-            .arg("icebreaker.ps1")
-            .args(&lieu.arguments)
-            .args(["-Port", &lieu.port.to_string()])
-            .creation_flags(CREATE_NEW_CONSOLE);
-        command
-    };
-    #[cfg(not(windows))]
-    let mut command = {
-        // `icebreaker.sh <lieu>`, the site and port by environment variables.
-        let mut command = Command::new("sh");
-        command
-            .arg("icebreaker.sh")
-            .args(lieu.arguments.first())
-            .env("ICEBREAKER_PORT", lieu.port.to_string());
-        if let Some(site) = lieu.site() {
-            command.env("ICEBREAKER_SITE", site);
-        }
-        command
-    };
-    command
-        .spawn()
-        .map(|_| info!(lieu = %lieu.nom, port = lieu.port, "Icebreaker: place server started"))
-        .map_err(|err| format!("Icebreaker : impossible de lancer {} : {err}", lieu.nom))
-}
-
-/// Sends the player of `client` to `lieu`, starting its server if needed.
-pub fn travel(client: &Client, lieu: &Lieu) {
-    match ensure_running(lieu) {
-        Ok(()) => client.send_fallible(ServerGeneral::IcebreakerTravel(lieu.port)),
-        Err(err) => {
-            warn!(%err, "Icebreaker: no travel");
-            client.send_fallible(ServerGeneral::server_msg(ChatType::Meta, Content::Plain(err)));
-        },
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1023,7 +949,7 @@ mod tests {
                 .all(|(index, place)| place.nom == lieux()[*index].nom
                     && !place.is_home())
         );
-        assert!(village().is_some_and(|village| village.actif));
+        assert!(lieux().iter().any(|lieu| lieu.is_home() && lieu.actif));
     }
 
     #[test]
@@ -1040,19 +966,6 @@ mod tests {
         assert!(FormeLieu::of_site(SITE_CANYON).is_some_and(|f| f.presets().contains(&"gorge".to_string())));
         // Un site qui n'est pas dans `lieux.ron` garde son nom.
         assert_eq!(nom_du_site("Ailleurs"), "Ailleurs");
-    }
-
-    #[test]
-    fn a_place_already_listening_is_not_started_again() {
-        let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
-        let lieu = Lieu {
-            nom: "Essai".to_string(),
-            // Would fail to start: nothing is started.
-            arguments: vec!["nulle-part".to_string()],
-            port: listener.local_addr().unwrap().port(),
-            actif: true,
-        };
-        assert_eq!(ensure_running(&lieu), Ok(()));
     }
 
     #[test]

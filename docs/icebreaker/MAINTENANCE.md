@@ -18,7 +18,10 @@ Au menu, bouton **Campagne** : il lance le serveur local (`icebreaker.ps1 campag
 .\icebreaker.ps1 campagne                   # port 14100 ; -Partie <nom> pour choisir la partie
 ```
 
-Lieu seul pour tester : `village`, `donjon -Site Gnarling` ou `-Site Genere` (port 14110).
+Lieu seul pour tester : `village`, `donjon -Site Gnarling` ou `-Site Genere`, `Grotte`, `Foret`, `Canyon` (port 14110).
+En campagne, le village lance lui-même un serveur par expédition (décision `0025`) sur les ports 14200 à 14299
+(`assets/icebreaker/instances.ron`) : rien à lancer à la main, mais ces ports sont à laisser passer dans le pare-feu
+pour jouer en LAN ou en ligne. Le monde et le journal d'une instance : `userdata-icebreaker\instances\<port>\`.
 Côté client : Multijoueur → `localhost:<port>`, n'importe quel pseudo.
 Les parties (personnages, caisse…) sont dans `userdata-icebreaker\parties\<nom>`.
 
@@ -86,7 +89,8 @@ icebreaker-serveur/deployer.sh root@116.202.107.125
 
 Il envoie le binaire et les assets dans `/opt/icebreaker-veloren`, puis relance le service
 `icebreaker-veloren@campagne` (port 14100). Les personnages du VPS sont conservés. Le serveur du VPS tourne
-sans le mod.
+sans le mod. Le village y lance un serveur d'instance par expédition : `deployer.sh` ouvre aussi les ports 14200 à
+14299 (pas encore essayé sur le VPS depuis le jalon IN).
 
 **Sur le VPS** :
 

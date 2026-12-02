@@ -411,7 +411,7 @@ impl<'a> System<'a> for Sys {
                 }
             }
         }
-        if icebreaker_contrat::du_lancement().is_some() && !instances.finie {
+        if icebreaker_contrat::d_expedition().is_some() && !instances.finie {
             let comptes = (&players, &clients).join().map(|(player, _)| player.uuid().to_string()).collect::<Vec<_>>();
             let joueurs = comptes.len();
             instances.a_eu_des_joueurs |= joueurs > 0;
@@ -439,7 +439,7 @@ impl<'a> System<'a> for Sys {
                 info!(a_eu_des_joueurs = instances.a_eu_des_joueurs, "Icebreaker: the instance is empty, it stops");
                 instances.finie = true;
                 // Icebreaker IN.5: the expedition is over, the village gives its zone its XP (decision 0025).
-                if let (true, Some(contrat)) = (instances.a_eu_des_joueurs, icebreaker_contrat::du_lancement()) {
+                if let (true, Some(contrat)) = (instances.a_eu_des_joueurs, icebreaker_contrat::d_expedition()) {
                     let reussie = slots
                         .0
                         .first()

@@ -535,7 +535,12 @@ impl Server {
         // seed, its shape, its difficulty, its species) in place of the one of the world seed. It does not run
         // with another place than the one asked for.
         #[cfg(feature = "worldgen")]
-        if let (Some(site), Some(contrat)) = (instance_site, common::icebreaker_contrat::du_lancement()) {
+        if let (Some(site), Some(contrat)) = (
+            instance_site,
+            // A place of ours only: a site of Veloren (`-Site Gnarling`) has no plan to draw.
+            common::icebreaker_contrat::du_lancement()
+                .filter(|contrat| icebreaker_instances::LIEUX.contains(&contrat.lieu.as_str())),
+        ) {
             match world::icebreaker::regenerate_slot(
                 &world,
                 &index.sites[site],
@@ -852,9 +857,9 @@ impl Server {
         // Set the spawn point we calculated above
         state.ecs_mut().insert(spawn_point);
 
-        // Icebreaker: the dungeon slots of the campaign (decision 0016).
+        // Icebreaker: the place of this instance of expedition, if it is one (decision 0025).
         #[cfg(feature = "worldgen")]
-        let mut slots = icebreaker_slots::IcebreakerSlots::new(
+        let slots = icebreaker_slots::IcebreakerSlots::new(
             &world,
             index.as_index_ref(),
             settings.icebreaker.zone_margin,
@@ -869,15 +874,6 @@ impl Server {
         #[cfg(feature = "worldgen")]
         for site in instance_site.into_iter().chain(slots.0.iter().map(|slot| slot.site)) {
             icebreaker_mission::set_dungeon(&mut mission, &mut sleep, site, &index.sites[site]);
-        }
-        // Icebreaker I.12: the generated dungeons and the cave of the campaign get a new plan at
-        // each launch, not the one of the world seed kept by the save.
-        #[cfg(feature = "worldgen")]
-        // Icebreaker IN.4: but the slot of an instance of expedition keeps the plan of its contract, drawn above.
-        if common::icebreaker_contrat::du_lancement().is_none() {
-        for slot in slots.0.iter_mut() {
-            sys::icebreaker_slots::new_layout(slot, &world, index.as_index_ref(), &mut mission, &mut sleep, u64::from(rand::random::<u32>()), None, None, None);
-        }
         }
         state.ecs_mut().insert(mission);
         state.ecs_mut().insert(sleep);

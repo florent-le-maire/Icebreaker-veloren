@@ -232,6 +232,25 @@ Chaque question : d'où elle vient, qui tranche, ce qui est proposé en attendan
   l'univers (`design/ames.md`) ? Faut-il des paroles par race ? *Proposé* : garder ces bulles pour le playtest.
   *Qui* : Sayanel.
 
+## 12. Une instance par expédition (`PLAN-INSTANCES.md`, `decisions/0025`, `0026`, jalon IN)
+
+- **Q78 Garder le terrain de Veloren dans une instance ?** `decisions/0026` : mesuré, une instance démarre en 0,5 à
+  1,6 s et génère 530 tronçons en 1,1 à 1,4 s ; « le monde est le lieu » (IN.9) et les instances préchauffées (IN.8)
+  ne feraient rien gagner. *Proposé* : on en reste là. *Qui* : Flo, Sayanel.
+- **Q79 Des lieux encore plus grands ?** Les lieux peuvent être deux fois plus larges qu'avant (presets « immense »
+  et « vaste »). Au-delà, la grille des générateurs coûte 350 à 620 Mo et jusqu'à 10 s : il faut la garder par
+  morceaux, dans les trois générateurs (IN.12). *Proposé* : jouer d'abord les presets actuels, décider après. *Qui* :
+  Flo.
+- **Q80 Le départ.** L'instance est lancée à la fin du compte à rebours (1 à 3 s d'attente ensuite) et le client passe
+  sec du village à l'écran des étapes, sans fondu. *Proposé* : lancer l'instance au début du compte à rebours
+  (abandonnée si le départ est annulé) et ajouter un fondu ; deux petites tâches. *Qui* : Flo.
+- **Q81 Reprise après une coupure.** Un joueur coupé revient au village par le menu, reprend son personnage à la
+  charrette et tape `/expedition reprendre` (l'instance l'attend 3 min). *Proposé* : un bouton au panneau Départ à
+  la place de la commande, et le retour direct dans l'instance sans repasser par la charrette. *Qui* : Flo.
+- **Q82 Une seule expédition en préparation.** Plusieurs expéditions peuvent être en cours, mais le panneau Départ
+  n'en prépare qu'une à la fois (le second groupe attend que le premier soit parti). Faut-il plusieurs préparations
+  en même temps ? *Proposé* : non pour le playtest (un seul groupe). *Qui* : Flo, Sayanel.
+
 ## Tranché
 
 Petites décisions, par date ; les règles qui en sortent sont dans le fichier indiqué.

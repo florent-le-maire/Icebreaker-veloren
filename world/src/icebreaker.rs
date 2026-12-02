@@ -19,7 +19,7 @@ use crate::site::{
     Site, SiteKind,
     plot::{Plot, PlotKind},
 };
-use common::{assets::AssetExt, store::Id, terrain::SpriteKind};
+use common::{store::Id, terrain::SpriteKind};
 use std::{
     collections::{HashMap, HashSet},
     sync::RwLock,
@@ -32,10 +32,6 @@ const TOWN_SIZE_VAR: &str = "ICEBREAKER_TOWN_SIZE";
 const CAMPAIGN_VAR: &str = "ICEBREAKER_CAMPAGNE";
 /// Icebreaker O : le nom de site du lieu d'entraînement, un monde sans site (`arene`).
 const ENTRAINEMENT: &str = "Entrainement";
-
-/// How far apart (in chunks) the village and the dungeon slots of the
-/// campaign are placed, so that their zones and views stay apart.
-pub const SLOT_DISTANCE: i32 = 32;
 
 /// How many places are tried for the village's town.
 pub const TOWN_PLACE_ATTEMPTS: usize = 12;
@@ -92,30 +88,9 @@ pub fn is_entrainement() -> bool {
     instance_site_name().is_some_and(|name| name == ENTRAINEMENT)
 }
 
-/// Whether this server runs the whole campaign (decision 0016): the village
-/// and, far from it, slots of dungeons that expeditions go to.
+/// Whether this server is the village of a campaign (decision 0025): its expeditions go to instances it
+/// starts (`server/src/icebreaker_instances.rs`); the village run alone (`icebreaker.ps1 village`) has none.
 pub fn is_campaign() -> bool { std::env::var_os(CAMPAIGN_VAR).is_some() && is_village() }
-
-/// The dungeon slots of the campaign: their site names (as in
-/// `icebreaker.ps1 -Site`), from `assets/icebreaker/campagne.ron`.
-pub fn campaign_slot_names() -> Vec<String> {
-    if !is_campaign() {
-        return Vec::new();
-    }
-    common::assets::Ron::<CampaignConfig>::load_expect("icebreaker.campagne")
-        .read()
-        .0
-        .emplacements
-        .iter()
-        .flat_map(|(site, count)| std::iter::repeat_n(site.clone(), *count))
-        .collect()
-}
-
-#[derive(Clone, Debug, serde::Deserialize)]
-struct CampaignConfig {
-    /// Dungeon slots: site name, how many.
-    emplacements: Vec<(String, usize)>,
-}
 
 /// The site kind of a name of `icebreaker.ps1 -Site`.
 pub fn site_kind(name: &str) -> Option<SiteKind> {

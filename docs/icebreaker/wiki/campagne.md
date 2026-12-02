@@ -3,10 +3,15 @@ ordre = 1
 titre = "La campagne et ses lieux"
 icone = "voxygen/element/ui/generic/buttons/map.png"
 schema = "carte-campagne"
-resume = "Un seul serveur : le village au centre, des emplacements de donjon loin autour, une partie qui dure."
-reglages = ["campagne.ron", "lieux.ron"]
-taches = ["I", "S"]
+resume = "Un village qui dure, et un monde à part pour chaque expédition, lancé au départ et refermé au retour."
+reglages = ["instances.ron", "voile.ron", "lieux.ron"]
+taches = ["I", "S", "IN"]
 systemes = [
+  "icebreaker-orchestrateur/src/lib.rs",
+  "common/src/icebreaker_contrat.rs",
+  "common/src/icebreaker_resultat.rs",
+  "server/src/icebreaker_instances.rs",
+  "server/src/icebreaker_resultats.rs",
   "server/src/icebreaker_slots.rs",
   "server/src/icebreaker_expedition.rs",
   "server/src/icebreaker_return.rs",
@@ -24,20 +29,34 @@ d'explication : « Campagne » (le serveur tourne sur cet ordinateur) et « En l
 champ pour en créer une. Pendant le lancement, l'écran montre les étapes : serveur lancé, préparation du monde,
 connexion, arrivée au village.
 
-Ce serveur génère **un seul monde** (décision 0016) : le village au centre et, loin de lui et les uns des autres,
-des **emplacements** de donjon : deux Gnarling (un donjon de Veloren), deux de notre générateur, une grotte. Une
-expédition qui part prend un emplacement libre de sa destination et y est **téléportée** ; l'emplacement reste
-occupé tant qu'un membre y est, puis il est **remis à neuf** : monstres tués et coffres ouverts reviennent.
+Le **village** est un serveur qui tourne tout le temps. Chaque **expédition** part dans un monde à elle
+(décision 0025) : quand le compte à rebours du départ finit, le village écrit le **contrat** du groupe (le lieu, sa
+forme, sa difficulté, sa graine, qui part) et lance un petit serveur, l'**instance**, qui tire ce lieu. Elle est
+prête en une à trois secondes ; chaque membre y est alors envoyé, avec son personnage. Il n'y a plus de place à
+trouver sur une carte : autant d'expéditions à la fois que la machine en porte (cinquante au réglage d'origine), et
+des lieux jusqu'à deux fois plus larges qu'avant (presets « immense » et « vaste » au panneau Départ).
+
+À l'**arrivée**, l'écran reste noir tant que le terrain autour de vous n'est pas reçu, puis le lieu apparaît en
+fondu, déjà construit : on ne voit plus le monde se monter bloc par bloc. Pareil au retour au village.
+
+`/rentrer` ou le portail renvoient au village. L'instance y dépose ce que chacun **rapporte** : le bilan (la
+fenêtre « Retour d'expédition » : la mission, les créatures tuées et les coffres ouverts sur le total, l'or et les
+objets), ce que le personnage a appris, s'il est mort. L'or et le butin sont dans le sac du personnage, sauvé avant
+le voyage. Quand le dernier membre est parti, l'instance s'arrête et rend le **résultat** de l'expédition : sa zone
+gagne son XP.
+
+Si un joueur est **coupé** par accident, l'instance l'attend trois minutes : il relance le jeu, arrive au village,
+reprend son personnage à la charrette et tape `/expedition reprendre`. Si c'est l'instance qui tombe, le village
+l'annonce : l'expédition est perdue, les personnages gardent leur dernière sauvegarde.
 
 Chaque lieu est une **zone fermée** : un cercle autour du site, au-delà duquel le serveur vous ramène au bord avec
-un message. Pas de faune sauvage ni de monstres errants dans les instances : seuls les habitants du donjon et de la
-ville. Le **temps de carte** avance : une minute réelle fait trente minutes de carte, et un nouveau jour renouvelle
-la charrette.
+un message. Pas de faune sauvage ni de monstres errants dans une instance : seuls les habitants du lieu. Le **temps
+de carte** avance : une minute réelle fait trente minutes de carte, et un nouveau jour renouvelle la charrette ;
+c'est le village qui tient l'horloge, même quand tout le monde est en expédition.
 
-La commande `/rentrer` ramène au village et ouvre la fenêtre « Retour d'expédition » : le lieu, si la mission est
-accomplie, les créatures tuées et les coffres ouverts sur le total, l'or et les objets rapportés. Les autres
-joueurs n'en voient qu'une ligne dans le chat. Les lieux restent lançables seuls (`icebreaker.ps1 village`,
-`donjon -Site Gnarling`…) pour tester.
+En LAN ou en ligne, c'est le même montage : les instances tournent sur la machine du village, sur les ports 14200 à
+14299, à laisser passer dans le pare-feu. Les lieux restent lançables seuls (`icebreaker.ps1 village`,
+`donjon -Site Grotte -Profil immense`…) pour tester.
 
 ## Pour la démo
 
@@ -51,6 +70,12 @@ puis la soirée de démo (D.1).
 ![Le choix de la partie : la dernière jouée en tête, la liste qui défile, le champ d'une nouvelle partie](images/interface-parties.png)
 
 ![Les étapes du lancement (ici vers un serveur d'essai, d'où l'adresse en titre)](images/interface-lancement.png)
+
+![Le voyage entre le village et le lieu : l'écran des étapes, une à trois secondes (le titre est le nom de la partie ; ici l'adresse d'un serveur d'essai)](images/instance-voyage.png)
+
+![L'arrivée dans une forêt : le voile noir, puis le lieu déjà construit, une seconde et demie plus tard](images/instance-voile.png)
+
+![Un canyon « immense », deux fois plus large qu'avant, vu du plateau en fantôme](images/instance-canyon-immense.png)
 
 ![Le bilan au retour : la mission, les chiffres, ce qu'on rapporte](images/interface-bilan.png)
 
