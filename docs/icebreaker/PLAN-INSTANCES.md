@@ -44,6 +44,7 @@ Ce qu'on réutilise :
 - [x] **IN.1 Mesures** — une instance démarre en 0,5 à 1,6 s avec une carte relue (build de développement), pèse 56
   à 190 Mo à vide ; les générateurs tiennent jusqu'à deux fois la taille d'aujourd'hui tels quels. Tableau plus bas.
   Pas mesuré : build release, mémoire avec des joueurs, délai des tronçons à l'arrivée (reporté à IN.6).
+  — c6584251c6
 - [ ] **IN.2 Contrat d'expédition** — type pur `common/src/icebreaker_contrat.rs` (sorte de lieu, graine,
   difficulté, profil, espèce, mission, groupe), en RON ; l'instance le lit au lancement (`ICEBREAKER_CONTRAT`) à la
   place des variables `ICEBREAKER_DONJON_*`, `ICEBREAKER_GROTTE_*`… ; la graine du contrat remplace le tirage au
