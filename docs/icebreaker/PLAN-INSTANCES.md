@@ -57,7 +57,7 @@ Ce qu'on réutilise :
   `/instance <lieu> [graine] [profil]` (admin). Testé (10 tests ; au client texte : deux instances sur 14200 et
   14202, prêtes en 1 s carte relue, 8 s carte à générer ; un joueur entre puis sort, l'instance s'arrête en 1 s).
   Reste : une instance s'arrête dès que son dernier joueur se déconnecte, même par accident (IN.10) ; rien à voir
-  dans le vrai client avant IN.4.
+  dans le vrai client avant IN.4. — b09f3eefe4
 - [ ] **IN.4 Départ et retour par voyage, en campagne** — `/expedition` → contrat → instance prête → voyage (adresse
   complète, pas seulement le port) → retour → instance détruite. Plusieurs groupes et plusieurs départs en même
   temps ; la campagne n'a plus d'emplacements. *Fin* : aller et retour au vrai client sans les mains.
