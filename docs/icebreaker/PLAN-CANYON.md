@@ -77,7 +77,7 @@ l'atelier en tire ses curseurs, le jeu son fichier (`assets/icebreaker/canyons/f
 - [x] **CY.10 Le fond du canyon n'est plus « sous terre »** (Flo, 2026-12-02, aussi pour la forêt) — la carte des
   hauteurs envoyée au client (terrain lointain, lumière du ciel, brume) prend le vrai sol du canyon ou de la forêt
   (`world/src/icebreaker/carte.rs`) ; corrigé au passage : `Lieu::sol` débordait hors de la grille. Vu au vrai client :
-  fond de la gorge éclairé à midi. Pas vu : de nuit, la brume, le terrain lointain. — *hash*
+  fond de la gorge éclairé à midi. Pas vu : de nuit, la brume, le terrain lointain. — b6743b42
 
 ## À surveiller
 
