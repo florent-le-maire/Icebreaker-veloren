@@ -14,4 +14,10 @@
     // en demande 12 et 2, pour ménager un serveur public ; plus haut, le terrain arrive plus vite.
     demandes_en_attente: 64,
     demandes_par_tick: 8,
+    // IN.15 : au changement de personnage, le terrain déjà dessiné est gardé (pas d'écran de chargement s'il est là
+    // autour du nouveau personnage) ; false : refait comme Veloren, pour comparer.
+    garder_scene: true,
+    // IN.15 : la durée du fondu quand le monde apparaît, en secondes (Veloren : 2). Le noir du début d'une réapparition
+    // n'en dépend pas.
+    fondu: 0.4,
 )

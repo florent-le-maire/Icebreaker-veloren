@@ -140,6 +140,9 @@ pub struct Scene {
     pub icebreaker_voile: bool,
 
     pub debug_vectors_enabled: bool,
+    /// Icebreaker IN.15: how long the screen takes to fade in from black, in seconds (`voile.ron`, `fondu`;
+    /// Veloren: 2). The black before (the start of a respawn) keeps the pace of Veloren.
+    pub icebreaker_fondu: f32,
 }
 
 pub struct SceneData<'a> {
@@ -384,7 +387,36 @@ impl Scene {
             screen_fade_tgt: 1.0,
             icebreaker_voile: false,
             debug_vectors_enabled: false,
+            icebreaker_fondu: 2.0,
         }
+    }
+
+    /// Icebreaker IN.15: the scene of the session is kept at a change of character (`voile.ron`, `garder_scene`):
+    /// what belongs to the former character is reset, the terrain already drawn stays, reconciled with the terrain
+    /// of the client (`crate::icebreaker::troncons_a_reprendre`). The screen does not go black. Returns how many
+    /// chunks were announced (to draw) and removed.
+    pub fn icebreaker_reprendre(&mut self, client: &mut Client) -> (usize, usize) {
+        self.camera.set_mode(match client.presence() {
+            Some(comp::PresenceKind::Spectator) => CameraMode::Freefly,
+            _ => CameraMode::ThirdPerson,
+        });
+        self.select_pos = None;
+        self.event_lights.clear();
+        self.icebreaker_voile = false;
+
+        let du_client = client.state().terrain().iter().map(|(cle, _)| cle).collect();
+        let (a_annoncer, a_retirer) =
+            crate::icebreaker::troncons_a_reprendre(&self.terrain.icebreaker_troncons(), &du_client);
+        for &cle in &a_retirer {
+            self.terrain.icebreaker_retirer(cle);
+        }
+        client
+            .state_mut()
+            .ecs()
+            .write_resource::<common_state::TerrainChanges>()
+            .new_chunks
+            .extend(a_annoncer.iter().copied());
+        (a_annoncer.len(), a_retirer.len())
     }
 
     /// Get a reference to the scene's globals.
@@ -948,8 +980,13 @@ impl Scene {
         let focus_pos = self.camera.get_focus_pos();
         let focus_off = focus_pos.map(|e| e.trunc());
 
-        let step = 0.5 * dt;
-        self.screen_fade = if step > (self.screen_fade - self.screen_fade_tgt).abs() {
+        // Icebreaker IN.15: the fade in from black lasts `icebreaker_fondu` (Veloren: 0.5 per second).
+        let step = if self.screen_fade >= 0.0 && self.screen_fade_tgt > self.screen_fade {
+            dt / self.icebreaker_fondu.max(0.01)
+        } else {
+            0.5 * dt
+        };
+        self.screen_fade =if step > (self.screen_fade - self.screen_fade_tgt).abs() {
             self.screen_fade_tgt
         } else {
             self.screen_fade + (self.screen_fade_tgt - self.screen_fade).signum() * step

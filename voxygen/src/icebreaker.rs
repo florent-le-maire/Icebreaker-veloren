@@ -29,6 +29,24 @@ pub fn jouer(id: Option<CharacterId>) { *JOUER.lock().unwrap_or_else(|e| e.into_
 /// The character of the registry to play, if any.
 pub fn take_jouer() -> Option<CharacterId> { JOUER.lock().unwrap_or_else(|e| e.into_inner()).take() }
 
+/// Icebreaker IN.15 : quand le changement de personnage en cours a commencé, pour écrire au journal le temps de chaque
+/// étape (`etape_changement`).
+static CHANGEMENT: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+
+/// Un changement de personnage commence.
+pub fn debut_changement() { *CHANGEMENT.lock().unwrap_or_else(|e| e.into_inner()) = Some(std::time::Instant::now()); }
+
+/// Écrit au journal une étape du changement de personnage en cours, s'il y en a un ; `fin` le clôt.
+pub fn etape_changement(etape: &str, fin: bool) {
+    let mut changement = CHANGEMENT.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(debut) = *changement {
+        tracing::info!(etape, ms = debut.elapsed().as_millis() as u64, "Icebreaker: changement de personnage");
+        if fin {
+            *changement = None;
+        }
+    }
+}
+
 /// Icebreaker N.8 : le bilan de retour que le joueur n'a pas encore fermé. Quand l'expédition a
 /// péri, il arrive juste avant le retour en fantôme, qui repasse par l'écran des personnages et
 /// refait le HUD : il attend ici le HUD suivant.
@@ -322,6 +340,10 @@ pub struct Voile {
     /// (Veloren : 12 et 2).
     pub demandes_en_attente: usize,
     pub demandes_par_tick: usize,
+    /// IN.15 : au changement de personnage, la scène (le terrain déjà dessiné) est gardée au lieu d'être refaite.
+    pub garder_scene: bool,
+    /// IN.15 : la durée du fondu quand le monde apparaît (en secondes ; Veloren : 2).
+    pub fondu: f32,
 }
 
 impl Voile {
@@ -352,6 +374,16 @@ pub fn terrain_recu(voile: &Voile, terrain: Terrain) -> bool {
 /// Le voile se lève-t-il ? `depuis` : le temps écoulé depuis l'entrée dans le monde.
 pub fn voile_leve(voile: &Voile, terrain: Terrain, depuis: f32) -> bool {
     (terrain_recu(voile, terrain) && terrain.a_dessiner == 0 && terrain.dessines > 0) || depuis >= voile.delai
+}
+
+/// Icebreaker IN.15 : la scène gardée au changement de personnage et le terrain du client sont remis d'accord. Rend
+/// les tronçons à annoncer (le client les a, la scène ne les a pas) et ceux à retirer (la scène les a, le client ne
+/// les a plus) ; ceux qu'ils ont tous deux restent dessinés.
+pub fn troncons_a_reprendre(
+    scene: &std::collections::HashSet<vek::Vec2<i32>>,
+    client: &std::collections::HashSet<vek::Vec2<i32>>,
+) -> (Vec<vek::Vec2<i32>>, Vec<vek::Vec2<i32>>) {
+    (client.difference(scene).copied().collect(), scene.difference(client).copied().collect())
 }
 
 #[cfg(test)]
@@ -400,7 +432,7 @@ mod tests {
             (Etape::Village, EnCours),
         ]);
     }
-    fn voile() -> Voile { Voile { distance: 300.0, part_de_la_vue: 0.8, delai: 20.0, demandes_en_attente: 12, demandes_par_tick: 2 } }
+    fn voile() -> Voile { Voile { distance: 300.0, part_de_la_vue: 0.8, delai: 20.0, demandes_en_attente: 12, demandes_par_tick: 2, garder_scene: true, fondu: 2.0 } }
 
     /// Icebreaker IN.6, IN.13 (décision 0025) : on ne voit pas le monde se construire : le voile reste tant que le
     /// terrain autour du joueur n'est pas reçu.
@@ -445,5 +477,22 @@ mod tests {
         let garde = |dessines| Terrain { recu: 297.0, vue: 320.0, a_dessiner: 0, dessines };
         assert!(!voile_leve(&voile(), garde(0), 0.003));
         assert!(voile_leve(&voile(), garde(393), 0.6));
+    }
+
+    /// IN.15 : au changement de personnage, la scène gardée et le terrain du client sont remis d'accord : ce que le
+    /// client a et que la scène n'a pas est à annoncer (à dessiner) ; ce que la scène a et que le client n'a plus est
+    /// à retirer ; le reste, déjà dessiné, ne coûte rien.
+    #[test]
+    fn la_scene_gardee_reprend_seulement_ce_qui_a_change() {
+        let cles = |v: &[(i32, i32)]| v.iter().map(|&(x, y)| vek::Vec2::new(x, y)).collect::<std::collections::HashSet<_>>();
+        let scene = cles(&[(0, 0), (0, 1), (5, 5)]);
+        let client = cles(&[(0, 0), (0, 1), (1, 0)]);
+        let (mut a_annoncer, mut a_retirer) = troncons_a_reprendre(&scene, &client);
+        a_annoncer.sort_by_key(|c| (c.x, c.y));
+        a_retirer.sort_by_key(|c| (c.x, c.y));
+        assert_eq!(a_annoncer, vec![vek::Vec2::new(1, 0)]);
+        assert_eq!(a_retirer, vec![vek::Vec2::new(5, 5)]);
+        let (a_annoncer, a_retirer) = troncons_a_reprendre(&client, &client);
+        assert!(a_annoncer.is_empty() && a_retirer.is_empty());
     }
 }

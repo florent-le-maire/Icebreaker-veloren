@@ -104,8 +104,22 @@ pub struct PlayerDebugLines {
     pub vel: Option<DebugShapeId>,
 }
 
+/// Icebreaker IN.15 : la scène de la session, qui peut être confiée à l'écran des personnages au changement de
+/// personnage (`take`) puis reprise par la session suivante : le terrain déjà dessiné n'est pas refait.
+struct IcebreakerScene(Option<Scene>);
+
+impl std::ops::Deref for IcebreakerScene {
+    type Target = Scene;
+
+    fn deref(&self) -> &Scene { self.0.as_ref().expect("Icebreaker : scène déjà confiée") }
+}
+
+impl std::ops::DerefMut for IcebreakerScene {
+    fn deref_mut(&mut self) -> &mut Scene { self.0.as_mut().expect("Icebreaker : scène déjà confiée") }
+}
+
 pub struct SessionState {
-    scene: Scene,
+    scene: IcebreakerScene,
     pub(crate) client: Rc<RefCell<Client>>,
     metadata: UpdateCharacterMetadata,
     pub(crate) hud: Hud,
@@ -138,6 +152,11 @@ pub struct SessionState {
     /// Icebreaker IN.6 : le voile de l'arrivée (`crate::icebreaker::Voile`) : ses réglages, depuis quand on est entré,
     /// et s'il est levé (il ne retombe pas).
     icebreaker_voile: (crate::icebreaker::Voile, std::time::Instant, bool, Option<f32>),
+    /// Icebreaker IN.15 : la scène vient de la session précédente (changement de personnage) : à remettre d'accord
+    /// avec le terrain du client en entrant, au lieu de tout redessiner.
+    icebreaker_scene_reprise: bool,
+    /// Icebreaker IN.15 : le fondu de l'entrée n'est pas encore fini (fin du changement de personnage, au journal).
+    icebreaker_fondu_attendu: bool,
     auto_walk: bool,
     walking_speed: bool,
     camera_clamp: bool,
@@ -164,14 +183,32 @@ impl SessionState {
         client: Rc<RefCell<Client>>,
         persisted_state: Rc<RefCell<PersistedHudState>>,
     ) -> Self {
+        Self::icebreaker_avec_scene(global_state, metadata, client, persisted_state, None)
+    }
+
+    /// Icebreaker IN.15 : comme `new`, en reprenant la scène de la session précédente s'il y en a une (changement de
+    /// personnage, `voile.ron` : `garder_scene`) ; le terrain déjà dessiné n'est pas refait.
+    pub fn icebreaker_avec_scene(
+        global_state: &mut GlobalState,
+        metadata: UpdateCharacterMetadata,
+        client: Rc<RefCell<Client>>,
+        persisted_state: Rc<RefCell<PersistedHudState>>,
+        scene_gardee: Option<Scene>,
+    ) -> Self {
+        let icebreaker_voile = crate::icebreaker::Voile::charger();
+        let scene_gardee = scene_gardee.filter(|_| icebreaker_voile.garder_scene);
+        let icebreaker_scene_reprise = scene_gardee.is_some();
         // Create a scene for this session. The scene handles visible elements of the
         // game world.
-        let mut scene = Scene::new(
-            global_state.window.renderer_mut(),
-            &mut global_state.lazy_init,
-            &client.borrow(),
-            &global_state.settings,
-        );
+        let mut scene = scene_gardee.unwrap_or_else(|| {
+            Scene::new(
+                global_state.window.renderer_mut(),
+                &mut global_state.lazy_init,
+                &client.borrow(),
+                &global_state.settings,
+            )
+        });
+        scene.icebreaker_fondu = icebreaker_voile.fondu;
         scene
             .camera_mut()
             .set_fov_deg(global_state.settings.graphics.fov);
@@ -207,7 +244,7 @@ impl SessionState {
         let walk_right_dir = scene.camera().right_xy();
 
         Self {
-            scene,
+            scene: IcebreakerScene(Some(scene)),
             client,
             key_state: KeyState::default(),
             inputs: comp::ControllerInputs::default(),
@@ -228,7 +265,9 @@ impl SessionState {
             icebreaker_carte: icebreaker_carte::Carte::charger(),
             icebreaker_vue_settings: icebreaker_vue::Reglages::charger(),
             icebreaker_auto: icebreaker_auto::Auto::charger(),
-            icebreaker_voile: (crate::icebreaker::Voile::charger(), std::time::Instant::now(), false, None),
+            icebreaker_voile: (icebreaker_voile, std::time::Instant::now(), false, None),
+            icebreaker_scene_reprise,
+            icebreaker_fondu_attendu: true,
             auto_walk: false,
             walking_speed: false,
             camera_clamp: false,
@@ -488,6 +527,7 @@ impl SessionState {
                 // (jalon R): through the character screen, which plays it.
                 client::Event::IcebreakerJouer(id) => {
                     crate::icebreaker::jouer(id);
+                    crate::icebreaker::debut_changement();
                     client.request_remove_character();
                 },
                 // Only on the character screen.
@@ -670,13 +710,21 @@ impl PlayState for SessionState {
 
         // Icebreaker IN.14 : le terrain déjà reçu de ce serveur est gardé (changer de personnage au village ne
         // redemande pas tout) ; Veloren le vidait. Et le client demande les tronçons manquants plus vite.
+        // IN.15 : au changement de personnage, la scène elle-même est gardée : seul ce qui a changé pendant l'écran des
+        // personnages est redessiné ou retiré.
         {
             let voile = self.icebreaker_voile.0;
             let mut client = self.client.borrow_mut();
-            let gardes = client.icebreaker_reannoncer_terrain();
+            if self.icebreaker_scene_reprise {
+                let (annonces, retires) = self.scene.icebreaker_reprendre(&mut client);
+                info!(annonces, retires, "Icebreaker: entrée dans le monde, scène gardée");
+            } else {
+                let gardes = client.icebreaker_reannoncer_terrain();
+                info!(gardes, "Icebreaker: entrée dans le monde, tronçons gardés");
+            }
             client.icebreaker_regler_demandes(voile.demandes_en_attente, voile.demandes_par_tick);
-            info!(gardes, "Icebreaker: entrée dans le monde, tronçons gardés");
         }
+        crate::icebreaker::etape_changement("session", false);
 
         // Send startup commands to the server
         if global_state.settings.send_logon_commands {
@@ -1909,7 +1957,12 @@ impl PlayState for SessionState {
                         dessines = self.scene.terrain().chunk_count(),
                         "Icebreaker: voile de l'arrivée levé"
                     );
+                    crate::icebreaker::etape_changement("voile levé", false);
                 }
+            } else if self.icebreaker_fondu_attendu && self.scene.screen_fade >= 1.0 {
+                self.icebreaker_fondu_attendu = false;
+                // Icebreaker IN.15 : le changement de personnage finit quand le monde est tout à fait visible.
+                crate::icebreaker::etape_changement("fondu fini", true);
             }
             self.scene.icebreaker_voile = !self.icebreaker_voile.2;
 
@@ -2692,11 +2745,17 @@ impl PlayState for SessionState {
                 // Go back to the main menu state
                 PlayStateResult::Pop
             } else {
-                PlayStateResult::Switch(Box::new(CharSelectionState::new(
-                    global_state,
-                    Rc::clone(&self.client),
-                    Rc::clone(&self.hud.persisted_state),
-                )))
+                // Icebreaker IN.15 : la scène (le terrain déjà dessiné) est confiée à l'écran des personnages, qui
+                // la rend à la session suivante.
+                crate::icebreaker::etape_changement("écran des personnages", false);
+                PlayStateResult::Switch(Box::new(
+                    CharSelectionState::new(
+                        global_state,
+                        Rc::clone(&self.client),
+                        Rc::clone(&self.hud.persisted_state),
+                    )
+                    .icebreaker_avec_scene(self.scene.0.take()),
+                ))
             }
         } else {
             error!("Client not in the expected state, exiting session play state");

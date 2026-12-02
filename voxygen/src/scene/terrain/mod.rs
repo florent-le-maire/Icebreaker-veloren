@@ -1495,6 +1495,15 @@ impl<V: RectRasterableVol> Terrain<V> {
     /// `crate::icebreaker::voile_leve`).
     pub fn icebreaker_a_dessiner(&self) -> usize { self.mesh_todo.len() }
 
+    /// Icebreaker IN.15: the chunks this scene has, drawn or to draw (the scene kept at a change of character is
+    /// reconciled with the terrain of the client, `crate::icebreaker::troncons_a_reprendre`).
+    pub fn icebreaker_troncons(&self) -> std::collections::HashSet<Vec2<i32>> {
+        self.chunks.keys().chain(self.mesh_todo.keys()).copied().collect()
+    }
+
+    /// Icebreaker IN.15: forget a chunk the client no longer has.
+    pub fn icebreaker_retirer(&mut self, pos: Vec2<i32>) { self.remove_chunk(pos); }
+
     pub fn visible_chunk_count(&self) -> usize {
         self.chunks
             .iter()

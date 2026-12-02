@@ -369,6 +369,8 @@ tâche pour ce qui casse.
   le voile noir à l'arrivée puis le monde déjà construit ; `/rentrer` et le portail ; le bilan de retour au village
   (vu au client texte seulement), l'or et le butin dans le sac ; mourir à deux (retour en fantôme, personnage retiré
   du registre) ; l'XP de zone annoncée ; un second groupe qui part pendant que le premier est en expédition.
+  Changer de personnage au village (IN.15) à la main : pas de noir, rien de l'ancien personnage ne traîne, un bloc
+  changé pendant l'échange ; retour au menu puis reconnexion.
 - [ ] CY (canyon, 2026-12-01, `PLAN-CANYON.md`) : `.\icebreaker.ps1 donjon -Site Canyon -Profil gorge` puis `grand` :
   la vue depuis le plateau, les strates, l'eau ; descendre à pied jusqu'au chef par un lacet (les marches se montent
   sans sauter), traverser un pont de corde, une arche et un tunnel (noir ?), passer le gué ; les orcs des camps et

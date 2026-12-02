@@ -31,6 +31,9 @@ pub struct CharSelectionState {
     icebreaker_fantome: bool,
     /// Icebreaker O : le personnage de l'entrée directe a été demandé au serveur.
     icebreaker_cree: bool,
+    /// Icebreaker IN.15 : la scène de la session quittée pour changer de personnage, rendue à la session suivante
+    /// (le terrain déjà dessiné n'est pas refait). Libérée avec cet écran si on n'y rentre pas.
+    icebreaker_scene_session: Option<crate::scene::Scene>,
 }
 
 impl CharSelectionState {
@@ -56,7 +59,14 @@ impl CharSelectionState {
             scene,
             icebreaker_fantome: false,
             icebreaker_cree: false,
+            icebreaker_scene_session: None,
         }
+    }
+
+    /// Icebreaker IN.15 : garde la scène de la session quittée pour la rendre à la suivante.
+    pub fn icebreaker_avec_scene(mut self, scene: Option<crate::scene::Scene>) -> Self {
+        self.icebreaker_scene_session = scene;
+        self
     }
 
     fn get_humanoid_body_inventory<'a>(
@@ -198,11 +208,12 @@ impl PlayState for CharSelectionState {
                             let mut c = self.client.borrow_mut();
                             c.request_spectate(global_state.settings.graphics.view_distances());
                         }
-                        return PlayStateResult::Switch(Box::new(SessionState::new(
+                        return PlayStateResult::Switch(Box::new(SessionState::icebreaker_avec_scene(
                             global_state,
                             UpdateCharacterMetadata::default(),
                             Rc::clone(&self.client),
                             Rc::clone(&self.persisted_state),
+                            self.icebreaker_scene_session.take(),
                         )));
                     },
                     ui::Event::ShowRules => {
@@ -404,6 +415,7 @@ impl PlayState for CharSelectionState {
                     if fantome && let Some(id) = crate::icebreaker::take_jouer() {
                         // A character of the registry: the server loads it.
                         self.icebreaker_fantome = false;
+                        crate::icebreaker::etape_changement("personnage demandé", false);
                         let graphics = &global_state.settings.graphics;
                         self.client.borrow_mut().request_character(id, common::ViewDistances {
                             terrain: graphics.terrain_view_distance,
@@ -414,20 +426,23 @@ impl PlayState for CharSelectionState {
                         self.client
                             .borrow_mut()
                             .request_spectate(global_state.settings.graphics.view_distances());
-                        return PlayStateResult::Switch(Box::new(SessionState::new(
+                        return PlayStateResult::Switch(Box::new(SessionState::icebreaker_avec_scene(
                             global_state,
                             UpdateCharacterMetadata::default(),
                             Rc::clone(&self.client),
                             Rc::clone(&self.persisted_state),
+                            self.icebreaker_scene_session.take(),
                         )));
                     }
 
                     if let Some(metadata) = join_metadata {
-                        return PlayStateResult::Switch(Box::new(SessionState::new(
+                        crate::icebreaker::etape_changement("personnage reçu", false);
+                        return PlayStateResult::Switch(Box::new(SessionState::icebreaker_avec_scene(
                             global_state,
                             metadata,
                             Rc::clone(&self.client),
                             Rc::clone(&self.persisted_state),
+                            self.icebreaker_scene_session.take(),
                         )));
                     }
                 },

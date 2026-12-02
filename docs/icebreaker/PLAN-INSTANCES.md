@@ -129,6 +129,10 @@ Ce qu'on réutilise :
   changement de personnage 13,1 s → 1,9 s (le temps de redessiner). Testé (1 test de règle ajouté : rien à dessiner
   n'est pas tout dessiné) ; vu dans le vrai client après un changement. Limite : un bloc changé au village pendant
   qu'on est à l'écran des personnages n'est pas rattrapé avant de s'éloigner et revenir. Pas mesuré en release. — c1781db353
+- [x] **IN.15 Changer de personnage sans écran de chargement** (Flo, 2026-12-02) — la scène (le terrain déjà dessiné)
+  passe d'une session à la suivante par l'écran des personnages, et le fondu dure 0,4 s (`voile.ron` : `garder_scene`,
+  `fondu`). Changement au village, mesuré 4 fois : ~4 s → 0,15 à 0,2 s. Testé (1 test) ; vu dans le vrai client sans
+  les mains. Pas fait à la main, ni avec un personnage loin du premier, ni en release. — *hash*
 - [ ] **IN.12 Grille par morceaux** — au-delà de deux fois la taille d'aujourd'hui, la grille dense des générateurs
   coûte 350 à 620 Mo et jusqu'à 10 s (IN.1) : la garder par morceaux, générés à la demande. À décider avec l'équipe
   (trois générateurs à reprendre), si des lieux encore plus grands sont voulus.
