@@ -32,6 +32,7 @@ vision sont dans `../Icebreaker` ; ce dossier contient ce qu'il faut pour travai
 | `PLAN-FORET.md` | La région Forêt : générateur à deux étages (sentiers, plateformes, ponts) et atelier de réglage (jalon FO) |
 | `PLAN-ZONES.md` | Jalon ZO : zones d'expédition, niveau et XP de zone, lot d'expéditions, carte du départ |
 | `PLAN-CANYON.md` | Le canyon : générateur en terrasses (falaises, lacets, ponts, arches, rivière) et atelier de réglage (jalon CY) |
+| `PLAN-INSTANCES.md` | Une instance par expédition : serveur village, orchestrateur, contrat, écran de chargement (jalon IN, décision `0025`) |
 | `PLAN-FANTOME.md` | Le fantôme du village : un corps bleu translucide qui plane, à la place du spectateur (jalon FT) |
 | `PLAN-IA.md` | L'IA de nos six espèces : un cerveau à nous branché en un point de Veloren (jalon IA, décision `0024`) |
 | `A-FAIRE.md` | Todos de l'équipe (wiki local) : « Ouvert » à traiter en début de session, puis « Pris en compte » |
@@ -81,6 +82,7 @@ vision sont dans `../Icebreaker` ; ce dossier contient ce qu'il faut pour travai
 | EN | Endurance façon FromSoftware (joueurs) | `PLAN.md` (règles : `design/combat.md`) | EN.1 à EN.4 codés le 2026-11-27 ; pas vu en jeu | `Veloren-endurance` |
 | ZO | Partir en expédition par zones (niveau et XP de zone, lot) | `PLAN-ZONES.md` (règles : `design/zones.md`) | fait, vu en jeu (Flo, 2026-11-30) | — (supprimé) |
 | CY | Le canyon (zone des orcs) et son atelier | `PLAN-CANYON.md` | CY.0 à CY.9 codés le 2026-12-01 (générateur, atelier, lieu seul, zone ouverte) ; lieu lancé sans fenêtre et essayé au client texte, pas vu dans le vrai client | `Veloren-canyon` |
+| IN | Une instance par expédition | `PLAN-INSTANCES.md` (décision `0025`) | plan validé le 2026-12-02 ; IN.0 fait, IN.1 (mesures) à faire | `Veloren-instances` |
 
 Les « tâches H », « piste Z », « 2D.x » qu'on croise dans `design/` sont celles du projet Godot, pas des nôtres.
 
@@ -93,6 +95,6 @@ Les « tâches H », « piste Z », « 2D.x » qu'on croise dans `design/` sont 
 - Une question nouvelle va dans `QUESTIONS.md` (numéro Qn suivant, jamais réattribué) ; le plan concerné y renvoie.
   Une fois tranchée, elle passe dans « Tranché » avec la date et le fichier où la règle est écrite.
 - Une décision importante (choix technique, changement de cap) = une note `decisions/00NN-<sujet>.md` (prochain
-  numéro : 0025), au format des existantes (date, statut, problème, options, décision, conséquences).
+  numéro : 0026), au format des existantes (date, statut, problème, options, décision, conséquences).
 - Une idée pas encore décidée va dans `IDEES.md` ; retenue, elle devient une tâche et sort de là.
 - Un worktree par piste (`CLAUDE.md`) ; la colonne ci-dessus dit lequel.

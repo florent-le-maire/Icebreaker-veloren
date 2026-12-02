@@ -1,0 +1,82 @@
+# Jalon IN — Une instance par expédition
+
+*Plan validé par Flo le 2026-12-02.* Worktree `Veloren-instances`, branche `icebreaker-instances`. Décision :
+`decisions/0025-une-instance-par-expedition.md`.
+
+## Pourquoi
+
+La campagne pose 7 emplacements sur une carte de 4 km (`0016`) : nombre de lieux et de groupes borné, lieux
+plafonnés (donjon ~900 blocs, grotte 560), et à l'arrivée on voit le monde se construire. Flo veut un système qui
+passe à l'échelle, sans chercher à économiser l'effort.
+
+## Comment c'est fait
+
+**Un serveur village permanent et un serveur d'instance par expédition.** Le village écrit un **contrat** ; un
+**orchestrateur** lance une instance sur un port libre ; le client change de serveur derrière un écran de
+chargement ; l'instance rend un **résultat** que le village applique, puis elle est détruite. Même code en solo, en
+LAN et en ligne.
+
+| Étape | Ce que le joueur voit | Village | Orchestrateur | Instance |
+|---|---|---|---|---|
+| Choix | La carte du départ, « Partir » | Écrit le contrat | — | — |
+| Compte à rebours | Le village, le décompte | Prévient le groupe | Lance l'instance avec le contrat | Tire le lieu, génère les tronçons de l'arrivée |
+| Départ | Fondu, écran de chargement | Sauve les personnages, envoie le voyage | Répond « prête », donne l'adresse | Charge les personnages |
+| Arrivée | Le voile se lève sur un lieu construit | Fait vivre le village | Surveille | Fait tourner l'expédition |
+| Retour | Fondu, écran de chargement | Recharge les personnages, applique le résultat | Détruit l'instance vide | Écrit le résultat |
+
+Dans l'instance : d'abord un monde générique relu d'un fichier avec un seul emplacement (le code du lieu seul et de
+la remise à neuf), à terme un monde qui n'est que le lieu (IN.9).
+
+Ce qu'on réutilise :
+
+- **Voyage entre serveurs** (V.8) : `ServerGeneral::IcebreakerTravel`, reconnexion avec le même personnage
+  (`voxygen/src/session/mod.rs`, `voxygen/src/icebreaker.rs`), écrans d'étape. Jamais vu de bout en bout en jeu.
+- **Lieu seul** : `icebreaker.ps1 donjon -Site …`, `ensure_running` (`server/src/icebreaker_expedition.rs`).
+- **Dossier de partie commun** (`ICEBREAKER_CAMPAIGN_DIR`) : aucun verrou aujourd'hui, le dernier qui écrit gagne.
+- **Tirage d'un plan** : `world::icebreaker::regenerate_slot` ; la sorte, la place et l'emprise du site sont figées
+  à la création du monde, la graine est tirée au hasard.
+- **Pré-génération** : `create_persister` (`server/src/state_ext.rs`), aujourd'hui au centre de la carte seulement.
+
+## Tâches
+
+- [x] **IN.0 Décision et plan** — décision `0025`, ce plan, ligne du README, architecture de `PLAN.md`. Docs
+  seulement.
+- [ ] **IN.1 Mesures** — temps de démarrage d'un lieu seul (carte générée ou relue, Lg 6, 7, 8, debug et release) ;
+  mémoire d'un serveur à vide ; temps et mémoire de chaque générateur à emprise ×2 et ×4 ; délai entre l'arrivée et
+  les tronçons reçus. *Fin* : un tableau ici, et l'ordre de IN.7 à IN.9 confirmé ou changé.
+- [ ] **IN.2 Contrat d'expédition** — type pur `common/src/icebreaker_contrat.rs` (sorte de lieu, graine,
+  difficulté, profil, espèce, mission, groupe), en RON ; l'instance le lit au lancement (`ICEBREAKER_CONTRAT`) à la
+  place des variables `ICEBREAKER_DONJON_*`, `ICEBREAKER_GROTTE_*`… ; la graine du contrat remplace le tirage au
+  hasard. *Fin* : même contrat, même lieu (test) ; un lieu seul démarre depuis un fichier de contrat.
+- [ ] **IN.3 Orchestrateur** — crate `icebreaker-orchestrateur` : plage de ports, états d'une instance (lancée,
+  prête, occupée, terminée), attribution d'un contrat, en logique pure testée ; branchement mince qui lance
+  `veloren-server-cli` sans console, le surveille et l'arrête. Hébergé par le serveur village ; plage de ports en
+  configuration. *Fin* : deux contrats donnent deux instances sur deux ports, arrêtées une fois vides.
+- [ ] **IN.4 Départ et retour par voyage, en campagne** — `/expedition` → contrat → instance prête → voyage (adresse
+  complète, pas seulement le port) → retour → instance détruite. Plusieurs groupes et plusieurs départs en même
+  temps ; la campagne n'a plus d'emplacements. *Fin* : aller et retour au vrai client sans les mains.
+- [ ] **IN.5 Sauvegarde partagée sûre** — un personnage n'appartient qu'à un serveur à la fois ; seul le village
+  écrit caisse, village, zones, horloge ; l'instance rend un résultat (butin, morts, expérience) que le village
+  applique. *Fin* : règles testées ; deux serveurs sur la même partie, rien de perdu.
+- [ ] **IN.6 Écran de chargement** — fondu au départ et au retour, écrans d'étape pendant le transfert ; l'instance
+  pré-génère les tronçons autour de l'arrivée ; le voile se lève quand ils sont reçus ou après un délai (fonction
+  pure testée, délai en configuration). *Fin* : captures du départ et de l'arrivée, sans monde qui se construit.
+- [ ] **IN.7 Lieux plus grands** — taille du monde de l'instance et emprise données par le contrat et le profil ;
+  un fichier de carte générique commun aux instances ; ni civilisations ni décor de Veloren au-dessus d'un lieu
+  souterrain. *Fin* : un lieu deux fois plus large qu'aujourd'hui, joué.
+- [ ] **IN.8 Instances préchauffées** — site polyvalent (un site Icebreaker dont le contenu est l'un des quatre
+  lieux, emprise maximale réservée) et contrat remis après le lancement. Seulement si IN.1 montre que le démarrage
+  ne tient pas sous le compte à rebours.
+- [ ] **IN.9 Le monde est le lieu** — instance sans la simulation de Veloren. Note de décision à part après IN.1
+  et IN.7.
+- [ ] **IN.10 Pannes et reprise** — instance qui plante : retour au village, contrat gardé ; reconnexion à une
+  instance en cours.
+- [ ] **IN.11 Nettoyage** — retirer les emplacements (`icebreaker_slots`, `SLOT_DISTANCE`, placement dans `civ`,
+  `campagne.ron`), mettre à jour `icebreaker.ps1`, `icebreaker.sh`, le service du VPS, `CLAUDE.md`, le wiki.
+
+Ordre : IN.0 → IN.1 → IN.2 → IN.3 → IN.4 (premier résultat jouable) → IN.5 → IN.6 → IN.7, puis IN.8 à IN.11 selon
+les mesures.
+
+## Mesures (IN.1)
+
+À remplir.

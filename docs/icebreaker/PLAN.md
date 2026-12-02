@@ -65,7 +65,8 @@ Le jeu doit rester lançable après chaque tâche.
 
 - **Un seul serveur pour la campagne** (`0016`, remplace pour ce prototype le processus par instance de `0005`) :
   le village et des emplacements de donjon dans un même monde ; une expédition prend un emplacement libre. Les lieux
-  restent lançables seuls pour tester un donjon.
+  restent lançables seuls pour tester un donjon. **Cible depuis le 2026-12-02** (`0025`, jalon IN,
+  `PLAN-INSTANCES.md`) : un serveur village et un serveur d'instance par expédition, sans emplacements.
 - **Ce qui dure entre les instances** (personnages, inventaires, caisse et entrepôt du village, horloge, traces des
   donjons) vit dans un dossier de **campagne** commun à tous les processus, pas dans le monde d'une instance.
 - Le client passe d'une instance à l'autre en se reconnectant (à la main d'abord, automatiquement ensuite).
