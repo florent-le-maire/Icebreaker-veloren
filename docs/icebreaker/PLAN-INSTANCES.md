@@ -49,7 +49,7 @@ Ce qu'on réutilise :
   mission du donjon, ambiance, groupe), en RON ; une instance lancée avec `ICEBREAKER_CONTRAT=<fichier>` tire le lieu
   de son contrat, et s'arrête si le contrat est illisible. Testé (6 tests ; les quatre lieux lancés depuis un
   contrat : même contrat, même lieu). Les variables du lanceur marchent encore sans contrat (retirées en IN.11) ; le
-  lieu est tiré deux fois au lancement (celui de la carte, puis celui du contrat). Rien à voir en jeu.
+  lieu est tiré deux fois au lancement (celui de la carte, puis celui du contrat). Rien à voir en jeu. — c74cad196b
 - [ ] **IN.3 Orchestrateur** — crate `icebreaker-orchestrateur` : plage de ports, états d'une instance (lancée,
   prête, occupée, terminée), attribution d'un contrat, en logique pure testée ; branchement mince qui lance
   `veloren-server-cli` sans console, avec une carte commune relue d'un fichier (IN.1), le surveille et l'arrête.
