@@ -2467,6 +2467,11 @@ pub fn block_strength(inventory: &Inventory, char_state: &CharacterState) -> f32
             data.static_data.block_strength,
             data.static_data.ability_info.hand,
         ),
+        // Icebreaker : notre garde, au bouclier de la main gauche (GU-6).
+        CharacterState::IcebreakerCoups(data) => (
+            data.block_strength(),
+            Some(crate::states::utils::HandInfo::OffHand),
+        ),
         _ => char_state
             .ability_info()
             .map(|ability| (ability.ability_meta.capabilities, ability.hand))

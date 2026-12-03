@@ -207,6 +207,12 @@ fn main() {
                 let input = comp::InputKind::Primary;
                 client.handle_input(input, true, None, None);
                 touche_tenue = Some((input, std::time::Instant::now()));
+            } else if msg == "!secondaire" {
+                // Icebreaker : tient le clic droit 1,5 s (jalon GU : attaque lourde de la grande
+                // épée, garde de l'épée-bouclier) ; `!etat` dit ensuite le geste et l'endurance.
+                let input = comp::InputKind::Secondary;
+                client.handle_input(input, true, None, None);
+                touche_tenue = Some((input, std::time::Instant::now()));
             } else if msg == "!relever" || msg == "!fouiller" {
                 // Icebreaker : relever le joueur à terre ou fouiller le sac le plus proche
                 // (jalon T).
@@ -354,7 +360,9 @@ fn main() {
                 {
                     // X.8 : le nom, pour voir les recrues de la charrette.
                     let nom = stats.get(entity).map(|s| format!("{:?}", s.name)).unwrap_or_default();
-                    println!("Voisin {nom} en {:?} : haut {:?}", pos.0.map(|e| e.round()), ori.up().map(|e| (e * 10.0).round() / 10.0));
+                    // GU.4 : ses PV, pour voir qu'un coup a porté.
+                    let pv = ecs.read_storage::<comp::Health>().get(entity).map(|h| h.current().round());
+                    println!("Voisin {nom} en {:?} : haut {:?}, PV {pv:?}", pos.0.map(|e| e.round()), ori.up().map(|e| (e * 10.0).round() / 10.0));
                 }
             } else if let Some((action, pos)) = msg.split_once(' ').and_then(|(action, rest)| {
                 let mut xyz = rest.split_whitespace().filter_map(|w| w.parse().ok());

@@ -114,6 +114,8 @@ pub struct Garde {
     pub vitesse_deplacement: f32,
     /// Fenêtre de parade au lever de la garde, en secondes.
     pub parade: f32,
+    /// Dégâts arrêtés par coup, multipliés par la puissance du bouclier (comme `block_strength` de Veloren).
+    pub force: f32,
 }
 
 /// `coups/armes.ron` : quelles mains donnent quel jeu (GU-1).

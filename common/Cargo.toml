@@ -26,6 +26,8 @@ common-base = { package = "veloren-common-base", path = "base" }
 common-i18n = { package = "veloren-common-i18n", path = "i18n" }
 # Icebreaker : la décision de nos ennemis (docs/icebreaker/PLAN-IA.md)
 icebreaker-ia = { path = "../icebreaker-ia" }
+# Icebreaker : le jeu de coups de mêlée (docs/icebreaker/PLAN-GUERRIER.md)
+icebreaker-coups = { path = "../icebreaker-coups" }
 # inline_tweak = { workspace = true }
 
 # Serde

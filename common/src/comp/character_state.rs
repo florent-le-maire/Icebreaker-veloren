@@ -189,6 +189,8 @@ pub enum CharacterState {
     DiveMelee(dive_melee::Data),
     /// Attack that attempts to parry, and if it parries moves to an attack
     RiposteMelee(riposte_melee::Data),
+    /// Icebreaker : notre jeu de coups de mêlée (jalon GU, crate icebreaker-coups)
+    IcebreakerCoups(states::icebreaker_coups::Data),
     /// A series of consecutive, identical attacks that only go through buildup
     /// and recover once for the entire state
     RapidMelee(rapid_melee::Data),
@@ -235,6 +237,7 @@ impl CharacterState {
             | CharacterState::FinisherMelee(_)
             | CharacterState::DiveMelee(_)
             | CharacterState::RiposteMelee(_)
+            | CharacterState::IcebreakerCoups(_)
             | CharacterState::RapidMelee(_)
             | CharacterState::StaticAura(_)
             | CharacterState::LeapRanged(_)
@@ -311,6 +314,7 @@ impl CharacterState {
             | CharacterState::FinisherMelee(_)
             | CharacterState::DiveMelee(_)
             | CharacterState::RiposteMelee(_)
+            | CharacterState::IcebreakerCoups(_)
             | CharacterState::RapidMelee(_)
             | CharacterState::Transform(_)
             | CharacterState::RegrowHead(_)
@@ -363,6 +367,7 @@ impl CharacterState {
             | CharacterState::FinisherMelee(_)
             | CharacterState::DiveMelee(_)
             | CharacterState::RiposteMelee(_)
+            | CharacterState::IcebreakerCoups(_)
             | CharacterState::RapidMelee(_)
             | CharacterState::Transform(_)
             | CharacterState::RegrowHead(_)
@@ -424,6 +429,7 @@ impl CharacterState {
                 | CharacterState::FinisherMelee(_)
                 | CharacterState::DiveMelee(_)
                 | CharacterState::RiposteMelee(_)
+                | CharacterState::IcebreakerCoups(_)
                 | CharacterState::RapidMelee(_)
                 | CharacterState::StaticAura(_)
                 | CharacterState::LeapRanged(_)
@@ -475,6 +481,7 @@ impl CharacterState {
             CharacterState::RiposteMelee(data) => {
                 Some(data.static_data.melee_constructor.blockable)
             },
+            CharacterState::IcebreakerCoups(data) => data.frappe().then_some(true),
             CharacterState::RapidMelee(data) => Some(data.static_data.melee_constructor.blockable),
             CharacterState::LeapRanged(data) => Some(
                 if let Some(melee) = &data.static_data.melee
@@ -547,6 +554,7 @@ impl CharacterState {
                 | CharacterState::FinisherMelee(_)
                 | CharacterState::DiveMelee(_)
                 | CharacterState::RiposteMelee(_)
+                | CharacterState::IcebreakerCoups(_)
                 | CharacterState::RapidMelee(_)
                 | CharacterState::LeapRanged(_)
         )
@@ -597,6 +605,8 @@ impl CharacterState {
             });
         let from_state = match self {
             CharacterState::BasicBlock(c) => c.is_parry(attack_source),
+            // Icebreaker : la parade au lever de notre garde (GU-6).
+            CharacterState::IcebreakerCoups(c) => c.is_parry(attack_source),
             CharacterState::RiposteMelee(c) => {
                 melee
                     && matches!(
@@ -618,6 +628,8 @@ impl CharacterState {
                         Some(StageSection::Buildup | StageSection::Action)
                     )
             },
+            // Icebreaker : notre garde (GU-6).
+            CharacterState::IcebreakerCoups(data) => data.is_block(attack_source),
             _ => self
                 .ability_info()
                 .map(|ability| ability.ability_meta.capabilities)
@@ -642,6 +654,8 @@ impl CharacterState {
             .angle
             .to_radians(),
             CharacterState::RiposteMelee(c) => c.static_data.melee_constructor.angle.to_radians(),
+            // Icebreaker : l'angle de notre garde (GU-6).
+            CharacterState::IcebreakerCoups(c) => c.block_angle(),
             // TODO: Add more here as needed, maybe look into having character state return the
             // melee constructor if it has one and using that?
             _ => 0.0,
@@ -801,6 +815,7 @@ impl CharacterState {
             CharacterState::FinisherMelee(data) => data.behavior(j, output_events),
             CharacterState::DiveMelee(data) => data.behavior(j, output_events),
             CharacterState::RiposteMelee(data) => data.behavior(j, output_events),
+            CharacterState::IcebreakerCoups(data) => data.behavior(j, output_events),
             CharacterState::RapidMelee(data) => data.behavior(j, output_events),
             CharacterState::Transform(data) => data.behavior(j, output_events),
             CharacterState::RegrowHead(data) => data.behavior(j, output_events),
@@ -866,6 +881,7 @@ impl CharacterState {
             CharacterState::FinisherMelee(data) => data.handle_event(j, output_events, action),
             CharacterState::DiveMelee(data) => data.handle_event(j, output_events, action),
             CharacterState::RiposteMelee(data) => data.handle_event(j, output_events, action),
+            CharacterState::IcebreakerCoups(data) => data.handle_event(j, output_events, action),
             CharacterState::RapidMelee(data) => data.handle_event(j, output_events, action),
             CharacterState::Transform(data) => data.handle_event(j, output_events, action),
             CharacterState::RegrowHead(data) => data.handle_event(j, output_events, action),
@@ -926,6 +942,7 @@ impl CharacterState {
             CharacterState::Music(data) => Some(data.static_data.ability_info),
             CharacterState::DiveMelee(data) => Some(data.static_data.ability_info),
             CharacterState::RiposteMelee(data) => Some(data.static_data.ability_info),
+            CharacterState::IcebreakerCoups(data) => Some(data.ability_info),
             CharacterState::RapidMelee(data) => Some(data.static_data.ability_info),
             CharacterState::Transform(data) => Some(data.static_data.ability_info),
             CharacterState::RegrowHead(data) => Some(data.static_data.ability_info),
@@ -978,6 +995,7 @@ impl CharacterState {
             CharacterState::Music(data) => Some(data.stage_section),
             CharacterState::DiveMelee(data) => Some(data.stage_section),
             CharacterState::RiposteMelee(data) => Some(data.stage_section),
+            CharacterState::IcebreakerCoups(data) => Some(data.stage_section()),
             CharacterState::RapidMelee(data) => Some(data.stage_section),
             CharacterState::Transform(data) => Some(data.stage_section),
             CharacterState::RegrowHead(data) => Some(data.stage_section),
@@ -1172,6 +1190,7 @@ impl CharacterState {
                 recover: Some(data.static_data.recover_duration),
                 ..Default::default()
             }),
+            CharacterState::IcebreakerCoups(data) => data.durations(),
             CharacterState::RiposteMelee(data) => Some(DurationsInfo {
                 buildup: Some(data.static_data.buildup_duration),
                 action: Some(data.static_data.swing_duration),
@@ -1260,6 +1279,7 @@ impl CharacterState {
             CharacterState::Music(data) => Some(data.timer),
             CharacterState::DiveMelee(data) => Some(data.timer),
             CharacterState::RiposteMelee(data) => Some(data.timer),
+            CharacterState::IcebreakerCoups(data) => Some(data.timer()),
             CharacterState::RapidMelee(data) => Some(data.timer),
             CharacterState::Transform(data) => Some(data.timer),
             CharacterState::RegrowHead(data) => Some(data.timer),
@@ -1332,6 +1352,14 @@ impl CharacterState {
             CharacterState::Music(_) => &[],
             CharacterState::DiveMelee(_) => &[AttackSource::Melee],
             CharacterState::RiposteMelee(_) => &[AttackSource::Melee],
+            // Icebreaker : un coup de notre jeu est de la mêlée, la garde non.
+            CharacterState::IcebreakerCoups(data) => {
+                if data.frappe() {
+                    &[AttackSource::Melee]
+                } else {
+                    &[]
+                }
+            },
             CharacterState::RapidMelee(_) => &[AttackSource::Melee],
             CharacterState::Transform(_) => &[],
             CharacterState::RegrowHead(_) => &[],

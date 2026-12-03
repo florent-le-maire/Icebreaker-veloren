@@ -121,18 +121,20 @@ poussée : animations à nous (GU.6, GU.7).
 
 ## Tâches
 
-- [ ] **GU.0 Ouvrir la piste** — ce plan, la ligne du jalon dans `README.md`, la décision `0025`, les règles dans
+- [x] **GU.0 Ouvrir la piste** — ce plan, la ligne du jalon dans `README.md`, la décision `0025`, les règles dans
   `design/combat.md` (§ « Sur Veloren » : coups, garde, poussée, zone qui suit la lame, PNJ et endurance).
+  Fait : plan, décision 0025, règles GU-1 à GU-7 dans `design/combat.md`. (`37fba9be`)
 
-- [ ] **GU.1 Le format des jeux de coups** (TDD) — crate `icebreaker-coups` (membre du workspace, dépendance de
+- [x] **GU.1 Le format des jeux de coups** (TDD) — crate `icebreaker-coups` (membre du workspace, dépendance de
   `common`), `donnees.rs`, `peuple.rs`, les quatre fichiers RON avec les réglages de départ.
   Tests : `grande_epee_et_epee_bouclier_se_chargent` (lit les vrais fichiers, `valider` OK, 3 coups légers chacun,
   lourd pour la grande épée, garde et `depuis_garde` pour l'épée-bouclier) ; `valider_refuse_un_temps_nul` ;
   `valider_refuse_un_enchainement_vide` ; `armes_trouve_le_jeu_selon_les_mains` (`("Sword","Two")`, aucune →
   `grande_epee` ; `("Sword","One")`, `Shield` → `epee_bouclier` ; `("Axe","Two")` → `None`) ;
   `un_peuple_plus_lent_allonge_les_temps` (vitesse 0,8 → préparation ÷ 0,8) ; `race_absente_vaut_un`.
+  Fait : 9 tests verts. (`e2cc2848`)
 
-- [ ] **GU.2 La zone qui suit la lame** (TDD, `forme.rs`).
+- [x] **GU.2 La zone qui suit la lame** (TDD, `forme.rs`).
   Tests (règle citée : « la zone suit la lame, un slash gauche→droite atteint d'abord l'ennemi à gauche ») :
   `slash_gauche_droite_touche_la_gauche_avant_la_droite` (cible à −60° touchée à 0,25, cible à +60° pas encore,
   toutes deux à 1,0) ; `slash_droite_gauche_inverse` ; `arc_ne_touche_pas_au_dessus` (cible 3 blocs plus haut) ;
@@ -140,8 +142,9 @@ poussée : animations à nous (GU.6, GU.7).
   touchée) ; `estoc_touche_loin_et_etroit` (portée 4 touchée à 1,0, pas à 0,3 ; décalée de 1 sur le côté jamais) ;
   `gros_corps_touche_plus_tot` (rayon de la cible compté) ; `segments_suivent_l_avancement` (à 0,5 l'arc dessiné
   couvre la moitié de l'angle).
+  Fait : 10 tests verts. (`8cc3104f`)
 
-- [ ] **GU.3 Le déroulé d'un coup** (TDD, `deroule.rs`). Règles : phases dans l'ordre ; un clic pendant la frappe ou
+- [x] **GU.3 Le déroulé d'un coup** (TDD, `deroule.rs`). Règles : phases dans l'ordre ; un clic pendant la frappe ou
   la fenêtre `enchainer` lance le coup suivant après la frappe ; après le dernier coup on repart du premier ; lourd :
   l'endurance coule de `endurance_par_seconde` tant que le clic droit est tenu, le coup part au relâchement, quand la
   charge atteint `charge_max` ou quand l'endurance est vide ; garde : tenue tant que le clic droit l'est ; clic gauche
@@ -152,6 +155,7 @@ poussée : animations à nous (GU.6, GU.7).
   `endurance_par_seconde × temps`) ; `endurance_vide_fait_partir_le_coup` ; `charge_plafonnee` ;
   `garde_tenue_tant_que_clic_droit` ; `clic_gauche_en_garde_pousse` ; `endurance_vide_pas_de_coup` (règle EN : un coup part
   tant qu'il reste de l'endurance ; `commencer` avec 0 → `None`, avec 1 → un coup).
+  Fait : 15 tests verts. (`1d40e7c0`)
 
 - [ ] **GU.4 Le jeu de coups en jeu** — `common/src/icebreaker_coups.rs` (charge `coups/*` par `assets`,
   `jeu_en_main(inventory) -> Option<Arc<JeuDeCoups>>`), `CharacterAbility::IcebreakerCoups { jeu: String }` rendu par

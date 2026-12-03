@@ -21,6 +21,8 @@ pub mod finisher_melee;
 pub mod glide;
 pub mod glide_wield;
 pub mod idle;
+// Icebreaker : notre jeu de coups de mêlée (jalon GU).
+pub mod icebreaker_coups;
 pub mod interact;
 pub mod leap_explosion_shockwave;
 pub mod leap_melee;

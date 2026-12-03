@@ -47,6 +47,8 @@ pub mod icebreaker_destruction;
 pub mod icebreaker_minerais;
 // Icebreaker : l'endurance des joueurs façon FromSoftware (jalon EN).
 pub mod icebreaker_endurance;
+// Icebreaker : le jeu de coups de mêlée, crate icebreaker-coups (jalon GU).
+pub mod icebreaker_jeu_coups;
 // Icebreaker : les zones d'expédition, leur niveau, leur XP et le lot (jalon ZO).
 pub mod icebreaker_zones;
 // Icebreaker IN.2 : le contrat d'une expédition, lu par son serveur d'instance.

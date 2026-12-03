@@ -1,0 +1,165 @@
+//! Icebreaker : le jeu de coups branché dans Veloren (jalon GU, `docs/icebreaker/PLAN-GUERRIER.md`,
+//! décision 0025). La logique (phases, zone, peuples) est dans le crate pur `icebreaker-coups` ; ici :
+//! charger `assets/icebreaker/coups/`, trouver le jeu des mains tenues, construire le `Melee` d'un coup.
+
+use crate::{
+    assets::{AssetExt, Ron},
+    combat,
+    comp::{
+        Melee, MeleeConstructor, MeleeConstructorKind,
+        ability::Dodgeable,
+        inventory::{Inventory, slot::EquipSlot},
+        item::{ItemKind, tool::Stats},
+        melee::{IcebreakerZone, MultiTarget},
+    },
+    states::utils::AbilityInfo,
+};
+pub use ::icebreaker_coups as coups;
+use ::icebreaker_coups::{Action, Armes, Coup, Forme, JeuDeCoups};
+use std::{collections::HashMap, sync::Arc, sync::OnceLock};
+
+/// Les jeux de coups lus au lancement.
+pub struct Registre {
+    armes: Armes,
+    jeux: HashMap<String, Arc<JeuDeCoups>>,
+}
+
+/// Le registre, lu une fois (vide si les fichiers manquent : tout le monde garde le combat de Veloren).
+pub fn registre() -> &'static Registre {
+    static REGISTRE: OnceLock<Registre> = OnceLock::new();
+    REGISTRE.get_or_init(|| {
+        let armes = Ron::<Armes>::load("icebreaker.coups.armes")
+            .map(|a| a.read().0.clone())
+            .unwrap_or(Armes { jeux: Vec::new() });
+        let mut jeux = HashMap::new();
+        for entree in &armes.jeux {
+            match Ron::<JeuDeCoups>::load(&format!("icebreaker.coups.{}", entree.jeu)) {
+                Ok(jeu) => {
+                    let jeu = jeu.read().0.clone();
+                    if let Err(e) = jeu.valider() {
+                        tracing::warn!("Icebreaker : jeu de coups {} refusé : {e}", entree.jeu);
+                        continue;
+                    }
+                    jeux.insert(entree.jeu.clone(), Arc::new(jeu));
+                },
+                Err(e) => tracing::warn!("Icebreaker : jeu de coups {} illisible : {e}", entree.jeu),
+            }
+        }
+        Registre { armes, jeux }
+    })
+}
+
+impl Registre {
+    pub fn jeu(&self, nom: &str) -> Option<Arc<JeuDeCoups>> { self.jeux.get(nom).cloned() }
+
+    /// Le nom du jeu de coups des mains tenues (GU-1), ou `None` : combat de Veloren.
+    pub fn nom_en_main(&self, inventaire: Option<&Inventory>) -> Option<&str> {
+        let inventaire = inventaire?;
+        let outil = |slot| {
+            inventaire
+                .equipped(slot)
+                .and_then(|objet| match &*objet.kind() {
+                    ItemKind::Tool(outil) => Some((outil.kind, outil.hands)),
+                    _ => None,
+                })
+        };
+        let (droite, mains) = outil(EquipSlot::ActiveMainhand)?;
+        let gauche = outil(EquipSlot::ActiveOffhand).map(|(kind, _)| format!("{kind:?}"));
+        let nom = self.armes.jeu_pour(
+            (&format!("{droite:?}"), &format!("{mains:?}")),
+            gauche.as_deref(),
+        )?;
+        self.jeux.contains_key(nom).then_some(nom)
+    }
+}
+
+/// Les stats de l'arme de main droite (comme pour une capacité de Veloren).
+pub fn stats_arme(inventaire: Option<&Inventory>) -> Stats {
+    inventaire
+        .and_then(|i| i.equipped(EquipSlot::ActiveMainhand))
+        .and_then(|objet| match &*objet.kind() {
+            ItemKind::Tool(outil) => Some(outil.stats(objet.stats_durability_multiplier())),
+            _ => None,
+        })
+        .unwrap_or_else(Stats::one)
+}
+
+/// Le `Melee` d'un coup qui frappe : dégâts, équilibre et poussée de Veloren (garde, parade, poise), zone à
+/// nous (`zone`, que `melee.rs` balaie de `debut` à `debut + duree`). `charge` : 0 à 1 pour l'attaque lourde.
+#[expect(clippy::too_many_arguments)]
+pub fn melee(
+    coup: &Coup,
+    action: Action,
+    bonus_charge: f32,
+    stats: Stats,
+    precision: f32,
+    ability_info: AbilityInfo,
+    debut: f64,
+    duree: f32,
+) -> Melee {
+    let degats = coup.degats * (1.0 + bonus_charge);
+    let (damage, poise, knockback, energy_regen) = (degats, coup.equilibre, coup.poussee, 0.0);
+    let kind = match (&coup.zone, action) {
+        (_, Action::DepuisGarde) => MeleeConstructorKind::Bash {
+            damage,
+            poise,
+            knockback,
+            energy_regen,
+        },
+        (Forme::Estoc { .. }, _) => MeleeConstructorKind::Stab {
+            damage,
+            poise,
+            knockback,
+            energy_regen,
+        },
+        _ => MeleeConstructorKind::Slash {
+            damage,
+            poise,
+            knockback,
+            energy_regen,
+        },
+    };
+    let constructeur = MeleeConstructor {
+        kind,
+        scaled: None,
+        range: coup.zone.portee(),
+        angle: 180.0,
+        multi_target: Some(MultiTarget::Normal),
+        damage_effect: None,
+        attack_effect: None,
+        dodgeable: Dodgeable::Roll,
+        blockable: true,
+        simultaneous_hits: 1,
+        custom_combo: Default::default(),
+        precision_flank_multipliers: Default::default(),
+        precision_flank_invert: false,
+    };
+    let mut melee = constructeur
+        .adjusted_by_stats(stats)
+        .create_melee(precision, ability_info);
+    melee.sustained = true;
+    melee.icebreaker_zone = Some(IcebreakerZone {
+        forme: coup.zone.clone(),
+        debut,
+        duree: duree.max(0.001),
+    });
+    melee
+}
+
+/// Précision du porteur (comme les capacités de Veloren).
+pub fn precision(inventaire: Option<&Inventory>, msm: &crate::comp::item::MaterialStatManifest) -> f32 {
+    combat::compute_precision_mult(inventaire, msm)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn icebreaker_jeu_coups_les_deux_armes_sont_chargees() {
+        // GU-1 : chaque jeu nommé dans armes.ron est lu et valide.
+        let r = registre();
+        assert!(r.jeu("grande_epee").is_some());
+        assert!(r.jeu("epee_bouclier").is_some());
+    }
+}

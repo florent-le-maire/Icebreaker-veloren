@@ -9154,6 +9154,7 @@ dependencies = [
  "enumset",
  "fxhash",
  "hashbrown 0.17.1",
+ "icebreaker-coups",
  "icebreaker-ia",
  "indexmap 2.14.2",
  "inline_tweak",

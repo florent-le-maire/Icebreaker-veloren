@@ -182,6 +182,8 @@ impl<'a> System<'a> for Sys {
                 | CharacterState::FinisherMelee(_)
                 | CharacterState::DiveMelee(_)
                 | CharacterState::RiposteMelee(_)
+                // Icebreaker : pas de remontée pendant un coup ni en garde (jalon GU).
+                | CharacterState::IcebreakerCoups(_)
                 | CharacterState::RapidMelee(_)
                 | CharacterState::StaticAura(_)
                 | CharacterState::Roll(_)

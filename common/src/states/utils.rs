@@ -1462,6 +1462,14 @@ fn handle_ability(
     output_events: &mut OutputEvents,
     input: InputKind,
 ) -> bool {
+    // Icebreaker : des mains qui ont un jeu de coups jouent nos coups au clic gauche, au clic droit et à
+    // la garde (jalon GU, `assets/icebreaker/coups/`) ; les touches 1 à 3 et la roulade restent à part.
+    if !data.character.is_glide_wielded()
+        && let Some(etat) = crate::states::icebreaker_coups::Data::commencer(data, input)
+    {
+        update.character = etat;
+        return true;
+    }
     if let Some(ability_input) = input.into()
         // Icebreaker : un personnage du registre lance nos compétences sur les touches 1 à 3
         // (jalon A, `icebreaker_competences::resoudre`) ; tout le reste suit Veloren.

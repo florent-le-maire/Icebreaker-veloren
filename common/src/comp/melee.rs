@@ -28,6 +28,18 @@ pub struct Melee {
     pub dodgeable: Dodgeable,
     pub sustained: bool,
     pub hit_entities: Vec<Uid>,
+    /// Icebreaker : la zone d'un coup de notre jeu de coups (jalon GU) ; à la place du cône quand elle est là.
+    #[serde(default)]
+    pub icebreaker_zone: Option<IcebreakerZone>,
+}
+
+/// Icebreaker : la zone d'un coup qui suit la lame (GU-3) : `melee.rs` en balaie la part de `debut` à
+/// `debut + duree` (heure du jeu, en secondes).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct IcebreakerZone {
+    pub forme: ::icebreaker_coups::Forme,
+    pub debut: f64,
+    pub duree: f32,
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -418,6 +430,7 @@ impl MeleeConstructor {
             dodgeable: self.dodgeable,
             sustained: false,
             hit_entities: Vec::new(),
+            icebreaker_zone: None,
         }
     }
 

@@ -741,6 +741,11 @@ impl From<&CharacterState> for CharacterAbilityType {
             CharacterState::BasicAura(_) => Self::BasicAura,
             CharacterState::SelfBuff(_) => Self::SelfBuff,
             CharacterState::Music(data) => Self::Music(data.stage_section),
+            // Icebreaker : nos coups sonnent comme une suite d'épée, notre garde comme une garde.
+            CharacterState::IcebreakerCoups(data) if data.frappe() => {
+                Self::ComboMelee2(data.stage_section())
+            },
+            CharacterState::IcebreakerCoups(_) => Self::BasicBlock,
             CharacterState::Idle(_)
             | CharacterState::Crawl
             | CharacterState::Climb(_)

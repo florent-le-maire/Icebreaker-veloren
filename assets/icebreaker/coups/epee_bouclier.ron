@@ -1,6 +1,6 @@
 // Icebreaker GU-6 : le jeu de coups de l'épée et du bouclier (crate icebreaker-coups, PLAN-GUERRIER.md,
 // design/combat.md). Format : voir grande_epee.ron. garde : angle total couvert (degrés), vitesse de déplacement,
-// fenêtre de parade au lever (s) ; le coût d'un coup arrêté est celui de endurance.ron (EN.3).
+// fenêtre de parade au lever (s), force (dégâts arrêtés par coup × puissance du bouclier, comme Veloren) ; le coût d'un coup arrêté est celui de endurance.ron (EN.3).
 // depuis_garde : clic gauche pendant la garde, la poussée au bouclier.
 #![enable(implicit_some)]
 (
@@ -10,7 +10,7 @@
             nom: "Slash gauche-droite",
             preparation: 0.30, frappe: 0.15, recuperation: 0.40, enchainer: 0.30,
             zone: Arc(portee: 2.4, angle: 120.0, hauteur: 1.2, sens: GaucheDroite),
-            degats: 5.0, equilibre: 5.0, poussee: 0.0, endurance: 15.0, avance: 0.5,
+            degats: 5.0, equilibre: 5.0, poussee: 0.0, endurance: 15.0, avance: 0.1,
             vitesse_deplacement: 0.6,
             animation: (id: "common.abilities.sword.basic_cross_cut", etape: 0),
         ),
@@ -18,7 +18,7 @@
             nom: "Slash droite-gauche",
             preparation: 0.25, frappe: 0.15, recuperation: 0.40, enchainer: 0.30,
             zone: Arc(portee: 2.4, angle: 120.0, hauteur: 1.2, sens: DroiteGauche),
-            degats: 5.0, equilibre: 5.0, poussee: 0.0, endurance: 15.0, avance: 0.5,
+            degats: 5.0, equilibre: 5.0, poussee: 0.0, endurance: 15.0, avance: 0.1,
             vitesse_deplacement: 0.6,
             animation: (id: "common.abilities.sword.basic_cross_cut", etape: 1),
         ),
@@ -26,17 +26,17 @@
             nom: "Estoc",
             preparation: 0.35, frappe: 0.15, recuperation: 0.50, enchainer: 0.25,
             zone: Estoc(portee: 4.0, largeur: 0.6),
-            degats: 7.0, equilibre: 8.0, poussee: 2.0, endurance: 20.0, avance: 1.0,
+            degats: 7.0, equilibre: 8.0, poussee: 2.0, endurance: 20.0, avance: 0.25,
             vitesse_deplacement: 0.5,
             animation: (id: "common.abilities.sword.basic_skewer", etape: 0),
         ),
     ],
-    garde: (angle: 120.0, vitesse_deplacement: 0.5, parade: 0.2),
+    garde: (angle: 120.0, vitesse_deplacement: 0.5, parade: 0.2, force: 10.0),
     depuis_garde: (
         nom: "Poussée au bouclier",
         preparation: 0.25, frappe: 0.15, recuperation: 0.45, enchainer: 0.0,
         zone: Arc(portee: 1.8, angle: 90.0, hauteur: 1.5, sens: GaucheDroite),
-        degats: 2.0, equilibre: 25.0, poussee: 15.0, endurance: 15.0, avance: 0.5,
+        degats: 2.0, equilibre: 25.0, poussee: 15.0, endurance: 15.0, avance: 0.1,
         vitesse_deplacement: 0.4,
         animation: (id: "icebreaker.coups.epee_bouclier.poussee", etape: 0),
     ),

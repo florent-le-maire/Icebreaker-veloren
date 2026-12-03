@@ -187,13 +187,35 @@ impl<'a> System<'a> for Sys {
                     Dodgeable::No => false,
                 };
 
-                // Check if it is a hit
-                let hit = attacker != target
-                    && !health_b.is_dead
+                // Icebreaker : un coup de notre jeu de coups a sa zone, qui suit la lame (GU-3), à la
+                // place du cône de Veloren (crate icebreaker-coups).
+                let dans_la_zone = if let Some(zone) = &melee_attack.icebreaker_zone {
+                    let avancement =
+                        ((read_data.time.0 - zone.debut) as f32 / zone.duree).clamp(0.0, 1.0);
+                    let devant: Vec2<f32> =
+                        Vec2::from(look_dir).try_normalized().unwrap_or(Vec2::unit_y());
+                    let droite = Vec2::new(devant.y, -devant.x);
+                    let d = pos_b.0 - pos.0;
+                    let origine_z = 0.5 * height;
+                    let cible = common::icebreaker_jeu_coups::coups::Cible {
+                        pos: Vec3::new(
+                            Vec2::from(d).dot(droite),
+                            Vec2::from(d).dot(devant),
+                            d.z - origine_z,
+                        ) / scale,
+                        rayon: rad_b / scale,
+                        hauteur: height_b / scale,
+                    };
+                    common::icebreaker_jeu_coups::coups::touche(&zone.forme, avancement, &cible)
+                } else {
                     // Spherical wedge shaped attack field
-                    && pos.0.distance_squared(pos_b.0) < (rad + rad_b + scale * melee_attack.range).powi(2)
+                    pos.0.distance_squared(pos_b.0) < (rad + rad_b + scale * melee_attack.range).powi(2)
                     && (melee_z_range.contains(&pos_b.0.z) || melee_z_range.contains(&(pos_b.0.z + body_b.height())) || (pos_b.0.z..(pos_b.0.z + body_b.height())).contains(&melee_z))
-                    && ori2.angle_between(pos_b2 - pos2) < melee_attack.max_angle + (rad_b / pos2.distance(pos_b2)).atan();
+                    && ori2.angle_between(pos_b2 - pos2) < melee_attack.max_angle + (rad_b / pos2.distance(pos_b2)).atan()
+                };
+
+                // Check if it is a hit
+                let hit = attacker != target && !health_b.is_dead && dans_la_zone;
 
                 //Check if target is behind a wall
                 let attacker_cylinder = Cylinder {

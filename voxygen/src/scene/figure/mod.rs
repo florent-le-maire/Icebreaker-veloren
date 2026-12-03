@@ -1857,6 +1857,70 @@ impl FigureMgr {
                             skeleton_attr,
                         )
                     },
+                    // Icebreaker : notre jeu de coups (jalon GU) : l'animation du coup courant, calée sur
+                    // nos phases (l'avancement de la frappe est celui de la zone qui touche).
+                    CharacterState::IcebreakerCoups(s) => {
+                        let jeu = s.jeu_de_coups();
+                        let coup = jeu.as_ref().and_then(|j| s.deroule.coup(j));
+                        let stage_section = Some(s.stage_section());
+                        let progress = jeu.as_ref().map_or(0.0, |j| {
+                            if s.deroule.phase == common::icebreaker_jeu_coups::coups::Phase::Garde {
+                                s.deroule.temps
+                            } else {
+                                s.deroule.avancement(j)
+                            }
+                        });
+                        match coup {
+                            Some(coup)
+                                if s.deroule.action
+                                    != common::icebreaker_jeu_coups::coups::Action::Lourd =>
+                            {
+                                anim::character::MultiAction::update_skeleton(
+                                    &target_base,
+                                    anim::character::MultiActionDependency {
+                                        ability_id: Some(coup.animation.id.as_str()),
+                                        stage_section,
+                                        ability_info: character.ability_info(),
+                                        current_action: coup.animation.etape,
+                                        max_actions: None,
+                                        move_dir,
+                                        orientation,
+                                        look_dir,
+                                        velocity: rel_vel,
+                                        is_riding,
+                                        last_ori,
+                                    },
+                                    progress,
+                                    &mut state_animation_rate,
+                                    skeleton_attr,
+                                )
+                            },
+                            _ => {
+                                let ability_id = match coup {
+                                    Some(coup) => coup.animation.id.as_str(),
+                                    None => "common.abilities.shield.basic_guard",
+                                };
+                                anim::character::BasicAction::update_skeleton(
+                                    &target_base,
+                                    anim::character::BasicActionDependency {
+                                        ability_id: Some(ability_id),
+                                        hands,
+                                        stage_section,
+                                        ability_info: character.ability_info(),
+                                        velocity: rel_vel,
+                                        last_ori,
+                                        orientation,
+                                        look_dir,
+                                        look_dir_override: None,
+                                        is_riding,
+                                    },
+                                    progress,
+                                    &mut state_animation_rate,
+                                    skeleton_attr,
+                                )
+                            },
+                        }
+                    },
                     CharacterState::ComboMelee2(_)
                     | CharacterState::RapidRanged(_)
                     | CharacterState::RapidMelee(_) => {
