@@ -239,3 +239,30 @@ fn avancement_dans_la_phase() {
     pendant(&mut d, &jeu, c.preparation / 2.0, entrees(false, false));
     assert!((d.avancement(&jeu) - 0.5).abs() < 0.05);
 }
+
+// GU.5 : le texte du debug dit le coup, la phase, le temps écoulé sur la durée (ms) et si l'enchaînement est ouvert.
+#[test]
+fn texte_debug_dit_coup_phase_et_temps() {
+    let jeu = lire("grande_epee");
+    let c = jeu.leger[0].clone();
+    let mut d = Deroule::commencer(&jeu, false, 100.0).unwrap();
+    pendant(&mut d, &jeu, c.preparation + c.frappe + 0.1, entrees(false, false));
+    let t = d.texte_debug(&jeu);
+    assert!(t.starts_with(&c.nom), "{t}");
+    assert!(t.contains("récupération"), "{t}");
+    assert!(t.contains(&format!("/{} ms", (c.recuperation * 1000.0).round())), "{t}");
+    assert!(t.contains("enchaîner"), "fenêtre ouverte : {t}");
+    pendant(&mut d, &jeu, c.enchainer, entrees(false, false));
+    assert!(!d.texte_debug(&jeu).contains("enchaîner"));
+}
+
+#[test]
+fn texte_debug_de_la_garde() {
+    let jeu = lire("epee_bouclier");
+    let mut d = Deroule::commencer(&jeu, true, 100.0).unwrap();
+    d.avancer(&jeu, DT, &entrees(false, true));
+    assert!(d.texte_debug(&jeu).contains("parade"));
+    pendant(&mut d, &jeu, 1.0, entrees(false, true));
+    let t = d.texte_debug(&jeu);
+    assert!(t.starts_with("Garde") && !t.contains("parade"), "{t}");
+}

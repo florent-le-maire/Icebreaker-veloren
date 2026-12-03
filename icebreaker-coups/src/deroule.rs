@@ -226,6 +226,39 @@ impl Deroule {
         (self.temps / duree).clamp(0.0, 1.0)
     }
 
+    /// Une ligne pour le debug (GU.5) : coup, phase, temps écoulé / durée en ms, fenêtre d'enchaînement.
+    pub fn texte_debug(&self, jeu: &JeuDeCoups) -> String {
+        let ms = |s: f32| (s * 1000.0).round();
+        let Some(coup) = self.coup(jeu) else {
+            let parade = jeu.garde.as_ref().is_some_and(|g| self.temps < g.parade);
+            return format!(
+                "Garde — {} ms{}",
+                ms(self.temps),
+                if parade { " — parade" } else { "" }
+            );
+        };
+        let (phase, duree) = match self.phase {
+            Phase::Preparation => ("préparation", coup.preparation),
+            Phase::Frappe => ("frappe", coup.frappe),
+            Phase::Recuperation => ("récupération", coup.recuperation),
+            Phase::Charge => ("charge", jeu.lourd.as_ref().map_or(0.0, |l| l.charge_max)),
+            Phase::Garde | Phase::Fini => ("fin", 0.0),
+        };
+        let enchainer = matches!(self.action, Action::Leger(_))
+            && match self.phase {
+                Phase::Frappe => true,
+                Phase::Recuperation => self.temps <= coup.enchainer,
+                _ => false,
+            };
+        format!(
+            "{} — {phase} — {}/{} ms{}",
+            coup.nom,
+            ms(self.temps),
+            ms(duree),
+            if enchainer { " — enchaîner" } else { "" }
+        )
+    }
+
     fn passer(&mut self, action: Action, phase: Phase) {
         self.action = action;
         self.phase = phase;

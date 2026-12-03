@@ -1,6 +1,8 @@
 pub mod camera;
 pub mod debug;
 pub mod figure;
+// Icebreaker : voir les zones de nos coups (jalon GU).
+mod icebreaker_coups;
 pub mod lod;
 pub mod math;
 pub mod particle;
@@ -1788,6 +1790,21 @@ impl Scene {
             }
             keep
         });
+    }
+
+    /// Icebreaker : les zones des coups de notre jeu de coups, avec « Afficher les hitboxes » (GU.5).
+    pub fn icebreaker_zones_coups(
+        &mut self,
+        client: &Client,
+        settings: &Settings,
+        traits: &mut Vec<DebugShapeId>,
+    ) {
+        icebreaker_coups::maintenir_zones(
+            &mut self.debug,
+            client,
+            settings.interface.toggle_hitboxes,
+            traits,
+        );
     }
 
     pub fn maintain_debug_vectors(&mut self, client: &Client, lines: &mut PlayerDebugLines) {

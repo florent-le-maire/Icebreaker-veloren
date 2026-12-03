@@ -157,7 +157,7 @@ poussée : animations à nous (GU.6, GU.7).
   tant qu'il reste de l'endurance ; `commencer` avec 0 → `None`, avec 1 → un coup).
   Fait : 15 tests verts. (`1d40e7c0`)
 
-- [ ] **GU.4 Le jeu de coups en jeu** — `common/src/icebreaker_coups.rs` (charge `coups/*` par `assets`,
+- [x] **GU.4 Le jeu de coups en jeu** — `common/src/icebreaker_coups.rs` (charge `coups/*` par `assets`,
   `jeu_en_main(inventory) -> Option<Arc<JeuDeCoups>>`), `CharacterAbility::IcebreakerCoups { jeu: String }` rendu par
   `handle_ability` pour Primary/Secondary quand les mains ont un jeu (avant `activate_ability`, comme
   `icebreaker_competences::resoudre`), `CharacterState::IcebreakerCoups(states::icebreaker_coups::Data)` dans tous les
@@ -174,14 +174,16 @@ poussée : animations à nous (GU.6, GU.7).
   (`jeu_en_main` trouve la grande épée pour `common.items.weapons.sword.starter` à deux mains). Vérifier : serveur
   `entrainement` lancé, client texte `/entrainement arme grande_epee`, `!frapper`, `!etat` (état `IcebreakerCoups`,
   endurance qui baisse) ; mannequin touché.
+  Fait : vérifié au client texte (coups, endurance, mannequins touchés une fois par coup, garde) ; `avance` divisée par 4. Non vu en jeu : élan, ralentissement et garde contre un vrai coup, poussée. (`93e258cc`)
 
-- [ ] **GU.5 Voir les coups** — réglage client `icebreaker_zones_coups` (case « Zones des coups » sous « hitboxes »,
+- [x] **GU.5 Voir les coups** — réglage client `icebreaker_zones_coups` (case « Zones des coups » sous « hitboxes »,
   onglet Interface) ; commande `/entrainement coups` qui la bascule (côté client si possible, sinon message
   serveur). `voxygen/src/scene/mod.rs`, à côté de `maintain_debug_hitboxes` : pour chaque entité en `IcebreakerCoups`,
   `zone_en_segments` → `DebugShape::Line` ; jaune préparation (zone entière), rouge frappe (part balayée), bleu
   récupération, vert garde (angle couvert) ; cible touchée en blanc 0,2 s. Au-dessus de la tête (`hud/overhead.rs`) :
   « nom — phase — 120/450 ms — enchaîner ». Pas de TDD (rendu). Vérifier : client lancé (avec l'accord de Flo),
   `/time_scale 0.2`, capture de chaque coup des deux armes.
+  Fait : zones et texte au-dessus de la tête avec la case « Afficher les hitboxes » existante (pas de case ni de commande à part, pas de flash blanc) ; `texte_debug` testé. Non vu en jeu : tout le rendu (client non ouvert).
 
 - [ ] **GU.6 Animations de la grande épée** — `figure/mod.rs` : `CharacterState::IcebreakerCoups` → `MultiAction`
   (léger, `current_action = etape`) ou `BasicAction` (lourd), `ability_id = animation.id`, `stage_section` et

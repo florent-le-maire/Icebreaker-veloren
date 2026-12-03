@@ -2598,7 +2598,21 @@ impl Hud {
                         let icebreaker_verrouille = info
                             .icebreaker_lock_target
                             .is_some_and(|(cible, ..)| cible == entity);
+                        // Icebreaker : avec « Afficher les hitboxes », le coup en cours de chacun, moi
+                        // compris (GU.5).
+                        let icebreaker_coup = global_state
+                            .settings
+                            .interface
+                            .toggle_hitboxes
+                            .then(|| match char_states.get(entity) {
+                                Some(comp::CharacterState::IcebreakerCoups(s)) => s
+                                    .jeu_de_coups()
+                                    .map(|jeu| s.deroule.texte_debug(&jeu)),
+                                _ => None,
+                            })
+                            .flatten();
                         let display_overhead_info = icebreaker_verrouille
+                            || icebreaker_coup.is_some()
                             || !is_me
                             && (is_mount.is_none()
                                 || health.is_none_or(overhead::should_show_healthbar))
@@ -2655,6 +2669,7 @@ impl Hud {
                                 )
                             },
                             icebreaker_verrouille,
+                            icebreaker_coup,
                         });
                         // Only render bubble if nearby or if its me and setting is on
                         let bubble = if (dist_sqr < SPEECH_BUBBLE_RANGE.powi(2) && !is_me)

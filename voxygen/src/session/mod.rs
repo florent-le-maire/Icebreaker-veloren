@@ -172,6 +172,8 @@ pub struct SessionState {
     lines: PlayerDebugLines,
     tracks: HashMap<Vec2<i32>, Vec<DebugShapeId>>,
     gizmos: Vec<(DebugShapeId, common::resources::Time, bool)>,
+    /// Icebreaker : traits des zones de nos coups (GU.5).
+    icebreaker_zones: Vec<DebugShapeId>,
 }
 
 /// Represents an active game session (i.e., the one being played).
@@ -282,6 +284,7 @@ impl SessionState {
             hitboxes: HashMap::new(),
             metadata,
             tracks: HashMap::new(),
+            icebreaker_zones: Vec::new(),
             lines: Default::default(),
             gizmos: Vec::new(),
         }
@@ -345,6 +348,9 @@ impl SessionState {
             &mut self.tracks,
             &mut self.gizmos,
         );
+        // Icebreaker : les zones de nos coups (GU.5).
+        self.scene
+            .icebreaker_zones_coups(&client, &global_state.settings, &mut self.icebreaker_zones);
         self.scene.maintain_debug_vectors(&client, &mut self.lines);
         let pos = client.position().unwrap_or_default();
 

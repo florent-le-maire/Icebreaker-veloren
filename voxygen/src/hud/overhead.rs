@@ -64,6 +64,10 @@ widget_ids! {
         interaction_hints_action,
         interaction_hints_input,
         interaction_hints_bg,
+
+        // Icebreaker : le coup en cours, en debug (GU.5)
+        icebreaker_coup_bg,
+        icebreaker_coup,
     }
 }
 
@@ -80,6 +84,8 @@ pub struct Info<'a> {
     pub icebreaker_a_terre: Option<(f64, f32)>,
     /// Icebreaker : la cible verrouillée garde sa barre de vie et son nom, même à pleine vie (N.7).
     pub icebreaker_verrouille: bool,
+    /// Icebreaker : le coup en cours (coup, phase, temps), avec « Afficher les hitboxes » (GU.5).
+    pub icebreaker_coup: Option<String>,
 }
 
 /// Determines whether to show the healthbar
@@ -173,6 +179,7 @@ impl Widget for Overhead<'_> {
             marked,
             icebreaker_a_terre,
             icebreaker_verrouille,
+            ref icebreaker_coup,
         }) = self.info
         {
             // Used to set healthbar colours based on hp_percentage
@@ -284,6 +291,23 @@ impl Widget for Overhead<'_> {
                         .middle_of(id)
                         .set(timer_id, ui);
                     });
+            }
+            // Icebreaker : le coup en cours, au-dessus du nom (GU.5).
+            if let Some(coup) = icebreaker_coup {
+                Text::new(coup)
+                    .font_id(self.fonts.cyri.conrod_id)
+                    .font_size(16)
+                    .color(Color::Rgba(0.0, 0.0, 0.0, 1.0))
+                    .x_y(-1.0, name_y + 27.0)
+                    .parent(id)
+                    .set(state.ids.icebreaker_coup_bg, ui);
+                Text::new(coup)
+                    .font_id(self.fonts.cyri.conrod_id)
+                    .font_size(16)
+                    .color(Color::Rgba(1.0, 0.85, 0.3, 1.0))
+                    .x_y(0.0, name_y + 28.0)
+                    .parent(id)
+                    .set(state.ids.icebreaker_coup, ui);
             }
             // Name
             Text::new(name.as_deref().unwrap_or(""))
