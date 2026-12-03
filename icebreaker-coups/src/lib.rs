@@ -5,10 +5,12 @@
 //! (`common`), l'IA (`icebreaker-ia`) et le debug (`voxygen`) lisent tous ces mêmes données. Règles : GU-1 à GU-7 de
 //! `docs/icebreaker/design/combat.md`.
 
+pub mod deroule;
 pub mod donnees;
 pub mod forme;
 pub mod peuple;
 
+pub use deroule::{Action, Deroule, Entrees, Evenement, Phase};
 pub use donnees::*;
 pub use forme::{Cible, touche, zone_en_segments};
 pub use peuple::effectif;
