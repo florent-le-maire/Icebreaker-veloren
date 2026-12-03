@@ -115,12 +115,21 @@ impl<'a> System<'a> for Sys {
             &mut poises,
             read_data.uids.maybe(),
             read_data.alignments.maybe(),
+            read_data.inventories.maybe(),
         )
             .lend_join();
-        join.for_each(|(character_state, mut energy, mut poise, uid, alignment)| {
-            // Icebreaker : un joueur remonte à vitesse fixe (EN.1), assis compris.
+        join.for_each(|(character_state, mut energy, mut poise, uid, alignment, inventaire)| {
+            // Icebreaker : un joueur remonte à vitesse fixe (EN.1), assis compris ; un PNJ qui a un
+            // jeu de coups aussi (GU-7).
             let endurance = endurance.as_ref().filter(|_| {
-                common::icebreaker_endurance::IcebreakerEndurance::est_joueur(uid, alignment)
+                let joueur = common::icebreaker_endurance::IcebreakerEndurance::est_joueur(uid, alignment);
+                common::icebreaker_endurance::IcebreakerEndurance::suit_ses_regles(
+                    joueur,
+                    !joueur
+                        && common::icebreaker_jeu_coups::registre()
+                            .nom_en_main(inventaire)
+                            .is_some(),
+                )
             });
             match character_state {
                 // Sitting accelerates recharging energy the most

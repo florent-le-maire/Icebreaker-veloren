@@ -89,6 +89,10 @@ impl IcebreakerEndurance {
         matches!((uid, alignment), (Some(uid), Some(Alignment::Owned(proprio))) if proprio == uid)
     }
 
+    /// Qui suit ces règles (EN, GU-7) : les joueurs, et les PNJ qui ont un jeu de coups en mains
+    /// (`icebreaker_jeu_coups`) ; les autres gardent l'énergie de Veloren.
+    pub fn suit_ses_regles(est_joueur: bool, jeu_de_coups: bool) -> bool { est_joueur || jeu_de_coups }
+
     /// Réglages si l'entité est un joueur et que le fichier existe.
     pub fn pour_joueur(uid: Option<&Uid>, alignment: Option<&Alignment>) -> Option<Self> {
         Self::est_joueur(uid, alignment)
@@ -196,6 +200,16 @@ mod tests {
         assert!(!est(Some(&autre), Some(&Alignment::Owned(joueur))));
         assert!(!est(Some(&joueur), Some(&Alignment::Enemy)));
         assert!(!est(Some(&joueur), None));
+    }
+
+    #[test]
+    fn pnj_en_garde_sans_endurance_garde_brisee() {
+        // GU-7 : « un PNJ qui a un jeu de coups suit les mêmes règles d'endurance : coups et garde payés,
+        // garde brisée à sec ». Un ennemi sans jeu de coups garde l'énergie de Veloren.
+        assert!(IcebreakerEndurance::suit_ses_regles(false, true));
+        assert!(IcebreakerEndurance::suit_ses_regles(true, false));
+        assert!(!IcebreakerEndurance::suit_ses_regles(false, false));
+        assert_eq!(reglages().garde(0.0, 10.0), Garde::Brisee);
     }
 
     #[test]

@@ -213,8 +213,14 @@ impl Attack {
                 {
                     // Icebreaker : la garde d'un joueur coûte de l'endurance à la place
                     // de l'équilibre ; à sec, elle est brisée (EN.3). La parade reste gratuite.
+                    // Aussi pour un PNJ qui a un jeu de coups (GU-7).
                     if !is_parry
-                        && target.player.is_some()
+                        && crate::icebreaker_endurance::IcebreakerEndurance::suit_ses_regles(
+                            target.player.is_some(),
+                            crate::icebreaker_jeu_coups::registre()
+                                .nom_en_main(Some(inventory))
+                                .is_some(),
+                        )
                         && let Some(endurance) =
                             crate::icebreaker_endurance::IcebreakerEndurance::actuelle()
                     {

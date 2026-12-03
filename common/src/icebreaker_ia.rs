@@ -11,7 +11,7 @@ pub use icebreaker_ia::{
     Allie, Apercu, Bruits, Cerveau, Effet, Etat, Evenement, Geste, Id, Intention, Message, Niveau, Observation, Ordre,
     Percu,
     Profil,
-    Profils, Reaction, Situation, Sort, niveau,
+    Profils, Reaction, Situation, Sort, coups, niveau,
 };
 use serde::Deserialize;
 use std::sync::atomic::{AtomicBool, Ordering};

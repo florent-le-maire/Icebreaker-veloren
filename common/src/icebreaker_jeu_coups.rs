@@ -101,6 +101,14 @@ impl Registre {
     }
 }
 
+/// GU.8 : la clé de `peuples.ron` d'un corps (l'espèce humanoïde en minuscules, comme `ennemis/races.ron`).
+pub fn peuple_de(corps: &crate::comp::Body) -> Option<String> {
+    match corps {
+        crate::comp::Body::Humanoid(corps) => Some(format!("{:?}", corps.species).to_lowercase()),
+        _ => None,
+    }
+}
+
 /// Les stats de l'arme de main droite (comme pour une capacité de Veloren).
 pub fn stats_arme(inventaire: Option<&Inventory>) -> Stats {
     inventaire

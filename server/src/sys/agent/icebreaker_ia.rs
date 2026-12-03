@@ -107,6 +107,8 @@ pub fn noeud(bdata: &mut BehaviorData) -> bool {
             });
             let cible = TargetData::new(pos, cible, read_data);
             agent_data.attack(agent, controller, &cible, read_data, rng);
+            // Icebreaker GU.9 : celui qui a un jeu de coups en mains choisit son coup lui-même.
+            let jeu_de_coups = moyens_du_jeu(agent_data);
             // Icebreaker IA.5 : son habileté filtre ce que la façon de se battre de Veloren propose.
             let (roule, pare) = (profil.roule.unwrap_or(true), profil.pare.unwrap_or(true));
             controller.actions.retain(|action| match action {
@@ -114,6 +116,7 @@ pub fn noeud(bdata: &mut BehaviorData) -> bool {
                     InputKind::Roll => roule,
                     InputKind::Block => pare,
                     // Le mage à table de sorts (IA.6) choisit lui-même : le choix de Veloren est retiré.
+                    InputKind::Primary | InputKind::Secondary if jeu_de_coups.is_some() => false,
                     InputKind::Primary | InputKind::Secondary | InputKind::Ability(_) => {
                         !retenu && geste.is_none() && profil.sorts.is_none()
                     },
@@ -133,6 +136,26 @@ pub fn noeud(bdata: &mut BehaviorData) -> bool {
                 None => {
                     if let Some(touche) = sort {
                         controller.push_basic_input(touche);
+                    } else if let Some(moyens) = jeu_de_coups
+                        && !retenu
+                    {
+                        let duel = icebreaker_ia::coups::Duel {
+                            distance: (cible.pos.0 - agent_data.pos.0).xy().magnitude()
+                                - cible.body.map_or(0.0, |b| b.max_radius() * cible.scale.map_or(1.0, |s| s.0)),
+                            endurance: agent_data.energy.current(),
+                            cible_en_garde: cible
+                                .char_state
+                                .is_some_and(|c| c.is_block(common::combat::AttackSource::Melee)),
+                            en_garde: agent_data.char_state.is_block(common::combat::AttackSource::Melee),
+                        };
+                        let entree = icebreaker_ia::coups::choisir_coup(&moyens, &duel);
+                        use icebreaker_ia::coups::Entree;
+                        if matches!(entree, Some(Entree::Lourd | Entree::Garde | Entree::Pousser)) {
+                            controller.push_basic_input(InputKind::Secondary);
+                        }
+                        if matches!(entree, Some(Entree::Leger | Entree::Pousser)) {
+                            controller.push_basic_input(InputKind::Primary);
+                        }
                     }
                 },
             }
@@ -235,6 +258,22 @@ fn coup_arme(adversaire: EcsEntity, vers_lui: Vec3<f32>, profil: &Profil, read_d
         StageSection::Action => Some(0.0),
         _ => None,
     }
+}
+
+/// Icebreaker GU.9 : les portées du jeu de coups de ses mains (à l'échelle de son peuple et de son corps), ou
+/// `None` s'il n'en a pas (il se bat comme Veloren le fait).
+fn moyens_du_jeu(agent_data: &AgentData) -> Option<icebreaker_ia::coups::Moyens> {
+    let registre = common::icebreaker_jeu_coups::registre();
+    let nom = registre.nom_en_main(Some(agent_data.inventory))?;
+    let peuple = agent_data.body.and_then(common::icebreaker_jeu_coups::peuple_de);
+    let jeu = registre.jeu_peuple(nom, peuple.as_deref())?;
+    let echelle = agent_data.scale;
+    Some(icebreaker_ia::coups::Moyens {
+        portee_leger: jeu.leger.first()?.zone.portee() * echelle,
+        portee_lourd: jeu.lourd.as_ref().map(|l| l.coup.zone.portee() * echelle),
+        portee_poussee: jeu.depuis_garde.as_ref().map(|c| c.zone.portee() * echelle),
+        garde: jeu.garde.is_some(),
+    })
 }
 
 /// Un coup menace celui qui est à moins de tant de degrés du regard de l'attaquant.

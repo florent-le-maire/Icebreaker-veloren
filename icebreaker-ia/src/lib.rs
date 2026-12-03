@@ -7,6 +7,7 @@
 pub mod cerveau;
 pub mod cible;
 pub mod combat;
+pub mod coups;
 pub mod evenements;
 pub mod ouie;
 pub mod perception;

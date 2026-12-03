@@ -362,7 +362,12 @@ fn main() {
                     let nom = stats.get(entity).map(|s| format!("{:?}", s.name)).unwrap_or_default();
                     // GU.4 : ses PV, pour voir qu'un coup a porté.
                     let pv = ecs.read_storage::<comp::Health>().get(entity).map(|h| h.current().round());
-                    println!("Voisin {nom} en {:?} : haut {:?}, PV {pv:?}", pos.0.map(|e| e.round()), ori.up().map(|e| (e * 10.0).round() / 10.0));
+                    // GU.9 : son geste (IcebreakerCoups quand il joue son jeu de coups).
+                    let geste = ecs.read_storage::<comp::CharacterState>().get(entity).map(|c| {
+                        let texte = format!("{c:?}");
+                        texte.split(['(', ' ', '{']).next().unwrap_or_default().to_string()
+                    });
+                    println!("Voisin {nom} en {:?} : haut {:?}, PV {pv:?}, geste {geste:?}", pos.0.map(|e| e.round()), ori.up().map(|e| (e * 10.0).round() / 10.0));
                 }
             } else if let Some((action, pos)) = msg.split_once(' ').and_then(|(action, rest)| {
                 let mut xyz = rest.split_whitespace().filter_map(|w| w.parse().ok());

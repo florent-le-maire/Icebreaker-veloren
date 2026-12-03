@@ -15,7 +15,15 @@
             inherit: Asset("common.loadout.default"),
             chest: Item("common.items.armor.leather_plate.chest"),
             legs: Item("common.items.armor.leather_plate.pants"),
-            active_hands: InHands((Item("common.items.weapons.sword.starter"), None)),
+            // GU.9 : grande épée ou épée et bouclier, une chance sur deux ; ces mains donnent un jeu de coups
+            // (coups/armes.ron), que l'IA joue comme le joueur.
+            active_hands: Choice([
+                (1, InHands((Item("common.items.weapons.sword.starter"), None))),
+                (1, InHands((
+                    Item("common.items.weapons.sword_1h.starter"),
+                    Item("common.items.weapons.shield.starter_shield"),
+                ))),
+            ]),
         )),
     ),
     meta: [

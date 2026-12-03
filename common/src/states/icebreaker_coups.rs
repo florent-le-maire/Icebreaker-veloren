@@ -34,10 +34,7 @@ impl Data {
     /// la touche de garde de Veloren pour une arme qui a une garde). `None` : Veloren s'en charge.
     pub fn commencer(data: &JoinData<'_>, input: InputKind) -> Option<CharacterState> {
         let nom = registre().nom_en_main(data.inventory)?;
-        let peuple = match data.body {
-            crate::comp::Body::Humanoid(corps) => Some(format!("{:?}", corps.species).to_lowercase()),
-            _ => None,
-        };
+        let peuple = jeu_coups::peuple_de(data.body);
         let jeu = registre().jeu_peuple(nom, peuple.as_deref())?;
         let secondaire = match input {
             InputKind::Primary => false,
