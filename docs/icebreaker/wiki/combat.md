@@ -105,9 +105,9 @@ chaque ennemi n'est touché qu'une fois par coup. Un clic pendant la frappe ou j
 - **Grande épée** : clic gauche = slash horizontal, slash retour, slash vertical. Clic droit maintenu = attaque
   lourde : la lame monte derrière la tête et s'abat droit devant ; l'endurance coule tant qu'on tient, le coup part
   au relâchement, plus fort s'il a été chargé longtemps.
-- **Épée et bouclier** : clic gauche = deux slashes croisés puis un estoc. Clic droit maintenu = **garde** : bouclier
-  devant, les coups de face se paient en endurance, on avance au ralenti ; juste au lever de la garde, une courte
-  **parade**. Clic gauche en garde = **poussée** au bouclier, qui repousse ce qui est devant.
+- **Épée et bouclier** : clic gauche = deux slashes à plat (de gauche à droite, puis retour) et un estoc. Clic droit
+  maintenu = **garde** : bouclier devant, les coups de face se paient en endurance, on avance au ralenti ; juste au
+  lever de la garde, une courte **parade**. Clic gauche en garde = **poussée** au bouclier, qui repousse ce qui est devant.
 
 Tous les humanoïdes jouent ce même jeu, joueurs comme ennemis. Un peuple n'en change que quelques chiffres : l'orc
 frappe plus lentement et plus fort, l'elfe plus vite et moins fort. Avec « Afficher les hitboxes » (onglet

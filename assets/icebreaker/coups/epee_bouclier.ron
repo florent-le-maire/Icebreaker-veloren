@@ -2,6 +2,8 @@
 // design/combat.md). Format : voir grande_epee.ron. garde : angle total couvert (degrés), vitesse de déplacement,
 // fenêtre de parade au lever (s), force (dégâts arrêtés par coup × puissance du bouclier, comme Veloren) ; le coût d'un coup arrêté est celui de endurance.ron (EN.3).
 // depuis_garde : clic gauche pendant la garde, la poussée au bouclier.
+// GU.12 (Flo, 2026-12-03) : les deux slashes à plat, sur le combo à une main de Veloren (basic_double_slash :
+// gauche→droite puis retour) au lieu de basic_cross_cut (en diagonale) ; l'estoc ne change pas.
 #![enable(implicit_some)]
 (
     nom: "Épée et bouclier",
@@ -12,7 +14,7 @@
             zone: Arc(portee: 2.4, angle: 120.0, hauteur: 1.2, sens: GaucheDroite),
             degats: 5.0, equilibre: 5.0, poussee: 0.0, endurance: 15.0, avance: 0.1,
             vitesse_deplacement: 0.6,
-            animation: (id: "common.abilities.sword.basic_cross_cut", etape: 0),
+            animation: (id: "common.abilities.sword.basic_double_slash", etape: 0),
         ),
         (
             nom: "Slash droite-gauche",
@@ -20,7 +22,7 @@
             zone: Arc(portee: 2.4, angle: 120.0, hauteur: 1.2, sens: DroiteGauche),
             degats: 5.0, equilibre: 5.0, poussee: 0.0, endurance: 15.0, avance: 0.1,
             vitesse_deplacement: 0.6,
-            animation: (id: "common.abilities.sword.basic_cross_cut", etape: 1),
+            animation: (id: "common.abilities.sword.basic_double_slash", etape: 1),
         ),
         (
             nom: "Estoc",

@@ -234,11 +234,13 @@ Retours de Flo après essai (2026-12-03) : grande épée validée ; deux retouch
   elle y reste, le corps se tend ; frappe : abattue droit devant). Chiffres (dégâts, charge, endurance) inchangés.
   Pas de TDD (rendu, valeurs). Vérifier : compiler, lieu d'entraînement qui démarre ; rendu à voir par Flo.
   Fait : zone Bande 3,8 × 1,3, animation à nous ; client compilé, fichier chargé au lieu d'entraînement (client
-  texte). Non vu en jeu : tout le rendu. (hash dans le commit suivant)
+  texte). Non vu en jeu : tout le rendu. (`4d7b8586`)
 
-- [ ] **GU.12 Slashes de l'épée-bouclier plus horizontaux** — *en cours : Veloren-guerrier, 2026-12-03* — les deux premiers coups (aujourd'hui
+- [x] **GU.12 Slashes de l'épée-bouclier plus horizontaux** — les deux premiers coups (aujourd'hui
   `sword.basic_cross_cut`, en diagonale) passent à plat : d'abord `sword.basic_double_slash` en main droite (RON
   seul), sinon une animation à nous. L'estoc ne change pas, les zones non plus.
+  Fait : `basic_double_slash` en main droite (RON seul) ; lieu d'entraînement relancé, fichier chargé. Non vu en jeu :
+  le rendu (à plat assez ? sinon animation à nous). (hash dans le commit suivant)
 
 ## Points à surveiller (non couverts par un test)
 
