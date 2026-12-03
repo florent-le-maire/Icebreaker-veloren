@@ -1870,6 +1870,17 @@ impl FigureMgr {
                                 s.deroule.avancement(j)
                             }
                         });
+                        // GU.7 : la garde et la poussée sont celles du bouclier, dans l'autre main que
+                        // l'épée (les animations de Veloren le lisent dans `hand`).
+                        let mut ability_info = character.ability_info();
+                        if (s.deroule.phase == common::icebreaker_jeu_coups::coups::Phase::Garde
+                            || s.deroule.action
+                                == common::icebreaker_jeu_coups::coups::Action::DepuisGarde)
+                            && let Some(info) = ability_info.as_mut()
+                            && info.hand == Some(common::states::utils::HandInfo::MainHand)
+                        {
+                            info.hand = Some(common::states::utils::HandInfo::OffHand);
+                        }
                         match coup {
                             Some(coup)
                                 if s.deroule.action
@@ -1880,7 +1891,7 @@ impl FigureMgr {
                                     anim::character::MultiActionDependency {
                                         ability_id: Some(coup.animation.id.as_str()),
                                         stage_section,
-                                        ability_info: character.ability_info(),
+                                        ability_info,
                                         current_action: coup.animation.etape,
                                         max_actions: None,
                                         move_dir,
@@ -1906,7 +1917,7 @@ impl FigureMgr {
                                         ability_id: Some(ability_id),
                                         hands,
                                         stage_section,
-                                        ability_info: character.ability_info(),
+                                        ability_info,
                                         velocity: rel_vel,
                                         last_ori,
                                         orientation,

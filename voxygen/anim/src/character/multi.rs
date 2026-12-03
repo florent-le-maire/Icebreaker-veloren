@@ -123,6 +123,30 @@ impl Animation for MultiAction {
                     next.belt.orientation = Quaternion::rotation_x(move2 * 0.2);
                     next.shorts.orientation = Quaternion::rotation_x(move2 * 0.4);
                 },
+                // Icebreaker GU.7 : la poussée au bouclier (clic gauche en garde) : depuis la garde de
+                // shield.basic_guard (bouclier dans l'autre main que l'épée, `HandInfo::OffHand`), le bouclier
+                // recule un peu puis est projeté droit devant, le buste suit.
+                Some("icebreaker.coups.epee_bouclier.poussee") => {
+                    let move1 = move1base.powf(0.5) * multi_action_pullback;
+                    let move2 = move2base.powf(0.5) * multi_action_pullback;
+                    let pousse = move1 * -2.0 + move2 * 7.0;
+                    next.control_r.position = Vec3::new(-1.5, 8.0 + pousse, 5.0 + move2 * -1.0);
+                    next.control_r.orientation = Quaternion::rotation_x(0.25)
+                        * Quaternion::rotation_z(1.5 + move1 * 0.2 + move2 * -0.2);
+                    next.hand_r.position = Vec3::new(0.0, -2.0, 0.0);
+                    next.hand_r.orientation = Quaternion::rotation_x(PI / 2.0);
+                    next.control_l.position = Vec3::new(-9.0, -5.0, 0.0);
+                    next.control_l.orientation =
+                        Quaternion::rotation_x(-1.75) * Quaternion::rotation_y(-0.3);
+                    next.hand_l.position = Vec3::new(0.0, -0.5, 0.0);
+                    next.hand_l.orientation = Quaternion::rotation_x(PI / 2.0);
+                    next.chest.position += Vec3::new(0.0, move1 * -1.0 + move2 * 2.0, 0.0);
+                    next.chest.orientation = Quaternion::rotation_x(move1 * 0.1 + move2 * -0.25)
+                        * Quaternion::rotation_z(move1 * 0.3 + move2 * -0.4);
+                    next.head.orientation = Quaternion::rotation_x(move2 * 0.15);
+                    next.belt.orientation = Quaternion::rotation_z(move2 * 0.2);
+                    next.shorts.orientation = Quaternion::rotation_z(move2 * 0.3);
+                },
                 Some(
                     "common.abilities.sword.basic_double_slash"
                     | "common.abilities.sword.heavy_double_slash"

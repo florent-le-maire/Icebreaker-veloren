@@ -190,11 +190,12 @@ poussée : animations à nous (GU.6, GU.7).
   `progress = avancement` lus dans `Deroule`. Le slash retour reprend l'étape miroir ; slash vertical : nouvelle
   branche dans `multi.rs` (`"icebreaker.coups.grande_epee.vertical"`), lame levée en préparation, abattue pendant la
   frappe. Vérifier en jeu avec les zones de GU.5 : la lame passe dans la zone rouge au moment où elle s'allume.
-  Fait : slash vertical à nous (`multi.rs`) ; sens des deux slashes alignés sur `basic_double_slash` (gauche→droite puis retour) ; lourde = tournoiement (`cleaving_spiral_slash`, zone 360°). Non vu en jeu : tout le rendu.
+  Fait : slash vertical à nous (`multi.rs`) ; sens des deux slashes alignés sur `basic_double_slash` (gauche→droite puis retour) ; lourde = tournoiement (`cleaving_spiral_slash`, zone 360°). Non vu en jeu : tout le rendu. (`ecec0d54`)
 
-- [ ] **GU.7 Animations de l'épée-bouclier** — slashes et estoc sur les animations Veloren, garde
+- [x] **GU.7 Animations de l'épée-bouclier** — slashes et estoc sur les animations Veloren, garde
   (`shield.basic_guard`, tenue), poussée (nouvelle branche `"icebreaker.coups.epee_bouclier.poussee"` : bouclier
   projeté vers l'avant). Même vérification.
+  Fait : slashes `basic_cross_cut`, estoc `basic_skewer`, garde `shield.basic_guard` côté bouclier (main forcée à `OffHand`), poussée à nous (`multi.rs`). Non vu en jeu : tout le rendu.
 
 - [ ] **GU.8 Les peuples** — `effectif` appliqué au coup selon `humanoid::Species` (clé `"orc"`, `"nain"`… comme
   `races.ron`) ; `peuples.ron` de départ (orc plus lent et plus fort, elfe plus rapide). Test :
