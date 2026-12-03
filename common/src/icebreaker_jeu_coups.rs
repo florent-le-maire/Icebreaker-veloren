@@ -15,13 +15,15 @@ use crate::{
     states::utils::AbilityInfo,
 };
 pub use ::icebreaker_coups as coups;
-use ::icebreaker_coups::{Action, Armes, Coup, Forme, JeuDeCoups};
+use ::icebreaker_coups::{Action, Armes, Coup, Forme, JeuDeCoups, Peuples};
 use std::{collections::HashMap, sync::Arc, sync::OnceLock};
 
 /// Les jeux de coups lus au lancement.
 pub struct Registre {
     armes: Armes,
     jeux: HashMap<String, Arc<JeuDeCoups>>,
+    /// GU.8 : chaque jeu joué par chaque peuple de `peuples.ron` (clé : jeu, peuple).
+    par_peuple: HashMap<(String, String), Arc<JeuDeCoups>>,
 }
 
 /// Le registre, lu une fois (vide si les fichiers manquent : tout le monde garde le combat de Veloren).
@@ -45,12 +47,38 @@ pub fn registre() -> &'static Registre {
                 Err(e) => tracing::warn!("Icebreaker : jeu de coups {} illisible : {e}", entree.jeu),
             }
         }
-        Registre { armes, jeux }
+        let peuples = Ron::<Peuples>::load("icebreaker.coups.peuples")
+            .map(|p| p.read().0.clone())
+            .unwrap_or_else(|e| {
+                tracing::warn!("Icebreaker : peuples.ron illisible : {e}");
+                Peuples { races: HashMap::new() }
+            });
+        let par_peuple = jeux
+            .iter()
+            .flat_map(|(nom, jeu)| {
+                peuples.races.iter().map(move |(race, facteurs)| {
+                    ((nom.clone(), race.clone()), Arc::new(jeu.pour_peuple(facteurs)))
+                })
+            })
+            .collect();
+        Registre {
+            armes,
+            jeux,
+            par_peuple,
+        }
     })
 }
 
 impl Registre {
     pub fn jeu(&self, nom: &str) -> Option<Arc<JeuDeCoups>> { self.jeux.get(nom).cloned() }
+
+    /// Le jeu joué par un peuple (clé de `peuples.ron`, comme `ennemis/races.ron`) ; un peuple absent : le jeu tel
+    /// quel (GU-1).
+    pub fn jeu_peuple(&self, nom: &str, peuple: Option<&str>) -> Option<Arc<JeuDeCoups>> {
+        peuple
+            .and_then(|p| self.par_peuple.get(&(nom.to_owned(), p.to_owned())).cloned())
+            .or_else(|| self.jeu(nom))
+    }
 
     /// Le nom du jeu de coups des mains tenues (GU-1), ou `None` : combat de Veloren.
     pub fn nom_en_main(&self, inventaire: Option<&Inventory>) -> Option<&str> {
@@ -161,5 +189,18 @@ mod tests {
         let r = registre();
         assert!(r.jeu("grande_epee").is_some());
         assert!(r.jeu("epee_bouclier").is_some());
+    }
+
+    #[test]
+    fn icebreaker_coups_peuple_un_orc_frappe_plus_lentement() {
+        // GU-1 (GU.8) : même jeu de coups, chiffres du peuple (peuples.ron : orc plus lent et plus fort).
+        let r = registre();
+        let humain = r.jeu_peuple("grande_epee", Some("human")).unwrap();
+        let orc = r.jeu_peuple("grande_epee", Some("orc")).unwrap();
+        assert!(orc.leger[0].preparation > humain.leger[0].preparation);
+        assert!(orc.leger[0].degats > humain.leger[0].degats);
+        // Un peuple absent de peuples.ron, ou pas de peuple : le jeu tel quel.
+        let sans = r.jeu_peuple("grande_epee", None).unwrap();
+        assert_eq!(sans.leger[0].preparation, r.jeu("grande_epee").unwrap().leger[0].preparation);
     }
 }

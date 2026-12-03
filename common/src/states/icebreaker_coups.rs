@@ -22,6 +22,9 @@ use std::{sync::Arc, time::Duration};
 pub struct Data {
     /// Nom du jeu de coups (`assets/icebreaker/coups/<jeu>.ron`).
     pub jeu: String,
+    /// GU.8 : le peuple du porteur (clé de `peuples.ron`), dont les chiffres s'appliquent aux coups.
+    #[serde(default)]
+    pub peuple: Option<String>,
     pub deroule: Deroule,
     pub ability_info: AbilityInfo,
 }
@@ -31,7 +34,11 @@ impl Data {
     /// la touche de garde de Veloren pour une arme qui a une garde). `None` : Veloren s'en charge.
     pub fn commencer(data: &JoinData<'_>, input: InputKind) -> Option<CharacterState> {
         let nom = registre().nom_en_main(data.inventory)?;
-        let jeu = registre().jeu(nom)?;
+        let peuple = match data.body {
+            crate::comp::Body::Humanoid(corps) => Some(format!("{:?}", corps.species).to_lowercase()),
+            _ => None,
+        };
+        let jeu = registre().jeu_peuple(nom, peuple.as_deref())?;
         let secondaire = match input {
             InputKind::Primary => false,
             InputKind::Secondary => true,
@@ -45,12 +52,13 @@ impl Data {
         });
         Some(CharacterState::IcebreakerCoups(Data {
             jeu: nom.to_owned(),
+            peuple,
             deroule,
             ability_info,
         }))
     }
 
-    fn jeu(&self) -> Option<Arc<JeuDeCoups>> { registre().jeu(&self.jeu) }
+    fn jeu(&self) -> Option<Arc<JeuDeCoups>> { registre().jeu_peuple(&self.jeu, self.peuple.as_deref()) }
 
     /// Le jeu de coups joué (pour l'animation et le debug).
     pub fn jeu_de_coups(&self) -> Option<Arc<JeuDeCoups>> { self.jeu() }

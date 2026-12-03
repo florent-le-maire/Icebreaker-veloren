@@ -107,3 +107,25 @@ fn peuples_connait_les_six_races() {
     }
     assert!(peuples.facteurs("orc").vitesse < peuples.facteurs("human").vitesse);
 }
+
+// GU-1 (GU.8) : un peuple joue le même jeu de coups avec ses chiffres : tous ses coups (légers, lourd, poussée) passent
+// par `effectif`.
+#[test]
+fn le_jeu_d_un_peuple_lent_a_tous_ses_coups_plus_longs() {
+    let lent = icebreaker_coups::Facteurs {
+        vitesse: 0.8,
+        degats: 1.2,
+        portee: 1.0,
+    };
+    let ge: JeuDeCoups = lire("grande_epee");
+    let ge_lent = ge.pour_peuple(&lent);
+    for (a, b) in ge.leger.iter().zip(&ge_lent.leger) {
+        assert!(b.preparation > a.preparation && b.degats > a.degats, "{}", a.nom);
+    }
+    let (lourd, lourd_lent) = (ge.lourd.unwrap(), ge_lent.lourd.unwrap());
+    assert!(lourd_lent.coup.frappe > lourd.coup.frappe);
+
+    let eb: JeuDeCoups = lire("epee_bouclier");
+    let eb_lent = eb.pour_peuple(&lent);
+    assert!(eb_lent.depuis_garde.unwrap().recuperation > eb.depuis_garde.unwrap().recuperation);
+}

@@ -195,12 +195,13 @@ poussée : animations à nous (GU.6, GU.7).
 - [x] **GU.7 Animations de l'épée-bouclier** — slashes et estoc sur les animations Veloren, garde
   (`shield.basic_guard`, tenue), poussée (nouvelle branche `"icebreaker.coups.epee_bouclier.poussee"` : bouclier
   projeté vers l'avant). Même vérification.
-  Fait : slashes `basic_cross_cut`, estoc `basic_skewer`, garde `shield.basic_guard` côté bouclier (main forcée à `OffHand`), poussée à nous (`multi.rs`). Non vu en jeu : tout le rendu.
+  Fait : slashes `basic_cross_cut`, estoc `basic_skewer`, garde `shield.basic_guard` côté bouclier (main forcée à `OffHand`), poussée à nous (`multi.rs`). Non vu en jeu : tout le rendu. (`a5dce362`)
 
-- [ ] **GU.8 Les peuples** — `effectif` appliqué au coup selon `humanoid::Species` (clé `"orc"`, `"nain"`… comme
+- [x] **GU.8 Les peuples** — `effectif` appliqué au coup selon `humanoid::Species` (clé `"orc"`, `"nain"`… comme
   `races.ron`) ; `peuples.ron` de départ (orc plus lent et plus fort, elfe plus rapide). Test :
   `cargo test -p veloren-common icebreaker_coups_peuple` (un orc a un coup plus long qu'un humain). Vérifier : deux
   ennemis côte à côte en `/entrainement`, zones visibles.
+  Fait : `JeuDeCoups::pour_peuple` (TDD), registre par (jeu, peuple), l'état garde le peuple du porteur. Non vu en jeu : deux peuples côte à côte (à voir avec les ennemis de GU.9).
 
 - [ ] **GU.9 L'IA joue les mêmes coups** (TDD dans `icebreaker-ia`) — `combat::choisir_coup(obs, jeu) ->
   Option<Entree>` (`Entree::{Leger, Lourd, Garde, Pousser}`) : rien hors de portée du premier coup ; léger à portée ;
