@@ -240,7 +240,7 @@ Retours de Flo après essai (2026-12-03) : grande épée validée ; deux retouch
   `sword.basic_cross_cut`, en diagonale) passent à plat : d'abord `sword.basic_double_slash` en main droite (RON
   seul), sinon une animation à nous. L'estoc ne change pas, les zones non plus.
   Fait : `basic_double_slash` en main droite (RON seul) ; lieu d'entraînement relancé, fichier chargé. Non vu en jeu :
-  le rendu (à plat assez ? sinon animation à nous). (hash dans le commit suivant)
+  le rendu (à plat assez ? sinon animation à nous). (`1f8f64d9`)
 
 ## Points à surveiller (non couverts par un test)
 
