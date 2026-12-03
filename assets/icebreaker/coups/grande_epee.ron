@@ -1,0 +1,49 @@
+// Icebreaker GU-5 : le jeu de coups de la grande épée (crate icebreaker-coups, PLAN-GUERRIER.md, design/combat.md).
+// Temps en secondes : preparation, frappe (seul moment où la zone touche, elle suit la lame), recuperation ;
+// enchainer : un clic jusqu'à tant de secondes après la frappe lance le coup suivant. zone : Arc (horizontal, angle
+// total en degrés, sens du slash), Bande (vertical), Estoc. degats : base multipliée par la puissance de l'arme.
+// equilibre : perte de poise infligée ; poussee : knockback ; endurance : payée au début (EN.2) ; avance : élan.
+// animation : id d'une animation de Veloren (voxygen/anim/src/character) ou des nôtres, et son étape.
+#![enable(implicit_some)]
+(
+    nom: "Grande épée",
+    leger: [
+        (
+            nom: "Slash horizontal",
+            preparation: 0.45, frappe: 0.20, recuperation: 0.55, enchainer: 0.35,
+            zone: Arc(portee: 3.2, angle: 160.0, hauteur: 1.2, sens: DroiteGauche),
+            degats: 8.0, equilibre: 10.0, poussee: 2.0, endurance: 20.0, avance: 1.0,
+            vitesse_deplacement: 0.4,
+            animation: (id: "common.abilities.sword.basic_double_slash", etape: 0),
+        ),
+        (
+            nom: "Slash horizontal retour",
+            preparation: 0.35, frappe: 0.20, recuperation: 0.55, enchainer: 0.35,
+            zone: Arc(portee: 3.2, angle: 160.0, hauteur: 1.2, sens: GaucheDroite),
+            degats: 8.0, equilibre: 10.0, poussee: 2.0, endurance: 20.0, avance: 1.0,
+            vitesse_deplacement: 0.4,
+            animation: (id: "common.abilities.sword.basic_double_slash", etape: 1),
+        ),
+        (
+            nom: "Slash vertical",
+            preparation: 0.60, frappe: 0.15, recuperation: 0.70, enchainer: 0.30,
+            zone: Bande(portee: 3.5, largeur: 1.0, hauteur: 3.0),
+            degats: 12.0, equilibre: 15.0, poussee: 4.0, endurance: 25.0, avance: 1.5,
+            vitesse_deplacement: 0.3,
+            animation: (id: "icebreaker.coups.grande_epee.vertical", etape: 0),
+        ),
+    ],
+    lourd: (
+        coup: (
+            nom: "Attaque lourde",
+            preparation: 0.30, frappe: 0.25, recuperation: 0.80, enchainer: 0.0,
+            zone: Arc(portee: 3.5, angle: 180.0, hauteur: 1.5, sens: DroiteGauche),
+            degats: 14.0, equilibre: 25.0, poussee: 10.0, endurance: 20.0, avance: 1.5,
+            vitesse_deplacement: 0.2,
+            animation: (id: "common.abilities.sword.basic_mighty_strike", etape: 0),
+        ),
+        charge_max: 1.2,
+        endurance_par_seconde: 25.0,
+        bonus_max: 1.0,
+    ),
+)

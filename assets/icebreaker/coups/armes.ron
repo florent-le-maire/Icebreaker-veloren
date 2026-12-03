@@ -1,0 +1,10 @@
+// Icebreaker GU-1 : quelles mains donnent quel jeu de coups (crate icebreaker-coups, PLAN-GUERRIER.md).
+// droite : (outil, "One" ou "Two") de la main principale, comme ToolKind et Hands de Veloren ; gauche : l'outil de
+// l'autre main, ou rien. Des mains absentes de ce fichier gardent le combat de Veloren.
+#![enable(implicit_some)]
+(
+    jeux: [
+        (droite: ("Sword", "Two"), gauche: None, jeu: "grande_epee"),
+        (droite: ("Sword", "One"), gauche: "Shield", jeu: "epee_bouclier"),
+    ],
+)

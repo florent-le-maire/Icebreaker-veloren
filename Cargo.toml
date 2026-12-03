@@ -43,6 +43,8 @@ members = [
     "icebreaker-ia",
     # Icebreaker : l'orchestrateur des instances d'expédition (docs/icebreaker/PLAN-INSTANCES.md, décision 0025)
     "icebreaker-orchestrateur",
+    # Icebreaker : le jeu de coups de mêlée (docs/icebreaker/PLAN-GUERRIER.md, décision 0025)
+    "icebreaker-coups",
 ]
 
 ### PACKAGE ###

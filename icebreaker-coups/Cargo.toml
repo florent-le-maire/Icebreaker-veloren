@@ -1,0 +1,19 @@
+# Icebreaker : le jeu de coups de mêlée (docs/icebreaker/PLAN-GUERRIER.md, décision 0025). Un crate sans dépendance à
+# Veloren : le format des fichiers `assets/icebreaker/coups/`, les phases d'un coup, la zone qui suit la lame, les
+# chiffres d'un peuple. Tests : `cargo test -p icebreaker-coups`.
+[package]
+name = "icebreaker-coups"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true }
+vek = { workspace = true }
+
+[dev-dependencies]
+ron = { workspace = true }

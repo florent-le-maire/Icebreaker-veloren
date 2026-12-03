@@ -1,0 +1,13 @@
+// Icebreaker GU-1 : les chiffres d'un peuple appliqués à son jeu de coups (crate icebreaker-coups, PLAN-GUERRIER.md).
+// vitesse : temps des coups divisés par ce chiffre (0,8 = plus lent) ; degats, portee : multipliés. Un chiffre absent
+// vaut 1. La taille du corps allonge déjà la portée (Veloren). Clés : celles de ennemis/races.ron.
+(
+    races: {
+        "human": (),
+        "orc": (vitesse: 0.85, degats: 1.2),
+        "dwarf": (vitesse: 0.95, degats: 1.1, portee: 0.9),
+        "elf": (vitesse: 1.15, degats: 0.9),
+        "draugr": (vitesse: 0.9),
+        "danari": (vitesse: 1.1, portee: 0.9),
+    },
+)

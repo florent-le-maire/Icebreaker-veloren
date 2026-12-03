@@ -3640,6 +3640,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "icebreaker-coups"
+version = "0.1.0"
+dependencies = [
+ "ron",
+ "serde",
+ "vek 0.17.2",
+]
+
+[[package]]
 name = "icebreaker-equilibrage"
 version = "0.1.0"
 dependencies = [
