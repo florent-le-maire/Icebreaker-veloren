@@ -12,7 +12,7 @@
         (
             nom: "Slash horizontal",
             preparation: 0.45, frappe: 0.20, recuperation: 0.55, enchainer: 0.35,
-            zone: Arc(portee: 3.2, angle: 160.0, hauteur: 1.2, sens: DroiteGauche),
+            zone: Arc(portee: 3.2, angle: 160.0, hauteur: 1.2, sens: GaucheDroite),
             degats: 8.0, equilibre: 10.0, poussee: 2.0, endurance: 20.0, avance: 0.25,
             vitesse_deplacement: 0.4,
             animation: (id: "common.abilities.sword.basic_double_slash", etape: 0),
@@ -20,7 +20,7 @@
         (
             nom: "Slash horizontal retour",
             preparation: 0.35, frappe: 0.20, recuperation: 0.55, enchainer: 0.35,
-            zone: Arc(portee: 3.2, angle: 160.0, hauteur: 1.2, sens: GaucheDroite),
+            zone: Arc(portee: 3.2, angle: 160.0, hauteur: 1.2, sens: DroiteGauche),
             degats: 8.0, equilibre: 10.0, poussee: 2.0, endurance: 20.0, avance: 0.25,
             vitesse_deplacement: 0.4,
             animation: (id: "common.abilities.sword.basic_double_slash", etape: 1),
@@ -35,13 +35,14 @@
         ),
     ],
     lourd: (
+        // GU.6 : un tour complet, comme l'animation de Veloren (élan pendant la charge, la lame tourne vers la droite).
         coup: (
-            nom: "Attaque lourde",
+            nom: "Attaque lourde (tournoiement)",
             preparation: 0.30, frappe: 0.25, recuperation: 0.80, enchainer: 0.0,
-            zone: Arc(portee: 3.5, angle: 180.0, hauteur: 1.5, sens: DroiteGauche),
+            zone: Arc(portee: 3.5, angle: 360.0, hauteur: 1.5, sens: GaucheDroite),
             degats: 14.0, equilibre: 25.0, poussee: 10.0, endurance: 20.0, avance: 0.4,
             vitesse_deplacement: 0.2,
-            animation: (id: "common.abilities.sword.basic_mighty_strike", etape: 0),
+            animation: (id: "common.abilities.sword.cleaving_spiral_slash", etape: 0),
         ),
         charge_max: 1.2,
         endurance_par_seconde: 25.0,

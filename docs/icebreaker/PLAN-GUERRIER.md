@@ -183,13 +183,14 @@ poussée : animations à nous (GU.6, GU.7).
   récupération, vert garde (angle couvert) ; cible touchée en blanc 0,2 s. Au-dessus de la tête (`hud/overhead.rs`) :
   « nom — phase — 120/450 ms — enchaîner ». Pas de TDD (rendu). Vérifier : client lancé (avec l'accord de Flo),
   `/time_scale 0.2`, capture de chaque coup des deux armes.
-  Fait : zones et texte au-dessus de la tête avec la case « Afficher les hitboxes » existante (pas de case ni de commande à part, pas de flash blanc) ; `texte_debug` testé. Non vu en jeu : tout le rendu (client non ouvert).
+  Fait : zones et texte au-dessus de la tête avec la case « Afficher les hitboxes » existante (pas de case ni de commande à part, pas de flash blanc) ; `texte_debug` testé. Non vu en jeu : tout le rendu (client non ouvert). (`20717ea4`)
 
-- [ ] **GU.6 Animations de la grande épée** — `figure/mod.rs` : `CharacterState::IcebreakerCoups` → `MultiAction`
+- [x] **GU.6 Animations de la grande épée** — `figure/mod.rs` : `CharacterState::IcebreakerCoups` → `MultiAction`
   (léger, `current_action = etape`) ou `BasicAction` (lourd), `ability_id = animation.id`, `stage_section` et
   `progress = avancement` lus dans `Deroule`. Le slash retour reprend l'étape miroir ; slash vertical : nouvelle
   branche dans `multi.rs` (`"icebreaker.coups.grande_epee.vertical"`), lame levée en préparation, abattue pendant la
   frappe. Vérifier en jeu avec les zones de GU.5 : la lame passe dans la zone rouge au moment où elle s'allume.
+  Fait : slash vertical à nous (`multi.rs`) ; sens des deux slashes alignés sur `basic_double_slash` (gauche→droite puis retour) ; lourde = tournoiement (`cleaving_spiral_slash`, zone 360°). Non vu en jeu : tout le rendu.
 
 - [ ] **GU.7 Animations de l'épée-bouclier** — slashes et estoc sur les animations Veloren, garde
   (`shield.basic_guard`, tenue), poussée (nouvelle branche `"icebreaker.coups.epee_bouclier.poussee"` : bouclier
