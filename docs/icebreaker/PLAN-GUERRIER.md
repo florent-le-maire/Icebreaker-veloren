@@ -123,7 +123,7 @@ poussée : animations à nous (GU.6, GU.7).
 
 - [x] **GU.0 Ouvrir la piste** — ce plan, la ligne du jalon dans `README.md`, la décision `0027`, les règles dans
   `design/combat.md` (§ « Sur Veloren » : coups, garde, poussée, zone qui suit la lame, PNJ et endurance).
-  Fait : plan, décision 0027, règles GU-1 à GU-7 dans `design/combat.md`. (`37fba9be`)
+  Fait : plan, décision 0027, règles GU-1 à GU-7 dans `design/combat.md`. (`f86ff09f`)
 
 - [x] **GU.1 Le format des jeux de coups** (TDD) — crate `icebreaker-coups` (membre du workspace, dépendance de
   `common`), `donnees.rs`, `peuple.rs`, les quatre fichiers RON avec les réglages de départ.
@@ -132,7 +132,7 @@ poussée : animations à nous (GU.6, GU.7).
   `valider_refuse_un_enchainement_vide` ; `armes_trouve_le_jeu_selon_les_mains` (`("Sword","Two")`, aucune →
   `grande_epee` ; `("Sword","One")`, `Shield` → `epee_bouclier` ; `("Axe","Two")` → `None`) ;
   `un_peuple_plus_lent_allonge_les_temps` (vitesse 0,8 → préparation ÷ 0,8) ; `race_absente_vaut_un`.
-  Fait : 9 tests verts. (`e2cc2848`)
+  Fait : 9 tests verts. (`c7245cff`)
 
 - [x] **GU.2 La zone qui suit la lame** (TDD, `forme.rs`).
   Tests (règle citée : « la zone suit la lame, un slash gauche→droite atteint d'abord l'ennemi à gauche ») :
@@ -142,7 +142,7 @@ poussée : animations à nous (GU.6, GU.7).
   touchée) ; `estoc_touche_loin_et_etroit` (portée 4 touchée à 1,0, pas à 0,3 ; décalée de 1 sur le côté jamais) ;
   `gros_corps_touche_plus_tot` (rayon de la cible compté) ; `segments_suivent_l_avancement` (à 0,5 l'arc dessiné
   couvre la moitié de l'angle).
-  Fait : 10 tests verts. (`8cc3104f`)
+  Fait : 10 tests verts. (`23789a38`)
 
 - [x] **GU.3 Le déroulé d'un coup** (TDD, `deroule.rs`). Règles : phases dans l'ordre ; un clic pendant la frappe ou
   la fenêtre `enchainer` lance le coup suivant après la frappe ; après le dernier coup on repart du premier ; lourd :
@@ -155,7 +155,7 @@ poussée : animations à nous (GU.6, GU.7).
   `endurance_par_seconde × temps`) ; `endurance_vide_fait_partir_le_coup` ; `charge_plafonnee` ;
   `garde_tenue_tant_que_clic_droit` ; `clic_gauche_en_garde_pousse` ; `endurance_vide_pas_de_coup` (règle EN : un coup part
   tant qu'il reste de l'endurance ; `commencer` avec 0 → `None`, avec 1 → un coup).
-  Fait : 15 tests verts. (`1d40e7c0`)
+  Fait : 15 tests verts. (`97a282f0`)
 
 - [x] **GU.4 Le jeu de coups en jeu** — `common/src/icebreaker_coups.rs` (charge `coups/*` par `assets`,
   `jeu_en_main(inventory) -> Option<Arc<JeuDeCoups>>`), `CharacterAbility::IcebreakerCoups { jeu: String }` rendu par
@@ -174,7 +174,7 @@ poussée : animations à nous (GU.6, GU.7).
   (`jeu_en_main` trouve la grande épée pour `common.items.weapons.sword.starter` à deux mains). Vérifier : serveur
   `entrainement` lancé, client texte `/entrainement arme grande_epee`, `!frapper`, `!etat` (état `IcebreakerCoups`,
   endurance qui baisse) ; mannequin touché.
-  Fait : vérifié au client texte (coups, endurance, mannequins touchés une fois par coup, garde) ; `avance` divisée par 4. Non vu en jeu : élan, ralentissement et garde contre un vrai coup, poussée. (`93e258cc`)
+  Fait : vérifié au client texte (coups, endurance, mannequins touchés une fois par coup, garde) ; `avance` divisée par 4. Non vu en jeu : élan, ralentissement et garde contre un vrai coup, poussée. (`8426cabc`)
 
 - [x] **GU.5 Voir les coups** — réglage client `icebreaker_zones_coups` (case « Zones des coups » sous « hitboxes »,
   onglet Interface) ; commande `/entrainement coups` qui la bascule (côté client si possible, sinon message
@@ -183,25 +183,25 @@ poussée : animations à nous (GU.6, GU.7).
   récupération, vert garde (angle couvert) ; cible touchée en blanc 0,2 s. Au-dessus de la tête (`hud/overhead.rs`) :
   « nom — phase — 120/450 ms — enchaîner ». Pas de TDD (rendu). Vérifier : client lancé (avec l'accord de Flo),
   `/time_scale 0.2`, capture de chaque coup des deux armes.
-  Fait : zones et texte au-dessus de la tête avec la case « Afficher les hitboxes » existante (pas de case ni de commande à part, pas de flash blanc) ; `texte_debug` testé. Non vu en jeu : tout le rendu (client non ouvert). (`20717ea4`)
+  Fait : zones et texte au-dessus de la tête avec la case « Afficher les hitboxes » existante (pas de case ni de commande à part, pas de flash blanc) ; `texte_debug` testé. Non vu en jeu : tout le rendu (client non ouvert). (`7715a2d3`)
 
 - [x] **GU.6 Animations de la grande épée** — `figure/mod.rs` : `CharacterState::IcebreakerCoups` → `MultiAction`
   (léger, `current_action = etape`) ou `BasicAction` (lourd), `ability_id = animation.id`, `stage_section` et
   `progress = avancement` lus dans `Deroule`. Le slash retour reprend l'étape miroir ; slash vertical : nouvelle
   branche dans `multi.rs` (`"icebreaker.coups.grande_epee.vertical"`), lame levée en préparation, abattue pendant la
   frappe. Vérifier en jeu avec les zones de GU.5 : la lame passe dans la zone rouge au moment où elle s'allume.
-  Fait : slash vertical à nous (`multi.rs`) ; sens des deux slashes alignés sur `basic_double_slash` (gauche→droite puis retour) ; lourde = tournoiement (`cleaving_spiral_slash`, zone 360°). Non vu en jeu : tout le rendu. (`ecec0d54`)
+  Fait : slash vertical à nous (`multi.rs`) ; sens des deux slashes alignés sur `basic_double_slash` (gauche→droite puis retour) ; lourde = tournoiement (`cleaving_spiral_slash`, zone 360°). Non vu en jeu : tout le rendu. (`342f21f9`)
 
 - [x] **GU.7 Animations de l'épée-bouclier** — slashes et estoc sur les animations Veloren, garde
   (`shield.basic_guard`, tenue), poussée (nouvelle branche `"icebreaker.coups.epee_bouclier.poussee"` : bouclier
   projeté vers l'avant). Même vérification.
-  Fait : slashes `basic_cross_cut`, estoc `basic_skewer`, garde `shield.basic_guard` côté bouclier (main forcée à `OffHand`), poussée à nous (`multi.rs`). Non vu en jeu : tout le rendu. (`a5dce362`)
+  Fait : slashes `basic_cross_cut`, estoc `basic_skewer`, garde `shield.basic_guard` côté bouclier (main forcée à `OffHand`), poussée à nous (`multi.rs`). Non vu en jeu : tout le rendu. (`66dfde6d`)
 
 - [x] **GU.8 Les peuples** — `effectif` appliqué au coup selon `humanoid::Species` (clé `"orc"`, `"nain"`… comme
   `races.ron`) ; `peuples.ron` de départ (orc plus lent et plus fort, elfe plus rapide). Test :
   `cargo test -p veloren-common icebreaker_coups_peuple` (un orc a un coup plus long qu'un humain). Vérifier : deux
   ennemis côte à côte en `/entrainement`, zones visibles.
-  Fait : `JeuDeCoups::pour_peuple` (TDD), registre par (jeu, peuple), l'état garde le peuple du porteur. Non vu en jeu : deux peuples côte à côte (à voir avec les ennemis de GU.9). (`1a9acc2f`)
+  Fait : `JeuDeCoups::pour_peuple` (TDD), registre par (jeu, peuple), l'état garde le peuple du porteur. Non vu en jeu : deux peuples côte à côte (à voir avec les ennemis de GU.9). (`d30a3b5a`)
 
 - [x] **GU.9 L'IA joue les mêmes coups** (TDD dans `icebreaker-ia`) — `combat::choisir_coup(obs, jeu) ->
   Option<Entree>` (`Entree::{Leger, Lourd, Garde, Pousser}`) : rien hors de portée du premier coup ; léger à portée ;
@@ -224,7 +224,7 @@ poussée : animations à nous (GU.6, GU.7).
   `jeux_armes` mis à jour ; `/entrainement arme` affiche le jeu de coups ; ligne CLAUDE.md « Commandes ».
   Fait : tableau « Jeux de coups » sous les compétences de l'onglet Combat (temps seul et en enchaînement, dégâts,
   endurance, DPS) ; `/entrainement arme` dit les clics (vu au client texte). Reste : l'onglet Ennemis compte encore le
-  guerrier ennemi avec les capacités de Veloren. (hash dans le commit suivant)
+  guerrier ennemi avec les capacités de Veloren. (`4e579986`)
 
 ## Points à surveiller (non couverts par un test)
 
