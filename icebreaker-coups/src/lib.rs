@@ -6,7 +6,9 @@
 //! `docs/icebreaker/design/combat.md`.
 
 pub mod donnees;
+pub mod forme;
 pub mod peuple;
 
 pub use donnees::*;
+pub use forme::{Cible, touche, zone_en_segments};
 pub use peuple::effectif;
