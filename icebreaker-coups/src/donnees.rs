@@ -181,6 +181,22 @@ impl Peuples {
 }
 
 impl JeuDeCoups {
+    /// Ce que font les clics, en une ligne (GU.10, `/entrainement arme`).
+    pub fn touches(&self) -> String {
+        let suite: Vec<&str> = self.leger.iter().map(|c| c.nom.as_str()).collect();
+        let mut texte = format!("clic gauche : {}", suite.join(" → "));
+        if let Some(lourd) = &self.lourd {
+            texte += &format!(" ; clic droit tenu : {}", lourd.coup.nom);
+        }
+        if self.garde.is_some() {
+            texte += " ; clic droit tenu : garde";
+        }
+        if let Some(coup) = &self.depuis_garde {
+            texte += &format!(" ; clic gauche en garde : {}", coup.nom);
+        }
+        texte
+    }
+
     /// Refuse un fichier incohérent : suite vide, temps nul ou négatif, charge nulle.
     pub fn valider(&self) -> Result<(), String> {
         if self.leger.is_empty() {

@@ -61,6 +61,9 @@ impl Hyp {
     /// La référence de la case, à mettre dans une formule.
     pub fn r(&self, cle: &str) -> String { format!("'{ONGLET}'!$B${}", self.param(cle).ligne + 1) }
 
+    /// La case existe-t-elle ?
+    pub fn existe(&self, cle: &str) -> bool { self.par_cle.contains_key(cle) }
+
     /// La valeur du jeu.
     pub fn v(&self, cle: &str) -> f64 { self.param(cle).valeur }
 

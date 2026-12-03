@@ -3,6 +3,8 @@
 // `assets/common/abilities/`, les nôtres : `assets/icebreaker/abilities/`) ; `recharge` est en secondes.
 // `niveaux` décrit les niveaux 2 et suivants : (puissance, portee, recharge) en multiplicateurs écrits en
 // entier, `capacite` quand la compétence se transforme, `texte` pour la salle d'armes.
+// Icebreaker GU : les clics gauche et droit de ce jeu d'armes sont notre jeu de coups `coups/grande_epee.ron` ; les
+// compétences des touches 1 et 2 restent des capacités.
 #![enable(implicit_some)]
 (
     nom: "Grande épée",

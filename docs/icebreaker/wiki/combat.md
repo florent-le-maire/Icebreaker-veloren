@@ -5,11 +5,13 @@ icone = "voxygen/element/weapons/swords_crossed.png"
 schema = "portee-verrouillage"
 resume = "Quelques coups suffisent, dans un sens comme dans l'autre. On verrouille sa cible façon Dark Souls."
 design = ["combat.md"]
-reglages = ["combat.ron", "verrouillage.ron", "endurance.ron"]
-taches = ["L", "R.6", "R.7", "R.8", "EN"]
+reglages = ["combat.ron", "verrouillage.ron", "endurance.ron", "coups/grande_epee.ron", "coups/epee_bouclier.ron", "coups/peuples.ron"]
+taches = ["L", "R.6", "R.7", "R.8", "EN", "GU"]
 systemes = [
   "common/src/icebreaker_combat.rs",
   "common/src/icebreaker_endurance.rs",
+  "common/src/icebreaker_jeu_coups.rs",
+  "icebreaker-coups/src/deroule.rs",
   "voxygen/src/session/icebreaker_lock.rs",
 ]
 
@@ -90,8 +92,28 @@ L'**endurance** (la barre sous les PV) se gère comme chez FromSoftware. Chaque 
 en coûte (15 au moins), et un coup qui touche n'en rend pas. Le coup part tant qu'il en reste un peu ; à sec, plus
 rien. La garde aussi en coûte : chaque point de dégât arrêté par le bouclier se paie en endurance. Quand elle ne
 suffit plus, la garde est **brisée** : le coup passe en entier et l'on vacille. La parade parfaite reste gratuite.
-Après une dépense, l'endurance attend 0,8 s, puis la barre se remplit en 2,8 s, qu'elle fasse 100 ou 150. Seuls les
-joueurs ont cette endurance : les ennemis gardent celle de Veloren.
+Après une dépense, l'endurance attend 0,8 s, puis la barre se remplit en 2,8 s, qu'elle fasse 100 ou 150. Les
+joueurs ont cette endurance, et aussi les ennemis qui manient la grande épée ou l'épée et bouclier : eux aussi
+s'essoufflent et voient leur garde brisée. Les autres ennemis gardent celle de Veloren.
+
+**Les coups de mêlée** de la grande épée et de l'épée et bouclier sont les nôtres (jalon GU, en cours). Chaque coup a
+trois temps nets, comme chez FromSoftware : une **préparation** (on voit venir le coup), une **frappe** (le seul moment
+où il touche) et une **récupération** (on est vulnérable). Pendant la frappe, la zone **suit la lame** : un slash de
+gauche à droite atteint d'abord l'ennemi de gauche, un slash vertical est étroit et haut, un estoc long et fin, et
+chaque ennemi n'est touché qu'une fois par coup. Un clic pendant la frappe ou juste après enchaîne le coup suivant.
+
+- **Grande épée** : clic gauche = slash horizontal, slash retour, slash vertical. Clic droit maintenu = attaque
+  lourde, un tournoiement : l'endurance coule tant qu'on tient, le coup part au relâchement, plus fort s'il a été
+  chargé longtemps.
+- **Épée et bouclier** : clic gauche = deux slashes croisés puis un estoc. Clic droit maintenu = **garde** : bouclier
+  devant, les coups de face se paient en endurance, on avance au ralenti ; juste au lever de la garde, une courte
+  **parade**. Clic gauche en garde = **poussée** au bouclier, qui repousse ce qui est devant.
+
+Tous les humanoïdes jouent ce même jeu, joueurs comme ennemis. Un peuple n'en change que quelques chiffres : l'orc
+frappe plus lentement et plus fort, l'elfe plus vite et moins fort. Avec « Afficher les hitboxes » (onglet
+Interface des réglages), chaque coup montre sa zone (jaune en préparation, rouge pendant la frappe, bleu en
+récupération, vert pour la garde) et, au-dessus de la tête, son nom, sa phase et ses temps. Les autres armes (hache,
+marteau, arc, bâtons) gardent pour l'instant les coups de Veloren.
 
 Le jeu d'armes qu'on tient donne les attaques de base et **deux compétences** sur les touches 1 et 2 ; la classe
 donne l'**ultime** de la touche 3. Toutes ont une recharge. Les règles sont dans la fiche

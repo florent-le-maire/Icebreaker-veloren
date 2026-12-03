@@ -72,6 +72,13 @@ pub fn registre() -> &'static Registre {
 impl Registre {
     pub fn jeu(&self, nom: &str) -> Option<Arc<JeuDeCoups>> { self.jeux.get(nom).cloned() }
 
+    /// Tous les jeux lus, rangés par nom (GU.10 : le classeur d'équilibrage).
+    pub fn jeux(&self) -> Vec<(&str, &JeuDeCoups)> {
+        let mut jeux: Vec<_> = self.jeux.iter().map(|(nom, jeu)| (nom.as_str(), &**jeu)).collect();
+        jeux.sort_by_key(|(nom, _)| *nom);
+        jeux
+    }
+
     /// Le jeu joué par un peuple (clé de `peuples.ron`, comme `ennemis/races.ron`) ; un peuple absent : le jeu tel
     /// quel (GU-1).
     pub fn jeu_peuple(&self, nom: &str, peuple: Option<&str>) -> Option<Arc<JeuDeCoups>> {

@@ -132,6 +132,12 @@ importante, écrire une note dans `docs/icebreaker/decisions/` (problème, optio
   `/entrainement ia` fait dire à chaque ennemi son état, ses sorts, ses défenses ; `/entrainement scene <nom>` monte
   une scène de `ia/scenes.ron` (ecoute, massacre, duel, mage, fuyard, appel, garde, rage), `/entrainement bruit` fait
   du bruit. Les fichiers de `ia/` sont lus au lancement du serveur (pas de rechargement à chaud).
+- Jeu de coups (jalon GU, `docs/icebreaker/PLAN-GUERRIER.md`, décision `0027`) : grande épée et épée-bouclier, joueurs
+  et ennemis, jouent nos coups à trois temps ; logique dans le crate pur `icebreaker-coups` (`cargo test -p
+  icebreaker-coups`), réglages dans `assets/icebreaker/coups/` (un fichier par jeu, `armes.ron` : quelles mains,
+  `peuples.ron`), branchement dans `common/src/icebreaker_jeu_coups.rs` et `common/src/states/icebreaker_coups.rs`.
+  « Afficher les hitboxes » (Interface) montre la zone, la phase et les temps de chaque coup ; `/entrainement arme
+  grande_epee` dit les clics ; le classeur (onglet Combat) a un tableau par coup.
 - Client texte pour tester sans affichage : `cargo build -p veloren-client --example chat_cli --features
   "plugins bin_bot"`, puis sur l'entrée : pseudo, `localhost:<port>`, un mot de passe quelconque, et des lignes de
   chat (`/commande args` part en commande). Laisser ~40 s entre deux connexions coupées net : le serveur n'accepte

@@ -18,18 +18,18 @@ Cible contre un ennemi ordinaire (pas le chef) : 3 à 3 touches. Dans la cible :
 
 ## Mourir : touches d'un ennemi, attaque principale
 
-Cible pour un ennemi ordinaire : 3 à 4 touches. Dans la cible : 3 cases sur 9 ; moyenne 5.7.
+Cible pour un ennemi ordinaire : 3 à 4 touches. Dans la cible : 2 cases sur 9 ; moyenne 6.2.
 
 | Ennemi | guerrier | mage | archer |
 |---|---|---|---|
-| guerrier | 12 | 4 | 5 |
+| guerrier | 15 | 5 | 6 |
 | archer | 11 | 3 | 5 |
 | mage | 6 | 2 | 3 |
 | chef | 5 | 2 | 2 |
 
 ## L'expédition type
 
-Donjon moyen, difficulté et densité par défaut : 44 créatures, 2100 PV à abattre, 789 or, 1.3 minutes de frappe du groupe, 3 points d'arme gagnés seul. Premier point d'arme : 6.7 ennemis « guerrier » à tuer seul.
+Donjon moyen, difficulté et densité par défaut : 44 créatures, 2100 PV à abattre, 789 or, 1.3 minutes de frappe du groupe, 3 points d'arme gagnés seul. Premier point d'arme : 6.2 ennemis « guerrier » à tuer seul.
 
 ## Les achats
 
@@ -56,7 +56,7 @@ Réglages de `assets/icebreaker/difficulte.ron` ; ennemis comptés dans de vrais
 
 ## Le détail, un fichier par onglet
 
-- [`combat.md`](combat.md) (163 lignes) — Une ligne par compétence et par niveau, lancée avec l'arme de départ du jeu d'armes, comme le fait le jeu. Un « usage » est un geste entier sur une seule cible (une seconde pour un rayon tenu). « Secondes pour tuer » : la compétence une fois, puis l'attaque principale jusqu'au bout ; armure de l'ennemi comprise.
+- [`combat.md`](combat.md) (171 lignes) — Une ligne par compétence et par niveau, lancée avec l'arme de départ du jeu d'armes, comme le fait le jeu. Un « usage » est un geste entier sur une seule cible (une seconde pour un rayon tenu). « Secondes pour tuer » : la compétence une fois, puis l'attaque principale jusqu'au bout ; armure de l'ennemi comprise.
 - [`ennemis.md`](ennemis.md) (11 lignes) — Les ennemis frappent avec les attaques de base de leur arme, répétées sans pause. Dégâts sur un joueur en armure de départ ; l'intelligence de l'ennemi (pauses, esquives, choix de l'attaque) n'est pas comptée.
 - [`progression.md`](progression.md) (61 lignes) — Jouer un jeu d'armes en expédition donne de la maîtrise (l'expérience des ennemis tués, partagée entre ceux qui les ont blessés) ; la maîtrise donne des points d'arme, dépensés à la salle d'armes.
 - [`expeditions.md`](expeditions.md) (41 lignes) — Moyennes sur 20 donjons générés par cas avec le générateur du jeu (objectif « tuer le chef », faction « races »). L'or compte les coffres et ce que lâchent les créatures, pas les caisses du décor ni les objets à revendre.

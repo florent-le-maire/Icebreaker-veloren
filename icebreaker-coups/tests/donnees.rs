@@ -129,3 +129,20 @@ fn le_jeu_d_un_peuple_lent_a_tous_ses_coups_plus_longs() {
     let eb_lent = eb.pour_peuple(&lent);
     assert!(eb_lent.depuis_garde.unwrap().recuperation > eb.depuis_garde.unwrap().recuperation);
 }
+
+// GU.10 : `/entrainement arme` dit ce que font les clics (GU-5, GU-6).
+#[test]
+fn touches_disent_ce_que_font_les_clics() {
+    let ge: JeuDeCoups = lire("grande_epee");
+    assert_eq!(
+        ge.touches(),
+        "clic gauche : Slash horizontal → Slash horizontal retour → Slash vertical ; clic droit tenu : Attaque lourde \
+         (tournoiement)"
+    );
+    let eb: JeuDeCoups = lire("epee_bouclier");
+    assert_eq!(
+        eb.touches(),
+        "clic gauche : Slash gauche-droite → Slash droite-gauche → Estoc ; clic droit tenu : garde ; clic gauche en \
+         garde : Poussée au bouclier"
+    );
+}

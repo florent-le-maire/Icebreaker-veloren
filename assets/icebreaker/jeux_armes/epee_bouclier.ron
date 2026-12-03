@@ -1,5 +1,5 @@
 // Icebreaker : jeu d'armes « épée et bouclier » du guerrier (jalon A). Format : voir `grande_epee.ron`.
-// Le clic droit et la garde sont ceux du bouclier (Veloren).
+// Icebreaker GU : clic gauche, garde (clic droit) et poussée sont notre jeu de coups `coups/epee_bouclier.ron`.
 #![enable(implicit_some)]
 (
     nom: "Épée et bouclier",

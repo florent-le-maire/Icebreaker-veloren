@@ -57,9 +57,10 @@ nom = "Compétences d'arme tirées avec une recrue"
 
 **Le jeu d'armes.** C'est ce qu'on tient en mains : épée et bouclier, grande épée, marteau à deux mains, hache à deux
 mains pour le guerrier, bâton ou sceptre pour le mage, arc pour l'archer. Il donne les attaques de
-base, celles de Veloren (clic gauche, clic droit, garde), et un lot de **compétences d'arme** à choisir. On en place
-**deux**, sur les touches 1 et 2. En expédition on change de jeu d'armes en changeant d'arme dans l'inventaire : les
-compétences suivent ce qu'on tient. Un jeu d'armes qu'on n'a pas appris, ou qui n'est pas celui de sa classe, ne
+base (clic gauche, clic droit, garde) et un lot de **compétences d'arme** à choisir. Les attaques de base de la grande
+épée et de l'épée et bouclier sont nos coups à trois temps (voir la fiche [Combat](combat.html)) ; les autres armes
+gardent celles de Veloren. On place **deux** compétences, sur les touches 1 et 2. En expédition on change de jeu
+d'armes en changeant d'arme dans l'inventaire : les compétences suivent ce qu'on tient. Un jeu d'armes qu'on n'a pas appris, ou qui n'est pas celui de sa classe, ne
 donne que les attaques de base : les touches 1 et 2 restent vides et un message le dit.
 
 **La classe.** Elle ne change pas avec l'arme. Elle donne un **ultime** sur la touche 3, à longue recharge (une ou

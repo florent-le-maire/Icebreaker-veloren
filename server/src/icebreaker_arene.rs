@@ -640,7 +640,13 @@ pub(crate) fn handle_entrainement(
             let mut inventaire =
                 inventaires.get_mut(client).ok_or_else(|| "Pas de sac.".to_string())?;
             icebreaker_classes::prendre_jeu(&mut inventaire, jeu);
-            Ok(format!("{} en mains.", jeu.nom))
+            // Icebreaker GU.10 : ce que font les clics quand les mains ont un jeu de coups.
+            let coups = common::icebreaker_jeu_coups::registre();
+            let touches = coups
+                .nom_en_main(Some(&*inventaire))
+                .and_then(|nom| coups.jeu(nom))
+                .map_or(String::new(), |jeu| format!(" Jeu de coups : {}.", jeu.touches()));
+            Ok(format!("{} en mains.{touches}", jeu.nom))
         })(),
         ["placer", touche] => modifier(ecs, client, |acquis, _, jeu| {
             let touche = touche.parse::<usize>().map_err(|_| "Touche 1 ou 2.".to_string())?;

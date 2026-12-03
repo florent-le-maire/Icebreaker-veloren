@@ -48,8 +48,8 @@ Changer une valeur de la colonne jaune recalcule tout le classeur. La vraie vale
 |---|---|---|
 | guerrier : PV | 50 | assets/icebreaker/ennemis/guerrier.ron : icebreaker_pv |
 | guerrier : part des dégâts retirée par son armure | 50 % | assets/icebreaker/ennemis/guerrier.ron : pièces d'armure du loadout |
-| guerrier : puissance de son arme | 0.6 | assets/common/items/weapons/sword/starter.ron : power |
-| guerrier : expérience donnée à sa mort | 15 | calcul de Veloren : note de combat × 20 (common/src/combat.rs, combat_rating), d'après ses PV, son armure et son arme |
+| guerrier : puissance de son arme | 0.5 | assets/common/items/weapons/sword_1h/starter.ron : power |
+| guerrier : expérience donnée à sa mort | 16 | calcul de Veloren : note de combat × 20 (common/src/combat.rs, combat_rating), d'après ses PV, son armure et son arme |
 | archer : PV | 40 | assets/icebreaker/ennemis/archer.ron : icebreaker_pv |
 | archer : part des dégâts retirée par son armure | 21 % | assets/icebreaker/ennemis/archer.ron : pièces d'armure du loadout |
 | archer : puissance de son arme | 0.6 | assets/common/items/weapons/bow/starter.ron : power |

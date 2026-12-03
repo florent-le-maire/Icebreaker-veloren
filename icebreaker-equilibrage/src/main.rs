@@ -10,6 +10,7 @@ mod butin;
 mod calcul;
 mod capacite;
 mod combat;
+mod coups;
 mod difficulte;
 mod donjon;
 mod donnees;

@@ -219,9 +219,12 @@ poussée : animations à nous (GU.6, GU.7).
   vu au client texte (scène `duel` : l'orc joue `IcebreakerCoups` et touche). Non vu : un ennemi à bouclier qui garde
   et pousse, deux peuples côte à côte. (`05b05593`)
 
-- [ ] **GU.10 Équilibrage et wiki** — *en cours : Veloren-guerrier, 2026-12-03* — — le classeur lit les jeux de coups (onglet Combat : dégâts, temps total, coups
+- [x] **GU.10 Équilibrage et wiki** — le classeur lit les jeux de coups (onglet Combat : dégâts, temps total, coups
   par seconde, endurance par coup) ; `docs/icebreaker/wiki/combat.md` et `classes.md` ; commentaires des
   `jeux_armes` mis à jour ; `/entrainement arme` affiche le jeu de coups ; ligne CLAUDE.md « Commandes ».
+  Fait : tableau « Jeux de coups » sous les compétences de l'onglet Combat (temps seul et en enchaînement, dégâts,
+  endurance, DPS) ; `/entrainement arme` dit les clics (vu au client texte). Reste : l'onglet Ennemis compte encore le
+  guerrier ennemi avec les capacités de Veloren. (hash dans le commit suivant)
 
 ## Points à surveiller (non couverts par un test)
 

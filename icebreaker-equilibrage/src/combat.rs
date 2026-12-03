@@ -166,6 +166,9 @@ pub fn ecrire_combat(feuille: &mut Worksheet, d: &Donnees, hyp: &Hyp) -> Result<
         echelle(feuille, debut, fin, C_ENNEMIS + 2 * i)?;
         echelle(feuille, debut, fin, C_ENNEMIS + 2 * i + 1)?;
     }
+    // Icebreaker GU.10 : les jeux de coups, sous les compétences.
+    let largeurs: Vec<f64> = colonnes.iter().map(|c| c.largeur).collect();
+    crate::coups::ecrire(feuille, fin + 3, hyp, &largeurs)?;
     Ok(ecrites)
 }
 
