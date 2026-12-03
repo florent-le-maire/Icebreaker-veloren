@@ -103,8 +103,8 @@ gauche à droite atteint d'abord l'ennemi de gauche, un slash vertical est étro
 chaque ennemi n'est touché qu'une fois par coup. Un clic pendant la frappe ou juste après enchaîne le coup suivant.
 
 - **Grande épée** : clic gauche = slash horizontal, slash retour, slash vertical. Clic droit maintenu = attaque
-  lourde, un tournoiement : l'endurance coule tant qu'on tient, le coup part au relâchement, plus fort s'il a été
-  chargé longtemps.
+  lourde : la lame monte derrière la tête et s'abat droit devant ; l'endurance coule tant qu'on tient, le coup part
+  au relâchement, plus fort s'il a été chargé longtemps.
 - **Épée et bouclier** : clic gauche = deux slashes croisés puis un estoc. Clic droit maintenu = **garde** : bouclier
   devant, les coups de face se paient en endurance, on avance au ralenti ; juste au lever de la garde, une courte
   **parade**. Clic gauche en garde = **poussée** au bouclier, qui repousse ce qui est devant.

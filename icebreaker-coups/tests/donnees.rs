@@ -137,7 +137,7 @@ fn touches_disent_ce_que_font_les_clics() {
     assert_eq!(
         ge.touches(),
         "clic gauche : Slash horizontal → Slash horizontal retour → Slash vertical ; clic droit tenu : Attaque lourde \
-         (tournoiement)"
+         (abattue verticale)"
     );
     let eb: JeuDeCoups = lire("epee_bouclier");
     assert_eq!(

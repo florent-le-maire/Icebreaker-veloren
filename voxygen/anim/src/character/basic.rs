@@ -607,6 +607,38 @@ impl Animation for BasicAction {
                     }
                 }
             },
+            // Icebreaker GU.11 : l'attaque lourde de la grande épée (jeu de coups, PLAN-GUERRIER.md) : la lame
+            // monte au-dessus de la tête et bascule derrière elle en préparation, y reste pendant la charge (le
+            // corps se cambre et tremble un peu plus à mesure), puis s'abat droit devant pendant la frappe (zone
+            // Bande). Sur le modèle du slash vertical de multi.rs (GU.6), plus haut et plus loin derrière.
+            Some("icebreaker.coups.grande_epee.lourd") => {
+                legacy_initialize();
+                let leve = move1base.powf(0.5) * pullback;
+                let charge = chargebase.min(1.0) * pullback;
+                let tension = (chargebase * 20.0).sin() * charge;
+                let abat = move2base.powf(0.5) * pullback;
+                next.hand_l.position = Vec3::new(s_a.shl.0, s_a.shl.1, s_a.shl.2);
+                next.hand_l.orientation =
+                    Quaternion::rotation_x(s_a.shl.3) * Quaternion::rotation_y(s_a.shl.4);
+                next.hand_r.position =
+                    Vec3::new(-s_a.sc.0 + 6.0 + leve * -12.0, -4.0 + leve * 3.0, -2.0);
+                next.hand_r.orientation = Quaternion::rotation_x(0.9 + leve * 0.5);
+                next.control.position = Vec3::new(
+                    s_a.sc.0 + leve * -4.0 + abat * 4.0,
+                    s_a.sc.1 + leve * -2.0 + charge * -2.0 + abat * 10.0,
+                    s_a.sc.2 + leve * 16.0 + charge * 2.0 - abat * 22.0,
+                );
+                next.control.orientation = Quaternion::rotation_x(
+                    s_a.sc.3 + leve * 2.2 + charge * 0.5 + abat * -3.6 + tension / 50.0,
+                ) * Quaternion::rotation_y(leve * -0.2 + abat * 0.2);
+                next.chest.position += Vec3::new(0.0, leve * -1.0 + charge * -0.5 + abat * 2.5, 0.0);
+                next.chest.orientation =
+                    Quaternion::rotation_x(leve * 0.25 + charge * 0.15 + abat * -0.6 + tension / 100.0)
+                        * Quaternion::rotation_z(leve * 0.2 + abat * -0.2);
+                next.head.orientation = Quaternion::rotation_x(leve * 0.1 + abat * -0.25);
+                next.belt.orientation = Quaternion::rotation_x(abat * 0.25);
+                next.shorts.orientation = Quaternion::rotation_x(abat * 0.5);
+            },
             Some("common.abilities.sword.cleaving_spiral_slash") => {
                 legacy_initialize();
                 let move1 = chargebase.powf(0.25).min(1.0) * pullback;

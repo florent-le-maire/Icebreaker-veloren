@@ -226,6 +226,20 @@ poussée : animations à nous (GU.6, GU.7).
   endurance, DPS) ; `/entrainement arme` dit les clics (vu au client texte). Reste : l'onglet Ennemis compte encore le
   guerrier ennemi avec les capacités de Veloren. (`4e579986`)
 
+Retours de Flo après essai (2026-12-03) : grande épée validée ; deux retouches.
+
+- [x] **GU.11 Attaque lourde verticale** — le coup chargé de la grande
+  épée part du haut, derrière la tête, et s'abat verticalement : zone `Bande` (au lieu de l'arc à 360°), animation à
+  nous `icebreaker.coups.grande_epee.lourd` dans `basic.rs` (préparation : la lame monte derrière la tête ; charge :
+  elle y reste, le corps se tend ; frappe : abattue droit devant). Chiffres (dégâts, charge, endurance) inchangés.
+  Pas de TDD (rendu, valeurs). Vérifier : compiler, lieu d'entraînement qui démarre ; rendu à voir par Flo.
+  Fait : zone Bande 3,8 × 1,3, animation à nous ; client compilé, fichier chargé au lieu d'entraînement (client
+  texte). Non vu en jeu : tout le rendu. (hash dans le commit suivant)
+
+- [ ] **GU.12 Slashes de l'épée-bouclier plus horizontaux** — *en cours : Veloren-guerrier, 2026-12-03* — les deux premiers coups (aujourd'hui
+  `sword.basic_cross_cut`, en diagonale) passent à plat : d'abord `sword.basic_double_slash` en main droite (RON
+  seul), sinon une animation à nous. L'estoc ne change pas, les zones non plus.
+
 ## Points à surveiller (non couverts par un test)
 
 1. **Coup interrompu** (roulade, étourdissement, mort pendant la frappe) : le `Melee` doit disparaître, aucune touche

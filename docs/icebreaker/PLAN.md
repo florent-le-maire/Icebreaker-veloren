@@ -380,7 +380,8 @@ tâche pour ce qui casse.
   vert) et le texte au-dessus de la tête, au ralenti `/time_scale 0.2` ;
   les animations (slash vertical, poussée, garde au bouclier) calées sur la zone rouge ;
   `/entrainement scene duel` : un ennemi à épée-bouclier garde puis pousse,
-  un ennemi s'essouffle et sa garde se brise, un orc frappe plus lentement qu'un humain.
+  un ennemi s'essouffle et sa garde se brise, un orc frappe plus lentement qu'un humain. GU.11 : l'attaque lourde de
+  la grande épée monte derrière la tête, y reste pendant la charge, s'abat droit devant dans la bande rouge.
 - [ ] CY (canyon, 2026-12-01, `PLAN-CANYON.md`) : `.\icebreaker.ps1 donjon -Site Canyon -Profil gorge` puis `grand` :
   la vue depuis le plateau, les strates, l'eau ; descendre à pied jusqu'au chef par un lacet (les marches se montent
   sans sauter), traverser un pont de corde, une arche et un tunnel (noir ?), passer le gué ; les orcs des camps et

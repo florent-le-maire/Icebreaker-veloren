@@ -35,14 +35,15 @@
         ),
     ],
     lourd: (
-        // GU.6 : un tour complet, comme l'animation de Veloren (élan pendant la charge, la lame tourne vers la droite).
+        // GU.11 (Flo, 2026-12-03) : la lame monte derrière la tête, y reste pendant la charge, puis s'abat
+        // verticalement droit devant (animation à nous, voxygen/anim/src/character/basic.rs).
         coup: (
-            nom: "Attaque lourde (tournoiement)",
-            preparation: 0.30, frappe: 0.25, recuperation: 0.80, enchainer: 0.0,
-            zone: Arc(portee: 3.5, angle: 360.0, hauteur: 1.5, sens: GaucheDroite),
+            nom: "Attaque lourde (abattue verticale)",
+            preparation: 0.35, frappe: 0.20, recuperation: 0.80, enchainer: 0.0,
+            zone: Bande(portee: 3.8, largeur: 1.3, hauteur: 3.5),
             degats: 14.0, equilibre: 25.0, poussee: 10.0, endurance: 20.0, avance: 0.4,
             vitesse_deplacement: 0.2,
-            animation: (id: "common.abilities.sword.cleaving_spiral_slash", etape: 0),
+            animation: (id: "icebreaker.coups.grande_epee.lourd", etape: 0),
         ),
         charge_max: 1.2,
         endurance_par_seconde: 25.0,
