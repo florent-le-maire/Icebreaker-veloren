@@ -1,4 +1,4 @@
-# 0025 — Un jeu de coups à nous pour le combat de mêlée
+# 0027 — Un jeu de coups à nous pour le combat de mêlée
 
 - **Date** : 2026-12-03
 - **Statut** : plan validé par Flo le 2026-12-03.

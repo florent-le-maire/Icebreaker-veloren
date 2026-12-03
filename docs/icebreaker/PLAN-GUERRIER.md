@@ -1,6 +1,6 @@
 # Jalon GU — Le guerrier « à la FromSoftware »
 
-*Plan validé par Flo le 2026-12-03.* Worktree `Veloren-guerrier`, branche `icebreaker-guerrier`. Décision `0025`.
+*Plan validé par Flo le 2026-12-03.* Worktree `Veloren-guerrier`, branche `icebreaker-guerrier`. Décision `0027`.
 
 > Pour un agent : exécuter tâche par tâche (skill `superpowers:executing-plans` ou `subagent-driven-development`),
 > en TDD là où c'est indiqué ; cases `- [ ]` à cocher avec le hash.
@@ -121,9 +121,9 @@ poussée : animations à nous (GU.6, GU.7).
 
 ## Tâches
 
-- [x] **GU.0 Ouvrir la piste** — ce plan, la ligne du jalon dans `README.md`, la décision `0025`, les règles dans
+- [x] **GU.0 Ouvrir la piste** — ce plan, la ligne du jalon dans `README.md`, la décision `0027`, les règles dans
   `design/combat.md` (§ « Sur Veloren » : coups, garde, poussée, zone qui suit la lame, PNJ et endurance).
-  Fait : plan, décision 0025, règles GU-1 à GU-7 dans `design/combat.md`. (`37fba9be`)
+  Fait : plan, décision 0027, règles GU-1 à GU-7 dans `design/combat.md`. (`37fba9be`)
 
 - [x] **GU.1 Le format des jeux de coups** (TDD) — crate `icebreaker-coups` (membre du workspace, dépendance de
   `common`), `donnees.rs`, `peuple.rs`, les quatre fichiers RON avec les réglages de départ.

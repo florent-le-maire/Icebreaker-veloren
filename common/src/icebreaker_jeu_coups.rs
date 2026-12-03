@@ -1,5 +1,5 @@
 //! Icebreaker : le jeu de coups branché dans Veloren (jalon GU, `docs/icebreaker/PLAN-GUERRIER.md`,
-//! décision 0025). La logique (phases, zone, peuples) est dans le crate pur `icebreaker-coups` ; ici :
+//! décision 0027). La logique (phases, zone, peuples) est dans le crate pur `icebreaker-coups` ; ici :
 //! charger `assets/icebreaker/coups/`, trouver le jeu des mains tenues, construire le `Melee` d'un coup.
 
 use crate::{

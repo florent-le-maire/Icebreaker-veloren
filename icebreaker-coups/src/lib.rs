@@ -1,4 +1,4 @@
-//! Icebreaker : le jeu de coups de mêlée (jalon GU, `docs/icebreaker/PLAN-GUERRIER.md`, décision 0025).
+//! Icebreaker : le jeu de coups de mêlée (jalon GU, `docs/icebreaker/PLAN-GUERRIER.md`, décision 0027).
 //!
 //! Un fichier par arme (`assets/icebreaker/coups/<arme>.ron`) décrit ses coups : trois temps (préparation, frappe,
 //! récupération), la forme de la zone qui suit la lame, dégâts, équilibre, poussée, endurance, animation. Le jeu

@@ -21,7 +21,7 @@ les ennemis et les familiers gardent l'énergie de Veloren.
 
 ## Sur Veloren : le jeu de coups (jalon GU, Flo, 2026-12-03)
 
-Réglages : `assets/icebreaker/coups/` ; code : crate `icebreaker-coups` ; plan : `PLAN-GUERRIER.md` ; décision `0025`.
+Réglages : `assets/icebreaker/coups/` ; code : crate `icebreaker-coups` ; plan : `PLAN-GUERRIER.md` ; décision `0027`.
 
 - **GU-1 Un jeu par arme, pour tous** : le jeu de coups vient des armes en main (`coups/armes.ron`) et vaut pour tout
   humanoïde, joueur ou ennemi de n'importe quel peuple. Un peuple change seulement vitesse, dégâts et portée
