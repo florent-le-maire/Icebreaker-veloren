@@ -377,7 +377,10 @@ tâche pour ce qui casse.
   l'élan de chaque coup (`avance`, réduit au quart après le client texte) ; la garde ralentit et arrête les coups
   de face sur l'endurance, pas ceux de dos ; la poussée au bouclier (clic gauche en garde) repousse ; l'attaque
   lourde plus forte chargée ; avec « Afficher les hitboxes », les zones (jaune, rouge qui suit la lame, bleu,
-  vert) et le texte au-dessus de la tête, au ralenti `/time_scale 0.2`.
+  vert) et le texte au-dessus de la tête, au ralenti `/time_scale 0.2` ;
+  les animations (slash vertical, poussée, garde au bouclier) calées sur la zone rouge ;
+  `/entrainement scene duel` : un ennemi à épée-bouclier garde puis pousse,
+  un ennemi s'essouffle et sa garde se brise, un orc frappe plus lentement qu'un humain.
 - [ ] CY (canyon, 2026-12-01, `PLAN-CANYON.md`) : `.\icebreaker.ps1 donjon -Site Canyon -Profil gorge` puis `grand` :
   la vue depuis le plateau, les strates, l'eau ; descendre à pied jusqu'au chef par un lacet (les marches se montent
   sans sauter), traverser un pont de corde, une arche et un tunnel (noir ?), passer le gué ; les orcs des camps et

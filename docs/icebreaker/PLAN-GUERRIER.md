@@ -203,7 +203,7 @@ poussée : animations à nous (GU.6, GU.7).
   ennemis côte à côte en `/entrainement`, zones visibles.
   Fait : `JeuDeCoups::pour_peuple` (TDD), registre par (jeu, peuple), l'état garde le peuple du porteur. Non vu en jeu : deux peuples côte à côte (à voir avec les ennemis de GU.9). (`1a9acc2f`)
 
-- [ ] **GU.9 L'IA joue les mêmes coups** (TDD dans `icebreaker-ia`) — `combat::choisir_coup(obs, jeu) ->
+- [x] **GU.9 L'IA joue les mêmes coups** (TDD dans `icebreaker-ia`) — `combat::choisir_coup(obs, jeu) ->
   Option<Entree>` (`Entree::{Leger, Lourd, Garde, Pousser}`) : rien hors de portée du premier coup ; léger à portée ;
   lourd si la cible est loin dans la portée du lourd ou en garde ; poussée si on est en garde et la cible à portée ;
   garde si un coup arrive et que le profil `pare` ; rien si l'endurance est sous le coût. `Observation` gagne
@@ -215,9 +215,11 @@ poussée : animations à nous (GU.6, GU.7).
   `pnj_en_garde_sans_endurance_garde_brisee` dans `icebreaker_endurance`). Ennemis : les guerriers des 6 races
   reçoivent grande épée ou épée-bouclier (`assets/icebreaker/ennemis/`). Vérifier : `/entrainement scene duel`,
   `/entrainement ia`, client texte.
-  *En cours (2026-12-03) :* code écrit et commité (`choisir_coup` TDD 4 tests, branchement serveur, endurance des PNJ, ennemis guerriers grande épée ou épée-bouclier) ; vu au client texte (scène `duel` : l'orc joue `IcebreakerCoups` et touche). Reste : relancer `cargo test -p icebreaker-ia -p icebreaker-coups` et `cargo test -p veloren-common --lib icebreaker_`, cocher, puis GU.10 et la relecture finale de la branche.
+  Fait : `choisir_coup` (4 tests), branchement serveur, endurance des PNJ, guerriers à grande épée ou épée-bouclier ;
+  vu au client texte (scène `duel` : l'orc joue `IcebreakerCoups` et touche). Non vu : un ennemi à bouclier qui garde
+  et pousse, deux peuples côte à côte. (`05b05593`)
 
-- [ ] **GU.10 Équilibrage et wiki** — le classeur lit les jeux de coups (onglet Combat : dégâts, temps total, coups
+- [ ] **GU.10 Équilibrage et wiki** — *en cours : Veloren-guerrier, 2026-12-03* — — le classeur lit les jeux de coups (onglet Combat : dégâts, temps total, coups
   par seconde, endurance par coup) ; `docs/icebreaker/wiki/combat.md` et `classes.md` ; commentaires des
   `jeux_armes` mis à jour ; `/entrainement arme` affiche le jeu de coups ; ligne CLAUDE.md « Commandes ».
 
