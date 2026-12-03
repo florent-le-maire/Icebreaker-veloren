@@ -35,6 +35,7 @@ vision sont dans `../Icebreaker` ; ce dossier contient ce qu'il faut pour travai
 | `PLAN-INSTANCES.md` | Une instance par expédition : serveur village, orchestrateur, contrat, écran de chargement (jalon IN, décision `0025`) |
 | `PLAN-FANTOME.md` | Le fantôme du village : un corps bleu translucide qui plane, à la place du spectateur (jalon FT) |
 | `PLAN-IA.md` | L'IA de nos six espèces : un cerveau à nous branché en un point de Veloren (jalon IA, décision `0024`) |
+| `PLAN-GUERRIER.md` | Le guerrier à la FromSoftware : un jeu de coups par arme, joué par tout humanoïde, zones de coups visibles (jalon GU, décision `0025`) |
 | `A-FAIRE.md` | Todos de l'équipe (wiki local) : « Ouvert » à traiter en début de session, puis « Pris en compte » |
 | `MAINTENANCE.md` | Lancer le jeu et le serveur, faire le zip du client, déployer sur le VPS |
 | `IDEES.md` | Boîte à idées non décidées, avec leur effort |
@@ -83,6 +84,7 @@ vision sont dans `../Icebreaker` ; ce dossier contient ce qu'il faut pour travai
 | ZO | Partir en expédition par zones (niveau et XP de zone, lot) | `PLAN-ZONES.md` (règles : `design/zones.md`) | fait, vu en jeu (Flo, 2026-11-30) | — (supprimé) |
 | CY | Le canyon (zone des orcs) et son atelier | `PLAN-CANYON.md` | CY.0 à CY.9 codés le 2026-12-01 (générateur, atelier, lieu seul, zone ouverte) ; lieu lancé sans fenêtre et essayé au client texte, pas vu dans le vrai client | `Veloren-canyon` |
 | IN | Une instance par expédition | `PLAN-INSTANCES.md` (décisions `0025`, `0026`) | IN.0 à IN.11 faits le 2026-12-02 (IN.8 écartée, IN.9 : note de décision) ; vu dans le vrai client sans les mains, pas joué à la main ; IN.12 (grille par morceaux) et Q78 à Q82 à décider | `Veloren-instances` |
+| GU | Le guerrier à la FromSoftware : jeu de coups (grande épée, épée-bouclier), zones visibles, IA | `PLAN-GUERRIER.md` (décision `0025`, règles : `design/combat.md`) | plan validé le 2026-12-03 ; en cours | `Veloren-guerrier` |
 
 Les « tâches H », « piste Z », « 2D.x » qu'on croise dans `design/` sont celles du projet Godot, pas des nôtres.
 

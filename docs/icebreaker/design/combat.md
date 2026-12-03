@@ -19,6 +19,28 @@ les ennemis et les familiers gardent l'énergie de Veloren.
   place de la perte d'équilibre de Veloren. Si l'endurance ne suffit pas pour ce coup, **garde brisée** : le coup
   passe en entier, la barre tombe à 0, on perd `equilibre_garde_brisee` (30) d'équilibre. La parade est gratuite.
 
+## Sur Veloren : le jeu de coups (jalon GU, Flo, 2026-12-03)
+
+Réglages : `assets/icebreaker/coups/` ; code : crate `icebreaker-coups` ; plan : `PLAN-GUERRIER.md` ; décision `0025`.
+
+- **GU-1 Un jeu par arme, pour tous** : le jeu de coups vient des armes en main (`coups/armes.ron`) et vaut pour tout
+  humanoïde, joueur ou ennemi de n'importe quel peuple. Un peuple change seulement vitesse, dégâts et portée
+  (`coups/peuples.ron`) ; la taille du corps allonge la portée. Une arme sans jeu de coups garde le combat de Veloren.
+- **GU-2 Trois temps** : chaque coup a une préparation, une frappe (seul moment où il touche) et une récupération.
+- **GU-3 La zone suit la lame** : pendant la frappe, la zone se remplit du côté de départ vers l'autre (un slash
+  gauche→droite atteint d'abord l'ennemi à gauche) ; un slash vertical est étroit et haut, un estoc long et fin. Un
+  ennemi n'est touché qu'une fois par coup.
+- **GU-4 Enchaînement** : un clic pendant la frappe ou juste après lance le coup suivant de la suite ; après le
+  dernier on repart du premier ; trop tard, la suite recommence.
+- **GU-5 Grande épée** : clic gauche = slash horizontal, slash horizontal retour, slash vertical. Clic droit maintenu
+  = attaque lourde : l'endurance coule tant qu'on tient, le coup part au relâchement (ou à charge pleine, ou à sec),
+  plus fort selon le temps tenu.
+- **GU-6 Épée et bouclier** : clic gauche = slash gauche→droite, slash droite→gauche, estoc. Clic droit maintenu =
+  garde : les coups de face sont pris sur l'endurance (EN.3), on avance ralenti ; au lever de la garde, une courte
+  fenêtre de parade. Clic gauche en garde = poussée au bouclier : repousse les ennemis devant.
+- **GU-7 PNJ** : un ennemi qui a un jeu de coups suit EN.2 et EN.3 comme un joueur (coups et garde en endurance,
+  garde brisée à sec).
+
 ## Combat (valeurs de départ, à ajuster en jouant)
 
 Données modifiables : `game/data/combat/classes.json`, `weapons.json` et `abilities.json` (durées en s, distances en m).
