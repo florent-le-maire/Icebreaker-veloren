@@ -12,9 +12,7 @@ use voxygen::scene::figure::icebreaker_pose::SEUIL_MOUVEMENT_CARRE;
 #[test]
 fn apres_un_coup_le_personnage_s_arrete() {
     let mut banc = Banc::nouveau(Species::Orc, BodyType::Male, "guerrier", "grande_epee", 1);
-    for _ in 0..40 {
-        banc.image();
-    }
+    banc.mettre_en_place();
     banc.appuyer(InputKind::Primary);
     banc.image();
     banc.relacher(InputKind::Primary);

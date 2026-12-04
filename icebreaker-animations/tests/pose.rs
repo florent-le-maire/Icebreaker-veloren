@@ -35,6 +35,7 @@ fn arme_sortie(jeu: &str) -> Banc {
 
 fn jouer(jeu: &str, touche: InputKind, tenue: usize, images: usize) -> Banc {
     let mut banc = Banc::nouveau(Species::Orc, BodyType::Male, "guerrier", jeu, 1);
+    banc.mettre_en_place();
     banc.appuyer(touche);
     for i in 0..images {
         banc.image();

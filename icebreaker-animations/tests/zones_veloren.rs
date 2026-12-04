@@ -52,8 +52,8 @@ fn images_de_melee(clip: &Clip) -> Vec<(usize, &icebreaker_animations::Zone)> {
 fn zone_hache_pendant_la_frappe() {
     // Ce que `simuler_clip` a joué, pas un geste rejoué à la main : le coup
     // brutal (non soutenu) pose un `Melee` ; la zone est dessinée tant qu'il
-    // vit, mais `melee.rs` ne la teste qu'à sa première image (`applied &&
-    // !sustained` la saute ensuite).
+    // vit, mais `melee.rs` ne la teste qu'une fois, à l'image suivant son
+    // apparition (`applied && !sustained` la saute ensuite).
     let clip = clip("hache", Geste::Competence {
         id: "coup_brutal".to_owned(),
     });
@@ -66,8 +66,9 @@ fn zone_hache_pendant_la_frappe() {
         .collect();
     assert_eq!(
         testees,
-        vec![melee[0].0],
-        "une seule image testée : la première du Melee"
+        vec![melee[1].0],
+        "une seule image testée : celle où `melee::Sys` passe `applied` à vrai (la suivante du \
+         Melee)"
     );
     // La portée dessinée est celle du Melee du jeu : rayon du corps + portée,
     // la même à chaque image du coup.
@@ -82,21 +83,50 @@ fn zone_hache_pendant_la_frappe() {
 }
 
 #[test]
-fn la_zone_n_est_testee_qu_une_fois_meme_apres_un_second_coup() {
-    // Un second `Melee` (autre coup) est testé à son tour : une image testée
-    // par apparition du `Melee`, jamais deux de suite.
+fn une_image_testee_par_coup_enchaine() {
+    // `ComboMelee2` pose un `Melee` neuf par coup, par-dessus le précédent : le
+    // jeu (`melee.rs`) teste chacun une fois. Les coups sont comptés sur l'état
+    // du jeu (`completed_strikes`), sur un banc qui rejoue les mêmes entrées.
+    const SECONDES: f32 = 2.0;
+    let classe = registre().jeu("hache").expect("jeu hache").classe.clone();
+    let mut banc = Banc::nouveau(Species::Human, BodyType::Male, &classe, "hache", 1);
+    banc.mettre_en_place();
+    banc.appuyer(InputKind::Primary);
+    let mut coups = 0;
+    // Le coup en cours : numéro dans l'enchaînement (None hors `ComboMelee2`).
+    let mut avant: Option<usize> = None;
+    for i in 0..(SECONDES * 60.0) as usize + 200 {
+        if i == (SECONDES * 60.0) as usize {
+            banc.relacher(InputKind::Primary);
+        }
+        banc.image();
+        let courant = match banc.etat() {
+            CharacterState::ComboMelee2(c) => Some(c.completed_strikes),
+            _ => None,
+        };
+        if courant.is_some() && courant != avant {
+            coups += 1;
+        }
+        avant = courant;
+    }
+    assert!(
+        coups >= 2,
+        "le geste enchaîne au moins deux coups ({coups})"
+    );
     let clip = clip("hache", Geste::Maintenu {
         touche: InputKind::Primary,
-        secondes: 2.0,
+        secondes: SECONDES,
     });
-    let melee = images_de_melee(&clip);
-    assert!(!melee.is_empty());
-    for paire in melee.windows(2) {
-        assert!(
-            !(paire[0].1.testee && paire[1].1.testee && paire[1].0 == paire[0].0 + 1),
-            "deux images testées de suite"
-        );
-    }
+    let testees: Vec<usize> = images_de_melee(&clip)
+        .iter()
+        .filter(|(_, z)| z.testee)
+        .map(|(n, _)| *n)
+        .collect();
+    assert_eq!(
+        testees.len(),
+        coups,
+        "une image testée par coup : {testees:?}"
+    );
 }
 
 #[test]
@@ -145,6 +175,7 @@ fn rayon_part_de_l_offset_du_jeu() {
         1,
         Some(&Place::Competence(id.to_owned())),
     );
+    banc.mettre_en_place();
     banc.tourner(vek::Vec2::unit_x());
     let mut vus = 0;
     for i in 0..clip.images.len() {
@@ -153,7 +184,7 @@ fn rayon_part_de_l_offset_du_jeu() {
             banc.relacher(InputKind::Ability(0));
         }
         banc.image();
-        let zones = zones(&banc, &banc.etat(), true);
+        let zones = zones(&banc, &banc.etat(), false);
         let rayons: Vec<_> = zones
             .iter()
             .filter(|z| z.genre == GenreAtelier::Rayon)

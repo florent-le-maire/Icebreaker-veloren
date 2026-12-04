@@ -61,8 +61,9 @@ pub struct Zone {
     /// un coup, ses pieds pour un rayon ou un projectile.
     pub centre: [f32; 3],
     /// Le jeu teste cette zone à cette image. Une mêlée de Veloren n'est testée
-    /// qu'à la première image de son `Melee` (sauf coup soutenu : `melee.rs`
-    /// saute la zone une fois `applied`) ; les autres images ne sont que
+    /// qu'à l'image où `melee::Sys` passe son `Melee` à `applied` (sauf coup
+    /// soutenu : testé à chaque image) ; chaque coup d'un enchaînement a son
+    /// `Melee`, donc sa propre image testée. Les autres images ne sont que
     /// dessinées.
     pub testee: bool,
 }
@@ -200,17 +201,17 @@ fn zone_tir(tir: &Tir) -> Zone {
     }
 }
 
-/// Toutes les zones de l'image que le banc vient de jouer ; `melee_nouveau` :
-/// le `Melee` de l'image vient d'apparaître (le jeu ne le teste qu'alors, sauf
-/// coup soutenu).
-pub fn zones(banc: &Banc, etat: &CharacterState, melee_nouveau: bool) -> Vec<Zone> {
+/// Toutes les zones de l'image que le banc vient de jouer ; `appliquee_avant` :
+/// le `Melee` de l'image d'avant avait déjà été testé par `melee::Sys` (le jeu
+/// ne teste une zone qu'une fois, sauf coup soutenu).
+pub fn zones(banc: &Banc, etat: &CharacterState, appliquee_avant: bool) -> Vec<Zone> {
     let corps = banc.corps_complet();
     let mut zones: Vec<Zone> = zone(etat, &corps).into_iter().collect();
     // Une mêlée à zone GU est déjà montrée ci-dessus.
     zones.extend(
         banc.melee()
             .filter(|m| !m.zone_gu)
-            .map(|m| zone_melee(m, &corps, melee_nouveau || m.soutenu)),
+            .map(|m| zone_melee(m, &corps, m.appliquee && (!appliquee_avant || m.soutenu))),
     );
     zones.extend(banc.rayon().map(zone_rayon));
     zones.extend(banc.tirs().iter().map(zone_tir));
@@ -353,8 +354,8 @@ pub fn simuler_clip(requete: &Requete) -> Clip {
     let mut commence = false;
     // Image où le geste est fini et le personnage de retour en garde.
     let mut retour: Option<usize> = None;
-    // Un `Melee` était posé à l'image d'avant ?
-    let mut melee_avant = false;
+    // `melee::Sys` avait testé le `Melee` de l'image d'avant ?
+    let mut appliquee_avant = false;
     // Les trajectoires de tirs encore en vol : (dernière image, zone).
     let mut en_vol: Vec<(usize, Zone)> = Vec::new();
     while (images.len() as u32) < plafond {
@@ -364,9 +365,8 @@ pub fn simuler_clip(requete: &Requete) -> Clip {
         let attente = matches!(etat, CharacterState::Wielding(_));
         commence |= !attente;
         let numero = images.len();
-        let melee = banc.melee().is_some();
-        let mut zones = zones(&banc, &etat, melee && !melee_avant);
-        melee_avant = melee;
+        let mut zones = zones(&banc, &etat, appliquee_avant);
+        appliquee_avant = banc.melee().is_some_and(|m| m.appliquee);
         // Un tir reste dessiné de son image jusqu'à la fin de sa vie.
         en_vol.retain(|(fin, _)| *fin >= numero);
         zones.extend(en_vol.iter().map(|(_, z)| z.clone()));

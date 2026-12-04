@@ -8,10 +8,9 @@ use anim::{FigureBoneData, MAX_BONE_COUNT, character::SkeletonAttr};
 use common::{
     SkillSetBuilder,
     comp::{
-        self, ActiveAbilities, CapsulePrism, CharacterActivity, CharacterState, Collider, Combo,
-        ControlAction, Controller, Energy, InputKind, Inventory, Item, Last, Ori, PhysicsState,
-        Poise, Pos, Stats, Vel, inventory::loadout_builder::LoadoutBuilder,
-        item::MaterialStatManifest, tool::AbilityMap,
+        self, ActiveAbilities, CharacterActivity, CharacterState, Combo, ControlAction, Controller,
+        Energy, InputKind, Inventory, Item, Last, Ori, PhysicsState, Poise, Pos, Stats, Vel,
+        inventory::loadout_builder::LoadoutBuilder, item::MaterialStatManifest, tool::AbilityMap,
     },
     consts::GRAVITY,
     event::{ChangeStanceEvent, EventBus, ShootEvent},
@@ -28,7 +27,7 @@ use common::{
 use common_ecs::{System, dispatch};
 use common_state::State;
 use common_systems::{
-    character_behavior,
+    character_behavior, melee,
     phys::{self, integrate_forces},
 };
 use rand::SeedableRng;
@@ -121,6 +120,9 @@ pub struct InfoMelee {
     /// Le coup est soutenu : le jeu le teste à chaque image de sa vie
     /// (`Melee::sustained`).
     pub soutenu: bool,
+    /// `melee::Sys` a testé la zone (`Melee::applied`) : un `Melee` neuf naît
+    /// à faux et passe à vrai à l'image suivante.
+    pub appliquee: bool,
 }
 
 /// Ce que le jeu a posé sur l'entité pour un rayon, dans le repère du
@@ -177,14 +179,6 @@ impl Banc {
     ) -> Self {
         let mut state = monde();
         let body = comp::Body::Humanoid(corps(peuple, sexe));
-        let (p0, p1, radius) = body.sausage();
-        let capsule = CapsulePrism {
-            p0,
-            p1,
-            radius,
-            z_min: 0.0,
-            z_max: body.height(),
-        };
         let inventaire = inventaire(jeu);
         let mut acquis = Acquis::complet(classe, niveau);
         match place {
@@ -221,7 +215,7 @@ impl Banc {
             .with(Controller::default())
             .with(Poise::new(body))
             .with(SkillSetBuilder::default().build())
-            .with(Collider::CapsulePrism(capsule))
+            .with(body.collider())
             .with(PhysicsState::default())
             .with(Stats::empty(body))
             .with(Uid(NonZeroU64::new(1).unwrap()))
@@ -336,6 +330,7 @@ impl Banc {
             max_angle: m.max_angle,
             zone_gu: m.icebreaker_zone.is_some(),
             soutenu: m.sustained,
+            appliquee: m.applied,
         })
     }
 
@@ -515,9 +510,10 @@ const HAUTEUR_DU_SOL: i32 = 64;
 /// côté).
 const CENTRE_DU_MONDE: f32 = 32.0;
 
-/// Un monde de 2 x 2 tronçons au sol plein, avec les deux systèmes du jeu qui
+/// Un monde de 2 x 2 tronçons au sol plein, avec les systèmes du jeu qui
 /// font vivre un personnage : le combat (`character_behavior`) puis la
-/// physique (`phys`), qui donne le sol, le frottement et la gravité.
+/// physique (`phys`), qui donne le sol, le frottement et la gravité, puis la
+/// mêlée (`melee`), qui teste la zone d'un coup.
 fn monde() -> State {
     let pools = State::pools(GameMode::Server);
     let sol = Arc::new(TerrainChunk::new(
@@ -534,6 +530,9 @@ fn monde() -> State {
         |b| {
             dispatch::<character_behavior::Sys>(b, &[]);
             dispatch::<phys::Sys>(b, &[&character_behavior::Sys::sys_name()]);
+            // Le serveur lance `melee` après la physique : c'est lui qui teste la
+            // zone d'un `Melee` (`applied`).
+            dispatch::<melee::Sys>(b, &[&phys::Sys::sys_name()]);
         },
         common_state::plugin::PluginMgr::default(),
     );
