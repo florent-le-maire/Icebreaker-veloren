@@ -41,72 +41,150 @@ montre la nouvelle version. Pas de réglage dans la page.
 
 ## Comment c'est construit
 
+*Points 2, 3 et 4 précisés le 2026-12-04 en préparant le plan : le dépôt a déjà les deux briques difficiles (le banc
+d'essai des états dans `common/systems/tests/character_state.rs`, le chargement des modèles hors rendu dans
+`voxygen/src/bin/img_export.rs`), on les réutilise au lieu d'extraire du code.*
+
 1. **Une seule source pour « quelle animation, avec quels paramètres »**. Le bloc `Body::Humanoid` de
    `voxygen/src/scene/figure/mod.rs` (l. 1443 à ~2345 : choix de l'animation selon le `CharacterState`, calcul de
-   `progress`, `stage_section`, `ability_info`, main du bouclier GU.7…) est sorti dans un module
-   `voxygen/anim/src/icebreaker_pose.rs`. Le jeu l'appelle (le branchement dans `figure/mod.rs` devient mince),
-   l'atelier aussi. Un `ContextePose` regroupe ce que le jeu tire de l'ECS : vitesse, orientation, regard, au sol /
-   dans l'eau / monté, mains, lanterne.
+   `progress`, `stage_section`, `ability_info`, main du bouclier GU.7…) est **déplacé tel quel** dans un module public
+   `voxygen/src/scene/figure/icebreaker_pose.rs`. Le jeu l'appelle (le branchement dans `figure/mod.rs` devient
+   mince), l'atelier aussi. Un `ContextePose` regroupe ce que le jeu tire de l'ECS.
    « Exactement pareil » = la pose **vue par le joueur** : le jeu lisse chaque image vers la pose cible
-   (`figure/mod.rs:2335`, `lerp` avec `15*dt`), avance `state_time` selon `state_animation_rate` (que les animations
-   modifient) et le remet à zéro au changement d'état. Ce pas d'image (cible, lissage, temps) est donc lui aussi dans
-   le module partagé, et l'atelier simule le clip image par image depuis la pose de repos. *(appel de Claude)*
-2. **Le déroulé dans le temps vient du vrai état**. L'atelier fabrique le `CharacterState` du coup comme le jeu
-   (`TryFrom<(&CharacterAbility, AbilityInfo, &JoinData)>`, `common/src/comp/ability.rs:2566` ; pour nos coups,
-   `CharacterState::IcebreakerCoups` piloté par `icebreaker-coups`) et le fait avancer par son propre `behavior()`.
-   Le `JoinData` (`common/src/states/behavior.rs:136`) demande un petit `World` specs : l'atelier en monte un minimal.
-   La vitesse du peuple (`coups/peuples.ron`) s'applique comme en jeu. *(appel de Claude)*
-   Les ultimes sont définis par classe (`abilities/<classe>/ultimes/`, `classes.ron`) : le catalogue les range sous
-   la classe, tenus avec la première arme de la classe. *(appel de Claude)*
-3. **Les modèles viennent des vrais manifestes** (`assets/voxygen/voxel/humanoid_*_manifest.ron`, armes comprises)
-   par la même logique que `voxygen/src/scene/figure/load.rs` (`HumSpec`, `common::figure`). La partie qui produit
-   les `Segment` par os est rendue appelable hors du rendu ; le maillage GPU reste dans voxygen.
-4. **Serveur `atelier-animations`** (crate `icebreaker-animations` ; dépend de `veloren-voxygen-anim`,
-   `veloren-common`, `icebreaker-coups`), lancé par `.\icebreaker.ps1 animations`, port **8101**. Points JSON :
-   `/catalogue` (familles, peuples, sexes, armes, coups et phases), `/modele` (voxels colorés de chaque os, décalage
-   d'os), `/clip` (suite des matrices d'os échantillonnée sur tout le coup, avec la phase et la zone de touche de
-   chaque image). Tout est calculé d'avance : la page lit sans aller-retour.
-5. **Page three.js** (même import que les autres ateliers) : listes peuple / sexe / arme / coup / niveau, lecture,
-   pause, vitesse (0,1× à 1×), curseur image par image, caméra orbitale, deux vues côte à côte (deux peuples ou deux
-   coups), hitboxes aux couleurs du jeu (jaune préparation, rouge frappe, bleu récupération, vert garde).
-6. **Extensible** : côté serveur, un trait `FamilleDeCorps` (catalogue, modèle, clip) ; les humanoïdes en sont la
-   première implémentation. Ajouter des créatures ou un boss = sortir leur bloc de `figure/mod.rs` de la même façon et
-   écrire une implémentation.
-7. **Hitboxes de toutes les armes** (Flo) : nos coups GU par `icebreaker-coups/src/forme.rs` ; les compétences de
-   Veloren par leur `MeleeConstructor` (portée, angle) converti en zone, et la trajectoire des projectiles et des
-   rayons. Calculées côté serveur, envoyées avec chaque image.
+   (`figure/mod.rs:2335`, `Lerp::lerp(&state.skeleton, &target_bones, dt_lerp)`), avance `state_time` selon
+   `state_animation_rate` (que les animations modifient) et le remet à zéro au changement d'état. Ce pas d'image est
+   donc lui aussi dans le module partagé, et l'atelier simule le clip image par image depuis la pose de repos.
+   *(appel de Claude)*
+2. **Le déroulé dans le temps vient du vrai jeu**. L'atelier monte un `common_state::State` avec le système
+   `character_behavior::Sys`, comme `common/systems/tests/character_state.rs` (fonctions `setup`, `create_entity`,
+   `guerrier`, `appuyer`), équipe l'arme du jeu d'armes (`registre().jeu(id).armes`), pose les compétences
+   (`IcebreakerCompetences::nouveau(classe, acquis)`), puis **appuie les vraies touches** (clic, clic maintenu,
+   relâché, touches 1 à 3, ultime) et fait tourner le système à 60 images/s. Les états, durées, enchaînements et la
+   vitesse du peuple sont donc ceux du jeu, sans rien recopier. *(appel de Claude)*
+   Les ultimes sont définis par classe (`classes.ron`) : le catalogue les range sous la classe, tenus avec la première
+   arme de la classe. *(appel de Claude)*
+3. **Les modèles viennent du code du jeu** : `BodySpec::bone_meshes(&FigureKey, &manifests, ())` de
+   `voxygen/src/scene/figure/load.rs`, appelé comme le fait `img_export.rs` (l. 222-370, `CharacterCacheKey::from`
+   avec l'inventaire). Toutes les familles de corps y sont déjà : créatures et boss viendront sans toucher au
+   chargement.
+4. **Serveur `atelier-animations`** : crate `icebreaker-animations` à la racine (bibliothèque + bin), qui dépend de
+   la bibliothèque `veloren-voxygen` (comme `img_export`), de `veloren-common`, `veloren-common-state`,
+   `veloren-common-systems`, `veloren-common-ecs`, `icebreaker-coups`. Serveur HTTP à la main sur `TcpListener`,
+   comme `icebreaker-salles/src/bin/atelier-donjon.rs`. Lancé par `.\icebreaker.ps1 animations`, port **8101**.
+   Points JSON : `/catalogue`, `/modele`, `/clip`. Tout est calculé d'avance : la page lit sans aller-retour.
+5. **Page three.js** (même import que `icebreaker-salles/web/donjon.html`) : listes peuple / sexe / arme / geste /
+   niveau, lecture, pause, vitesse (0,1× à 1×), curseur image par image, caméra orbitale, deux vues côte à côte,
+   hitboxes aux couleurs du jeu (jaune préparation, rouge frappe, bleu récupération, vert garde).
+6. **Extensible** : un trait `FamilleDeCorps` (catalogue, modèle, clip) ; les humanoïdes en sont la première
+   implémentation. Ajouter des créatures ou un boss = déplacer leur bloc de `figure/mod.rs` de la même façon et écrire
+   une implémentation.
+7. **Hitboxes de toutes les armes** (Flo) : nos coups GU par `icebreaker-coups/src/forme.rs` (comme
+   `voxygen/src/scene/icebreaker_coups.rs`) ; les compétences de Veloren par leur `MeleeConstructor` (portée, angle)
+   converti en zone, et la trajectoire des projectiles et des rayons.
 8. **Toutes les variantes de niveau** (Flo) : niveau 1, 3 et 5 (`capacite: …_3/_5` de `jeux_armes`) quand la
    compétence change.
 
-Laissé au constructeur : format exact du JSON, pas d'échantillonnage, maillage des voxels côté page, tenue par
-défaut, disposition de la page.
-
-## Tests (décision 0023)
-
-- Module partagé : pour un état donné, il choisit la même animation que l'ancien code (coup GU vertical, lourd, garde
-  au bouclier en main gauche, une compétence de hache de Veloren).
-- Serveur : même requête → même clip ; chaque coup du catalogue donne un clip non vide dont les phases suivent l'ordre
-  préparation → frappe → récupération ; la durée du clip est celle des données (vitesse du peuple comprise).
-- Pas de TDD pour le rendu de la page.
+Laissé au constructeur : format exact du JSON, maillage des voxels côté page, tenue par défaut, disposition de la page.
 
 ## Tâches
 
-- [ ] **AN.0 — essai (jetable)** : construire hors ECS le `CharacterState` d'une compétence de hache et d'un coup GU
-  (un `JoinData` minimal est-il fabricable ?) et charger les `Segment` d'un humanoïde sans renderer. Si l'un bloque,
-  revenir à l'équipe avant la suite.
-- [ ] **AN.1** : sortir le choix de la pose humanoïde (et le pas d'image) dans `voxygen/anim/src/icebreaker_pose.rs`,
-  le jeu l'utilise ; tests d'équivalence ; vérifier en jeu que rien n'a bougé (lieu d'entraînement, chaque arme).
-- [ ] **AN.2** : chargement des modèles humanoïdes (peuple, sexe, arme) hors du rendu, réutilisé par voxygen.
-- [ ] **AN.3** : serveur `atelier-animations` (catalogue, modèle, clip) ; tests du clip.
-- [ ] **AN.4** : hitboxes des compétences de Veloren (mêlée convertie, projectiles, rayons).
-- [ ] **AN.5** : page three.js (lecture, ralenti, image par image, caméra, hitboxes), commande
-  `icebreaker.ps1 animations`, ligne dans `CLAUDE.md` et `README.md`.
-- [ ] **AN.6** : deux vues côte à côte ; page wiki courte avec captures.
-- Plus tard (idée) : créatures par famille de corps, boss.
+Chaque tâche : commit en français sur `icebreaker-animations`, `git rebase master`, fusion en avance rapide depuis
+`Veloren-test`, case cochée avec le hash et ce qui n'est pas vérifié en jeu. Premier build du worktree long (voxygen
+demande cmake, ninja, python dans le PATH : mémoire `cmake-path`).
+
+### Interfaces (partagées entre tâches)
+
+```rust
+// voxygen/src/scene/figure/icebreaker_pose.rs (AN.1)
+pub struct ContextePose<'a> {
+    pub character: &'a CharacterState, pub last_character: &'a CharacterState,
+    pub inventory: Option<&'a Inventory>, pub body: humanoid::Body,
+    pub rel_vel: Vec3<f32>, pub ori: Quaternion<f32>, pub look_dir: Dir,
+    pub on_ground: bool, pub in_liquid: bool, pub is_riding: bool, pub time: f64,
+    // + ce que le bloc lit encore (lanterne, sac, vol, mur…) : le constructeur complète en déplaçant le bloc
+}
+pub struct EtatPose { pub skeleton: CharacterSkeleton, pub state_time: f32, pub last_ori: Quaternion<f32>, pub avg_vel: Vec3<f32> }
+/// Un pas d'image : pose cible, lissage `Lerp` par `dt_lerp`, temps d'état. Rend le `state_animation_rate`.
+pub fn pas_humanoide(etat: &mut EtatPose, ctx: &ContextePose, dt: f32, dt_lerp: f32, attr: &SkeletonAttr) -> f32;
+
+// icebreaker-animations/src/lib.rs (AN.2 à AN.4)
+pub enum Geste { Enchainement { touche: InputKind, coups: u8 }, Maintenu { touche: InputKind, secondes: f32 },
+                 GardePuis { touche: InputKind }, Competence { touche: usize }, Ultime }
+pub struct Requete { pub peuple: Species, pub sexe: BodyType, pub jeu: String, pub geste: Geste, pub niveau: u8 }
+pub struct Image { pub os: [[f32; 16]; MAX_BONE_COUNT], pub phase: Option<StageSection>, pub etat: String, pub zone: Option<Zone> }
+pub struct Clip { pub images_par_seconde: u32, pub images: Vec<Image> }
+pub fn simuler_clip(requete: &Requete) -> Clip;                 // AN.2
+pub fn catalogue() -> Catalogue;                               // AN.3
+pub fn modele(peuple: Species, sexe: BodyType, jeu: &str) -> Modele; // AN.3 : voxels colorés et décalage par os
+pub trait FamilleDeCorps { fn catalogue(&self) -> Catalogue; fn modele(&self, …) -> Modele; fn clip(&self, …) -> Clip; }
+```
+
+- [ ] **AN.0 — essai (jetable, pas de TDD)**. Dans un bin d'essai de `icebreaker-animations` : (a) charger les os
+  d'un orc homme grande épée en main par `humanoid::Body::bone_meshes` (copier l'appel de `img_export.rs` l. 222-237)
+  et afficher le nombre de voxels par os ; (b) monter le `State` du banc (`character_state.rs`), équiper la grande
+  épée, appuyer `Primary` et afficher à chaque image de 1/60 s la variante d'état et la phase pendant 2 s ; même
+  chose avec la touche 1 sur la hache. Réussi si : la crate compile en dépendant de `veloren-voxygen`, les os sont
+  non vides, on voit `IcebreakerCoups` passer de la préparation à la récupération et une compétence de hache partir.
+  Sinon : noter ce qui bloque dans ce fichier et revenir à l'équipe. Pas de commit du bin d'essai (seulement le
+  constat, une ligne ici).
+- [ ] **AN.1 — le bloc humanoïde dans `icebreaker_pose.rs`**. Déplacer le corps du bras `Body::Humanoid` de
+  `figure/mod.rs` (du calcul de `target_base` au `Lerp::lerp` inclus, et l'avance de `state_time`) dans
+  `pas_humanoide`, sans en changer une ligne de logique ; `figure/mod.rs` remplit `ContextePose`, garde le cache du
+  modèle et `state.update(…)`. Revue avec `git diff --color-moved` : tout ce qui n'est pas « déplacé » doit être du
+  passage de paramètres. Tests (caractérisation, `voxygen/src/scene/figure/icebreaker_pose.rs`) :
+  `icebreaker_pose_meme_entree_meme_pose` (deux appels identiques → squelettes égaux),
+  `icebreaker_pose_garde_bouclier_en_main_gauche` (état `IcebreakerCoups` en phase `Garde` → la main gauche bouge
+  plus que la droite entre repos et fin de garde), `icebreaker_pose_lissage` (après un pas, la pose est entre la
+  précédente et la cible, pas égale à la cible). Lancer `cargo test -p veloren-voxygen icebreaker_pose`. Vérifier en
+  jeu au lieu d'entraînement : grande épée (3 slashes, lourd), épée-bouclier (garde, poussée), hache touche 1 → à
+  ajouter à « À vérifier en jeu » si non vu.
+- [ ] **AN.2 — `simuler_clip`**. Le banc d'AN.0 devient `icebreaker-animations/src/simulation.rs` : entité du peuple
+  et du sexe demandés, arme du jeu, compétences au niveau demandé (`Acquis` du jeu avec assez de points), le geste
+  joué en vraies entrées (`ControlAction::basic_input`, maintien puis relâchement), 60 images/s jusqu'au retour à
+  `Wielding` (plafond 10 s), chaque image passée dans `pas_humanoide` puis `compute_matrices` (base comme
+  `FigureState::update`). Tests d'abord (`icebreaker-animations/tests/clip.rs`) :
+  `meme_requete_meme_clip` ; `phases_dans_l_ordre` (pour l'enchaînement de 3 coups de grande épée : chaque coup passe
+  préparation → frappe → récupération, jamais en arrière dans un même coup) ; `orc_plus_lent_qu_elfe` (même geste :
+  plus d'images pour l'orc ; règle de `coups/peuples.ron`, pas le chiffre) ; `clip_non_vide_et_fini` (finit avant le
+  plafond) ; `niveau_5_change_la_competence` (coup brutal de la hache niveau 5 : un état ou une durée différents du
+  niveau 1).
+- [ ] **AN.3 — catalogue et modèle**. `catalogue()` lit `registre()` : les 7 jeux d'armes avec leurs gestes (clic
+  gauche enchaîné, clic droit maintenu, garde + clic gauche pour l'épée-bouclier, touches 1 à 3 avec les niveaux où
+  `capacite` change, ultimes sous la classe), les 6 peuples, les 2 sexes. `modele()` par `bone_meshes`. Tests :
+  `catalogue_a_les_sept_jeux_et_six_peuples` ; `chaque_geste_du_catalogue_donne_un_clip` (boucle sur tout le
+  catalogue, peuple humain : tout geste rend un clip non vide — c'est le filet contre un geste mal décrit) ;
+  `variantes_3_et_5_listees` (coup brutal : niveaux 1, 3, 5) ; `modele_a_tete_torse_et_arme` (os non vides).
+- [ ] **AN.4 — serveur et hitboxes GU**. `src/bin/atelier-animations.rs` (port 8101, réglage en tête comme
+  l'atelier du donjon), `/catalogue`, `/modele?…`, `/clip?…` en JSON, `/` sert `web/animations.html`. Zone GU de
+  chaque image depuis `icebreaker-coups` (même calcul que `voxygen/src/scene/icebreaker_coups.rs`, en sortir la
+  fonction si elle n'y est pas déjà pure). Commande `animations` dans `icebreaker.ps1` (ValidateSet + bloc comme
+  `donjon-atelier`). Tests : `zone_presente_pendant_la_frappe_gu` ; requête HTTP mal formée → 400, pas de panique
+  (`requete_inconnue_400`).
+- [ ] **AN.5 — hitboxes des compétences de Veloren**. Mêlée : portée et angle du `MeleeConstructor` de l'état
+  courant, posés comme le fait le système de mêlée ; projectiles : trajectoire au lancement ; rayons : longueur et
+  angle. Tests : `zone_hache_pendant_la_frappe` ; `arc_donne_une_trajectoire`.
+- [ ] **AN.6 — la page**. `icebreaker-animations/web/animations.html` + `.js` : listes, lecture, pause, vitesse
+  0,1× à 1×, image par image (flèches), caméra orbitale, os en cubes de voxels (un `InstancedMesh` par os), phase et
+  état écrits, hitboxes aux couleurs du jeu. Pas de TDD ; vérifier par captures Edge headless (mémoire `page-web-cdp`)
+  sur 3 armes × 2 peuples. Lignes dans `CLAUDE.md` (Commandes) et `docs/icebreaker/README.md`.
+- [ ] **AN.7 — côte à côte et wiki**. Deux vues synchronisées (même temps), page `docs/icebreaker/wiki/animations.md`
+  avec captures. Comparaison finale avec le vrai client (voir Vérification).
+- Plus tard (idée, `IDEES.md`) : créatures par famille de corps, boss.
+
+## Points à surveiller en revue
+
+- Un geste qui ne part pas (pas d'endurance, arme pas sortie, recharge) donnerait un clip vide ou de repos : le banc
+  donne l'endurance pleine et sort l'arme avant ; `chaque_geste_du_catalogue_donne_un_clip` le couvre.
+- Garde tenue sans fin : le geste `Maintenu` relâche après `secondes` ; sans ça le plafond de 10 s coupe.
+- Changement d'état au milieu d'un enchaînement (remise à zéro de `state_time`) : c'est ce qui fait la fidélité ;
+  couvert par `phases_dans_l_ordre`.
+- Proportions des peuples : la base de `compute_matrices` doit prendre l'échelle du corps comme
+  `FigureState::update`, sinon nain et orc ont la même taille ; vérifier à l'œil en AN.6.
+- Tenue : sans armure, certains os sont vides (épaules) ; la page ne doit pas planter sur un os vide.
 
 ## Vérification
 
-- `cargo test -p icebreaker-animations` et les tests du module partagé.
+- `cargo test -p icebreaker-animations` et `cargo test -p veloren-voxygen icebreaker_pose`.
 - `.\icebreaker.ps1 animations`, http://localhost:8101 : chaque arme sur deux peuples ; captures Edge headless.
-- Comparaison avec le jeu : `.\icebreaker.ps1 entrainement`, même arme et même coup, captures du vrai client sans les
+- Comparaison avec le jeu : `.\icebreaker.ps1 entrainement`, même arme et même geste, captures du vrai client sans les
   mains (`ICEBREAKER_AUTO_*`, `touche 1`) à côté de l'image de l'atelier au même instant.
