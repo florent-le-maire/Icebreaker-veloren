@@ -1,7 +1,7 @@
 //! `simuler_clip` : un geste joué en vraies entrées sur le banc, image par
 //! image, jusqu'au retour à `Wielding` (plafond 10 s).
 
-use crate::banc::{Banc, IMAGES_PAR_SECONDE};
+use crate::banc::{Banc, IMAGES_PAR_SECONDE, Place};
 use anim::MAX_BONE_COUNT;
 use common::{
     comp::{
@@ -11,6 +11,7 @@ use common::{
     icebreaker_competences::{TOUCHE_ULTIME, registre},
     states::utils::StageSection,
 };
+use serde::Serialize;
 
 /// Plafond d'un clip, en secondes.
 const PLAFOND_SECONDES: u32 = 10;
@@ -18,7 +19,7 @@ const PLAFOND_SECONDES: u32 = 10;
 const IMAGES_DE_GARDE: u32 = 30;
 
 /// Ce que le joueur fait de ses touches.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub enum Geste {
     /// `coups` clics sur `touche`, chacun donné une fois le précédent frappé.
     Enchainement { touche: InputKind, coups: u8 },
@@ -26,10 +27,10 @@ pub enum Geste {
     Maintenu { touche: InputKind, secondes: f32 },
     /// Garde (clic droit) tenue, puis `touche` pour pousser, puis tout relâché.
     GardePuis { touche: InputKind },
-    /// La touche de compétence d'arme `touche` (0 ou 1), un appui.
-    Competence { touche: usize },
-    /// La touche d'ultime, un appui.
-    Ultime,
+    /// La compétence d'arme `id` du registre, mise sur la touche 1, un appui.
+    Competence { id: String },
+    /// L'ultime `id` du registre, mis sur la touche d'ultime, un appui.
+    Ultime { id: String },
 }
 
 /// Ce qu'on veut voir jouer.
@@ -142,8 +143,8 @@ impl Joueur {
                     banc.relacher(InputKind::Secondary);
                 }
             },
-            Geste::Competence { touche } => self.un_appui(banc, InputKind::Ability(touche)),
-            Geste::Ultime => self.un_appui(banc, InputKind::Ability(TOUCHE_ULTIME)),
+            Geste::Competence { .. } => self.un_appui(banc, InputKind::Ability(0)),
+            Geste::Ultime { .. } => self.un_appui(banc, InputKind::Ability(TOUCHE_ULTIME)),
         }
         self.image += 1;
     }
@@ -163,7 +164,7 @@ impl Joueur {
                 self.image > (secondes * IMAGES_PAR_SECONDE as f32).round() as u32
             },
             Geste::GardePuis { .. } => self.image > IMAGES_DE_GARDE + 1,
-            Geste::Competence { .. } | Geste::Ultime => self.image > 0,
+            Geste::Competence { .. } | Geste::Ultime { .. } => self.image > 0,
         }
     }
 }
@@ -175,15 +176,21 @@ pub fn simuler_clip(requete: &Requete) -> Clip {
         .unwrap_or_else(|| panic!("jeu d'armes inconnu : {}", requete.jeu))
         .classe
         .clone();
-    let mut banc = Banc::nouveau(
+    let place = match &requete.geste {
+        Geste::Competence { id } => Some(Place::Competence(id.clone())),
+        Geste::Ultime { id } => Some(Place::Ultime(id.clone())),
+        _ => None,
+    };
+    let mut banc = Banc::nouveau_place(
         requete.peuple,
         requete.sexe,
         &classe,
         &requete.jeu,
         requete.niveau,
+        place.as_ref(),
     );
     let plafond = PLAFOND_SECONDES * IMAGES_PAR_SECONDE;
-    let mut joueur = Joueur::new(requete.geste);
+    let mut joueur = Joueur::new(requete.geste.clone());
     let mut images = Vec::new();
     // Le geste a commencé quand l'état a quitté `Wielding` au moins une fois.
     let mut commence = false;

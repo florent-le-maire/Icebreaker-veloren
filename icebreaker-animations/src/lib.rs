@@ -8,6 +8,12 @@
 //! montre ce que le jeu jouera.
 
 pub mod banc;
+pub mod catalogue;
+pub mod famille;
+pub mod modele;
 pub mod simulation;
 
+pub use catalogue::{Catalogue, ClasseCat, GesteCat, JeuCat, Peuple, Sexe, catalogue};
+pub use famille::{FamilleDeCorps, Humanoides};
+pub use modele::{Modele, Os, Voxel, modele};
 pub use simulation::{Clip, Geste, Image, Requete, simuler_clip};

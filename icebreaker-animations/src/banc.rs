@@ -31,6 +31,55 @@ use voxygen::scene::figure::icebreaker_pose::{self, ContextePose, EtatPose};
 /// Images par seconde du banc (celles du client à 60 Hz).
 pub const IMAGES_PAR_SECONDE: u32 = 60;
 
+/// Points de combo du personnage : certaines capacités de Veloren (l'aura de
+/// soin du sceptre) ne partent qu'avec du combo, qu'on gagne en frappant ; sans
+/// lui le geste ne se jouerait jamais sur le banc. Aucune capacité à nous n'en
+/// dépend.
+const COMBO_DU_BANC: i32 = 1;
+
+/// Le combo d'un personnage qui vient de toucher.
+fn combo_du_banc() -> Combo {
+    let mut combo = Combo::default();
+    combo.change_by(COMBO_DU_BANC, 0.0);
+    combo
+}
+
+/// Ce qu'on met sur une touche avant de jouer (l'id de la compétence ou de
+/// l'ultime dans le registre).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Place {
+    /// Compétence d'arme du jeu, mise sur la touche 1.
+    Competence(String),
+    /// Ultime de la classe, mis sur la touche d'ultime.
+    Ultime(String),
+}
+
+/// Le corps humanoïde du banc : toujours le même tirage (graine 0), seuls
+/// le peuple et le sexe changent. La simulation et le modèle s'en servent
+/// tous deux, pour que le modèle soit celui qu'on anime.
+pub fn corps(
+    peuple: comp::humanoid::Species,
+    sexe: comp::humanoid::BodyType,
+) -> comp::humanoid::Body {
+    let mut corps =
+        comp::humanoid::Body::random_with(&mut rand::rngs::StdRng::seed_from_u64(0), &peuple);
+    corps.body_type = sexe;
+    corps
+}
+
+/// L'inventaire du banc : les armes du jeu d'armes `jeu`, rien d'autre.
+pub fn inventaire(jeu: &str) -> Inventory {
+    let armes = &registre()
+        .jeu(jeu)
+        .unwrap_or_else(|| panic!("jeu d'armes inconnu : {jeu}"))
+        .armes;
+    let loadout = LoadoutBuilder::empty()
+        .active_mainhand(Some(Item::new_from_asset_expect(&armes.0)))
+        .active_offhand(armes.1.as_deref().map(Item::new_from_asset_expect))
+        .build();
+    Inventory::with_loadout_humanoid(loadout)
+}
+
 /// Un humanoïde, arme sortie, et sa pose image après image.
 pub struct Banc {
     state: State,
@@ -55,22 +104,38 @@ impl Banc {
         jeu: &str,
         niveau: u8,
     ) -> Self {
+        Self::nouveau_place(peuple, sexe, classe, jeu, niveau, None)
+    }
+
+    /// Comme `nouveau`, avec en plus la compétence ou l'ultime `place` mis sur
+    /// sa touche (compétence : touche 1 ; ultime : touche d'ultime), avant
+    /// de créer l'entité.
+    pub fn nouveau_place(
+        peuple: comp::humanoid::Species,
+        sexe: comp::humanoid::BodyType,
+        classe: &str,
+        jeu: &str,
+        niveau: u8,
+        place: Option<&Place>,
+    ) -> Self {
         let mut state = monde();
-        let mut corps =
-            comp::humanoid::Body::random_with(&mut rand::rngs::StdRng::seed_from_u64(0), &peuple);
-        corps.body_type = sexe;
-        let body = comp::Body::Humanoid(corps);
-        let armes = &registre()
-            .jeu(jeu)
-            .unwrap_or_else(|| panic!("jeu d'armes inconnu : {jeu}"))
-            .armes;
-        let loadout = LoadoutBuilder::empty()
-            .active_mainhand(Some(Item::new_from_asset_expect(&armes.0)))
-            .active_offhand(armes.1.as_deref().map(Item::new_from_asset_expect))
-            .build();
+        let body = comp::Body::Humanoid(corps(peuple, sexe));
+        let inventaire = inventaire(jeu);
         let mut physics = PhysicsState::default();
         physics.on_ground = Some(Block::new(BlockKind::Rock, vek::Rgb::zero()));
-        let competences = IcebreakerCompetences::nouveau(classe, Acquis::complet(classe, niveau))
+        let mut acquis = Acquis::complet(classe, niveau);
+        match place {
+            Some(Place::Competence(id)) => {
+                acquis
+                    .jeux
+                    .get_mut(jeu)
+                    .unwrap_or_else(|| panic!("jeu non appris : {jeu}"))
+                    .placees[0] = Some(id.clone());
+            },
+            Some(Place::Ultime(id)) => acquis.ultime = Some(id.clone()),
+            None => {},
+        }
+        let competences = IcebreakerCompetences::nouveau(classe, acquis)
             .unwrap_or_else(|| panic!("classe inconnue : {classe}"));
         let attente =
             CharacterState::Wielding(common::states::wielding::Data { is_sneaking: false });
@@ -92,8 +157,8 @@ impl Banc {
             .with(physics)
             .with(Stats::empty(body))
             .with(Uid(NonZeroU64::new(1).unwrap()))
-            .with(Inventory::with_loadout_humanoid(loadout))
-            .with(Combo::default())
+            .with(inventaire)
+            .with(combo_du_banc())
             .with(ActiveAbilities::default())
             .with(competences)
             .build();

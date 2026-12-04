@@ -21,3 +21,7 @@ common-ecs = { package = "veloren-common-ecs", path = "../common/ecs" }
 specs = { workspace = true }
 vek = { workspace = true }
 rand = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

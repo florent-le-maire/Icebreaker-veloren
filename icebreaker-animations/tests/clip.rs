@@ -102,7 +102,9 @@ fn niveau_5_change_la_competence() {
         simuler_clip(&requete(
             Species::Human,
             "hache",
-            Geste::Competence { touche: 0 },
+            Geste::Competence {
+                id: "coup_brutal".to_owned(),
+            },
             niveau,
         ))
     };
