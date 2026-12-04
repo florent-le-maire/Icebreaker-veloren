@@ -64,6 +64,10 @@ Le jeu doit rester lançable après chaque tâche.
   part dans un serveur à elle, lancé par le village (`PLAN-INSTANCES.md`, décisions `0025` et `0026`). Vu dans le
   vrai client sans les mains (départ, arrivée, retour, voile de l'arrivée) ; pas encore joué à la main. Client et
   serveur à recompiler ensemble, VPS à redéployer (ports 14200 à 14299 à ouvrir).
+- **Atelier des animations (jalon AN, 2026-12-04)** : `.\icebreaker.ps1 animations`, http://localhost:8101 : chaque
+  geste de combat sur les six peuples, joué par le vrai code du jeu (pose partagée avec le client, système de combat,
+  physique), au ralenti, image par image, avec les hitboxes et deux vues côte à côte (`PLAN-ANIMATIONS.md`,
+  `wiki/animations.md`). Pas encore regardé à la main par l'équipe.
 
 ## Architecture visée
 

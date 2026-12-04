@@ -447,3 +447,19 @@ Plan et détail : `PLAN-ZONES.md` ; règles : `design/zones.md`.
 - [x] **ZO.5 La carte du départ** — décor de la maquette, rubans, niveaux, XP, pastilles, « Partir ». `400c29ef`
 - [x] **ZO.6 Wiki et classeur** — fiche « Les zones et le départ », tableau « XP de zone ». `8ad15154`
 Vu en jeu par Flo (2026-11-30) : « tout est bon ».
+
+## Jalon AN — Atelier des animations (Flo, 2026-12-04)
+
+Plan, design et détail : `PLAN-ANIMATIONS.md` ; fiche : `wiki/animations.md`. Lancer : `.\icebreaker.ps1 animations`.
+
+- [x] **AN.0 Essai** — le banc joue les vrais gestes, les os se chargent hors du rendu. `9fe7057f`
+- [x] **AN.1 La pose sort de figure/mod.rs** — `icebreaker_pose.rs`, partagé par le jeu et l'atelier. `948f6bcc`
+- [x] **AN.2 simuler_clip** — un geste joué en vraies entrées, 16 os par image à 60 images/s. `72f52226`
+- [x] **AN.3 Catalogue et modèles** — gestes lus dans les registres, voxels par os. `d547fdad`
+- [x] **AN.4 Serveur et hitboxes GU** — port 8101, `/catalogue`, `/modele`, `/clip`. `0da8dd17`, `e2bd7c8f`
+- [x] **AN.5 Hitboxes de Veloren** — mêlée, rayon, projectile lus sur l'entité. `2ded5c6b`, `d570086c`
+- [x] **AN.6 La page** — three.js, lecture, ralenti, image par image, hitboxes. `9ef65df7`
+- [x] **AN.7 Côte à côte et wiki** — « Comparer », fiche, comparaison avec le vrai client. `59a66d4f`
+- [x] **Revue finale et AN.8** — physique du jeu sur le banc, départ arme sortie, `melee::Sys` (une image vive par
+  coup), fonction de vitesse partagée. `66d50f54`, `7191f254`, `1eff7478`, `3a6462d2`
+Pas encore regardé à la main : voir « À vérifier en jeu » de `PLAN.md` (AN.1, AN.6-AN.7).

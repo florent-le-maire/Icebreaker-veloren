@@ -74,7 +74,7 @@ L'animation vit dans `voxygen/anim` (les poses) et dans les réglages de coups. 
 
 ## Ce que l'atelier ne montre pas encore
 
-- L'arc de mêlée ne tient pas compte de la taille de la cible. Il est dessiné pendant toute la vie du coup, mais le jeu ne le teste qu'à la première image (sauf coup soutenu) : cette image est en couleur vive, les suivantes en pâle.
+- L'arc de mêlée ne tient pas compte de la taille de la cible. Il est dessiné pendant toute la vie du coup, mais le jeu ne le teste qu'une fois par coup (sauf coup soutenu), à l'image qui suit son apparition : cette image est en couleur vive, les autres en pâle. Dans un enchaînement, chaque coup a son image vive.
 - Le cône d'un rayon est dessiné en lignes droites ; le jeu, lui, teste une courbe.
 - Une seule tenue par défaut.
 - Pas d'effets : ni particules, ni son.

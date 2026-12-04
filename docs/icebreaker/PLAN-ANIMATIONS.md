@@ -173,7 +173,9 @@ pub trait FamilleDeCorps { fn catalogue(&self) -> Catalogue; fn modele(&self, �
   différents, comparaison faible ; lecture en temps réel de la seconde vue non regardée. 59a66d4f4d.
   Revue finale : physique du jeu sur le banc, clip qui part arme sortie, seule l'image testée d'une mêlée en vif,
   trajectoire gardée, retour en garde montré (66d50f54c9, 7191f254ed).
-- [ ] **AN.8 — restes de la revue finale** (attend l'accord de l'équipe). (1) `EtatPose::suivre_vitesse` recopie la
+- [x] **AN.8 — restes de la revue finale** (accord de Flo, 2026-12-04). Fait : `suivre_vitesse` partagée (le jeu
+  l'appelle, comportement identique), `melee::Sys` tourne sur le banc (une image vive par coup, à l'image qui suit
+  l'apparition du `Melee`, comme le jeu), capsule de `body.collider()`. 1eff747826, 3a6462d24a. (1) `EtatPose::suivre_vitesse` recopie la
   formule `avg_vel`/`acc_vel` de `FigureState::update` : en faire une fonction pure de `icebreaker_pose.rs` que le jeu
   appelle aussi. (2) Coups enchaînés de Veloren (`ComboMelee2`) : le 2e coup remplace le `Melee` sans le retirer, la
   zone n'y est jamais « testée » ; prendre le signal du jeu (faire tourner `melee::Sys` sur le banc) ; test : une
