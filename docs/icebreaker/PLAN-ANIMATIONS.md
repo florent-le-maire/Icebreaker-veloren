@@ -140,16 +140,10 @@ pub trait FamilleDeCorps { fn catalogue(&self) -> Catalogue; fn modele(&self, �
   d'état ; banc d'essai `icebreaker-animations/src/banc.rs` et 4 tests (`tests/pose.rs`). Client et lieu
   d'entraînement lancés sans les mains : personnage affiché, grande épée et épée-bouclier en main, au repos ; les
   coups ne sont pas vus en jeu (« À vérifier en jeu »). 948f6bcce1.
-- [ ] **AN.2 — `simuler_clip`**. Sur le banc (`src/banc.rs`, déjà là), `icebreaker-animations/src/simulation.rs` : entité du peuple
-  et du sexe demandés, arme du jeu, compétences au niveau demandé (`Acquis` du jeu avec assez de points), le geste
-  joué en vraies entrées (`ControlAction::basic_input`, maintien puis relâchement), 60 images/s jusqu'au retour à
-  `Wielding` (plafond 10 s), chaque image passée dans `pas_humanoide` puis `compute_matrices` (base comme
-  `FigureState::update`). Tests d'abord (`icebreaker-animations/tests/clip.rs`) :
-  `meme_requete_meme_clip` ; `phases_dans_l_ordre` (pour l'enchaînement de 3 coups de grande épée : chaque coup passe
-  préparation → frappe → récupération, jamais en arrière dans un même coup) ; `orc_plus_lent_qu_elfe` (même geste :
-  plus d'images pour l'orc ; règle de `coups/peuples.ron`, pas le chiffre) ; `clip_non_vide_et_fini` (finit avant le
-  plafond) ; `niveau_5_change_la_competence` (coup brutal de la hache niveau 5 : un état ou une durée différents du
-  niveau 1).
+- [x] **AN.2 — `simuler_clip`** (2026-12-04, agent) : `src/simulation.rs` (`Geste`, `Requete`, `Image`, `Clip`), les
+  gestes joués en vraies touches sur le banc, 16 matrices d'os par image (`Banc::os`, même base que
+  `FigureState::update`) ; vitesse du peuple appliquée par le jeu lui-même. 5 tests (`tests/clip.rs`). Le jeu
+  enchaîne depuis la frappe : pas de récupération entre deux coups enchaînés. 72f5222635.
 - [ ] **AN.3 — catalogue et modèle**. `catalogue()` lit `registre()` : les 7 jeux d'armes avec leurs gestes (clic
   gauche enchaîné, clic droit maintenu, garde + clic gauche pour l'épée-bouclier, touches 1 à 3 avec les niveaux où
   `capacite` change, ultimes sous la classe), les 6 peuples, les 2 sexes. `modele()` par `bone_meshes`. Tests :
