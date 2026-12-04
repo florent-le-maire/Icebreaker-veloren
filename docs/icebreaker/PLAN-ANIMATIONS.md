@@ -158,7 +158,9 @@ pub trait FamilleDeCorps { fn catalogue(&self) -> Catalogue; fn modele(&self, �
   la feature `plugins` est toujours active (State::new). Page minimale ; vraie page en AN.6. 0da8dd17e9, e2bd7c8f5b.
 - [x] **AN.5 — hitboxes des compétences de Veloren**. Mêlée : portée et angle du `MeleeConstructor` de l'état
   courant, posés comme le fait le système de mêlée ; projectiles : trajectoire au lancement ; rayons : longueur et
-  angle. Tests : `zone_hache_pendant_la_frappe` ; `arc_donne_une_trajectoire`.
+  angle. Tests : `zone_hache_pendant_la_frappe` ; `arc_donne_une_trajectoire`. Fait : zones lues sur l'entité
+  (`Melee`, `Beam`, `ShootEvent`), trajectoire par `integrate_forces` du jeu (rendue publique). Arc sans le rayon de
+  la cible ; cône du rayon en lignes droites (le jeu teste une courbe). 2ded5c6b4a, d570086c5c.
 - [ ] **AN.6 — la page**. `icebreaker-animations/web/animations.html` + `.js` : listes, lecture, pause, vitesse
   0,1× à 1×, image par image (flèches), caméra orbitale, os en cubes de voxels (un `InstancedMesh` par os), phase et
   état écrits, hitboxes aux couleurs du jeu. Pas de TDD ; vérifier par captures Edge headless (mémoire `page-web-cdp`)
