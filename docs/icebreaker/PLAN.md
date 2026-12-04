@@ -364,6 +364,11 @@ Ce que les tâches cochées n'ont vérifié qu'en test ou au client texte (déta
 `PLAN-GROTTE.md`). À parcourir dans le vrai client, en campagne, à deux si possible ; barrer ce qui est vu, ouvrir une
 tâche pour ce qui casse.
 
+- [ ] AN.1 (2026-12-04, `PLAN-ANIMATIONS.md`) : le choix de la pose des humanoïdes a été déplacé dans
+  `voxygen/src/scene/figure/icebreaker_pose.rs` sans changer la logique (vérifié au caractère près) : au lieu
+  d'entraînement, rien ne doit avoir bougé : marcher, courir, sauter, nager, s'asseoir ; grande épée (trois
+  slashes, attaque lourde), épée-bouclier (garde, poussée), hache touche 1, arc, bâton ; fouiller un coffre, le sac.
+
 - [ ] CY.10 (2026-12-02, `PLAN-CANYON.md`) : au fond du canyon de nuit, plus de brouillard noir ; dans la forêt, plus
   de mur de brume à bord net ni de terrain lointain qui dépasse du sol.
 - [ ] IN (une instance par expédition, 2026-12-02, `PLAN-INSTANCES.md`) : en campagne, à deux : partir du panneau

@@ -95,17 +95,23 @@ demande cmake, ninja, python dans le PATH : mémoire `cmake-path`).
 ### Interfaces (partagées entre tâches)
 
 ```rust
-// voxygen/src/scene/figure/icebreaker_pose.rs (AN.1)
-pub struct ContextePose<'a> {
-    pub character: &'a CharacterState, pub last_character: &'a CharacterState,
-    pub inventory: Option<&'a Inventory>, pub body: humanoid::Body,
-    pub rel_vel: Vec3<f32>, pub ori: Quaternion<f32>, pub look_dir: Dir,
-    pub on_ground: bool, pub in_liquid: bool, pub is_riding: bool, pub time: f64,
-    // + ce que le bloc lit encore (lanterne, sac, vol, mur…) : le constructeur complète en déplaçant le bloc
-}
-pub struct EtatPose { pub skeleton: CharacterSkeleton, pub state_time: f32, pub last_ori: Quaternion<f32>, pub avg_vel: Vec3<f32> }
-/// Un pas d'image : pose cible, lissage `Lerp` par `dt_lerp`, temps d'état. Rend le `state_animation_rate`.
-pub fn pas_humanoide(etat: &mut EtatPose, ctx: &ContextePose, dt: f32, dt_lerp: f32, attr: &SkeletonAttr) -> f32;
+// voxygen/src/scene/figure/icebreaker_pose.rs (AN.1, fait) : le bloc humanoïde du client, partagé.
+pub struct ContextePose<'a> { character, character_activity, last_character: &Last<CharacterState>, inventory,
+    physics, is_rider, is_volume_rider, scale: f32, rel_vel, ori: Quaternion<f32>, look_dir: Dir, move_dir, wall_dir,
+    pos: (Vec3<f32>,), time: f32, dt_lerp: f32, outils: &OutilsEnMain, ability_id: Option<&str>, holding_lantern,
+    back_carry_offset, position_entite: &dyn Fn(Uid) -> Option<Vec3<f32>> }
+pub struct EtatPose { pub skeleton: CharacterSkeleton, pub state_time, pub last_ori, pub avg_vel, pub acc_vel, pub squash }
+impl EtatPose { pub fn repos(holding_lantern: bool, back_carry_offset: f32) -> Self;
+                pub fn finir_image(&mut self, ori, dt: f32, state_animation_rate: f32, scale: f32); }
+pub fn pas_humanoide(state: &mut EtatPose, ctx: &ContextePose, skeleton_attr: &SkeletonAttr) -> f32; // rend le rate
+pub fn outils_en_main(inv) -> OutilsEnMain; pub fn ability_id(cs, inv); pub fn move_dir(ori, vel);
+pub fn tient_lanterne(…) -> bool; pub fn back_carry_offset(inv) -> f32;
+
+// icebreaker-animations/src/banc.rs (AN.1, fait) : un humanoïde joué par le vrai système de combat.
+impl Banc { pub fn nouveau(peuple: Species, sexe: BodyType, classe: &str, jeu: &str, niveau: u8) -> Self;
+            pub fn appuyer(&mut self, InputKind); pub fn relacher(&mut self, InputKind);
+            pub fn image(&mut self);          // 1/60 s de combat puis la pose du client (`banc.pose`)
+            pub fn etat(&self) -> CharacterState; pub pose: EtatPose; pub dt_lerp: Option<f32> }
 
 // icebreaker-animations/src/lib.rs (AN.2 à AN.4)
 pub enum Geste { Enchainement { touche: InputKind, coups: u8 }, Maintenu { touche: InputKind, secondes: f32 },
@@ -129,18 +135,12 @@ pub trait FamilleDeCorps { fn catalogue(&self) -> Catalogue; fn modele(&self, �
   sol, l'état `Wielding`, la ressource `EventBus<ChangeStanceEvent>`. Os des humanoïdes : 16, vides sans armure
   (épaules) ; arme principale à l'indice 12.
   Le squelette du crate est committé : 9fe7057f34.
-- [ ] **AN.1 — le bloc humanoïde dans `icebreaker_pose.rs`**. Déplacer le corps du bras `Body::Humanoid` de
-  `figure/mod.rs` (du calcul de `target_base` au `Lerp::lerp` inclus, et l'avance de `state_time`) dans
-  `pas_humanoide`, sans en changer une ligne de logique ; `figure/mod.rs` remplit `ContextePose`, garde le cache du
-  modèle et `state.update(…)`. Revue avec `git diff --color-moved` : tout ce qui n'est pas « déplacé » doit être du
-  passage de paramètres. Tests (caractérisation, `voxygen/src/scene/figure/icebreaker_pose.rs`) :
-  `icebreaker_pose_meme_entree_meme_pose` (deux appels identiques → squelettes égaux),
-  `icebreaker_pose_garde_bouclier_en_main_gauche` (état `IcebreakerCoups` en phase `Garde` → la main gauche bouge
-  plus que la droite entre repos et fin de garde), `icebreaker_pose_lissage` (après un pas, la pose est entre la
-  précédente et la cible, pas égale à la cible). Lancer `cargo test -p veloren-voxygen icebreaker_pose`. Vérifier en
-  jeu au lieu d'entraînement : grande épée (3 slashes, lourd), épée-bouclier (garde, poussée), hache touche 1 → à
-  ajouter à « À vérifier en jeu » si non vu.
-- [ ] **AN.2 — `simuler_clip`**. Le banc d'AN.0 devient `icebreaker-animations/src/simulation.rs` : entité du peuple
+- [x] **AN.1 — le bloc humanoïde dans `icebreaker_pose.rs`** (2026-12-04) : déplacé tel quel (comparé au caractère
+  près, espaces ignorés) dans `pas_humanoide`, avec les armes tenues, la lanterne, le dos et l'avance du temps
+  d'état ; banc d'essai `icebreaker-animations/src/banc.rs` et 4 tests (`tests/pose.rs`). Client et lieu
+  d'entraînement lancés sans les mains : personnage affiché, grande épée et épée-bouclier en main, au repos ; les
+  coups ne sont pas vus en jeu (« À vérifier en jeu »). 948f6bcce1.
+- [ ] **AN.2 — `simuler_clip`**. Sur le banc (`src/banc.rs`, déjà là), `icebreaker-animations/src/simulation.rs` : entité du peuple
   et du sexe demandés, arme du jeu, compétences au niveau demandé (`Acquis` du jeu avec assez de points), le geste
   joué en vraies entrées (`ControlAction::basic_input`, maintien puis relâchement), 60 images/s jusqu'au retour à
   `Wielding` (plafond 10 s), chaque image passée dans `pas_humanoide` puis `compute_matrices` (base comme
