@@ -36,6 +36,7 @@ vision sont dans `../Icebreaker` ; ce dossier contient ce qu'il faut pour travai
 | `PLAN-FANTOME.md` | Le fantôme du village : un corps bleu translucide qui plane, à la place du spectateur (jalon FT) |
 | `PLAN-IA.md` | L'IA de nos six espèces : un cerveau à nous branché en un point de Veloren (jalon IA, décision `0024`) |
 | `PLAN-GUERRIER.md` | Le guerrier à la FromSoftware : un jeu de coups par arme, joué par tout humanoïde, zones de coups visibles (jalon GU, décision `0027`) |
+| `PLAN-ANIMATIONS.md` | L'atelier des animations : page web qui joue les animations du jeu sur chaque peuple (jalon AN) |
 | `A-FAIRE.md` | Todos de l'équipe (wiki local) : « Ouvert » à traiter en début de session, puis « Pris en compte » |
 | `MAINTENANCE.md` | Lancer le jeu et le serveur, faire le zip du client, déployer sur le VPS |
 | `IDEES.md` | Boîte à idées non décidées, avec leur effort |
@@ -85,6 +86,7 @@ vision sont dans `../Icebreaker` ; ce dossier contient ce qu'il faut pour travai
 | CY | Le canyon (zone des orcs) et son atelier | `PLAN-CANYON.md` | CY.0 à CY.9 codés le 2026-12-01 (générateur, atelier, lieu seul, zone ouverte) ; lieu lancé sans fenêtre et essayé au client texte, pas vu dans le vrai client | `Veloren-canyon` |
 | IN | Une instance par expédition | `PLAN-INSTANCES.md` (décisions `0025`, `0026`) | IN.0 à IN.11 faits le 2026-12-02 (IN.8 écartée, IN.9 : note de décision) ; vu dans le vrai client sans les mains, pas joué à la main ; IN.12 (grille par morceaux) et Q78 à Q82 à décider | `Veloren-instances` |
 | GU | Le guerrier à la FromSoftware : jeu de coups (grande épée, épée-bouclier), zones visibles, IA | `PLAN-GUERRIER.md` (décision `0027`, règles : `design/combat.md`) | GU.0 à GU.12 faits le 2026-12-03 ; vu en jeu (Flo, 2026-12-03) | — (supprimé) |
+| AN | L'atelier des animations : toutes les animations de combat, sur tous les peuples, comme en jeu | `PLAN-ANIMATIONS.md` | design validé le 2026-12-04 ; AN.0 (essai) d'abord | `Veloren-animations` |
 
 Les « tâches H », « piste Z », « 2D.x » qu'on croise dans `design/` sont celles du projet Godot, pas des nôtres.
 
