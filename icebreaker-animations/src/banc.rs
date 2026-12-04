@@ -493,8 +493,17 @@ impl Banc {
         };
         let rate = icebreaker_pose::pas_humanoide(&mut self.pose, &ctx, &SkeletonAttr::from(&body));
         self.pose.finir_image(ori, dt, rate, 1.0);
-        self.pose
-            .suivre_vitesse(pos, self.derniere_pos, dt, physics.ground_vel, 1.0);
+        icebreaker_pose::suivre_vitesse(
+            &mut self.pose.avg_vel,
+            &mut self.pose.acc_vel,
+            pos,
+            self.derniere_pos,
+            dt,
+            physics.ground_vel,
+            1.0,
+            Some(&comp::Body::Humanoid(body)),
+            ori,
+        );
         self.derniere_pos = Some(pos);
     }
 }

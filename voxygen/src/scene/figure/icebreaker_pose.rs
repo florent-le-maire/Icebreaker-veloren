@@ -15,7 +15,7 @@ use anim::{
 };
 use common::{
     comp::{
-        self, CharacterActivity, CharacterState, Inventory, Last, LightEmitter, PhysicsState,
+        self, Body, CharacterActivity, CharacterState, Inventory, Last, LightEmitter, PhysicsState,
         PoiseState,
         inventory::slot::EquipSlot,
         item::{Hands, ItemKind, ToolKind, armor::ArmorKind, tool::AbilitySpec},
@@ -119,28 +119,46 @@ impl EtatPose {
         self.last_ori = Lerp::lerp(self.last_ori, ori, 15.0 * dt).normalized();
         self.state_time += avance_temps(dt, state_animation_rate, scale);
     }
+}
 
-    /// Icebreaker : la vitesse moyenne lissée et la phase de pas d'un
-    /// humanoïde, comme la fin de `FigureState::update` (`avg_vel`,
-    /// `acc_vel`) ; `derniere_pos` est la position de l'image d'avant.
-    pub fn suivre_vitesse(
-        &mut self,
-        pos: Vec3<f32>,
-        derniere_pos: Option<Vec3<f32>>,
-        dt: f32,
-        ground_vel: Vec3<f32>,
-        scale: f32,
-    ) {
-        let smoothing = 0.1f32.powf(dt);
-        if let Some(derniere_pos) = derniere_pos {
-            self.avg_vel = smoothing * self.avg_vel + (1.0 - smoothing) * (pos - derniere_pos) / dt;
-        }
-        if self.avg_vel.magnitude_squared() != 0.0 {
-            let rate = (self.avg_vel - ground_vel).magnitude().powf(0.65) * 2.95;
-            self.acc_vel += rate * dt / scale;
-        } else {
-            self.acc_vel = 0.0;
-        }
+/// Icebreaker : la vitesse moyenne lissée (`avg_vel`) et la phase de pas
+/// (`acc_vel`), déplacées telles quelles de la fin de `FigureState::update`
+/// (tous les corps, pas seulement l'humanoïde) pour que le jeu et l'atelier
+/// des animations les calculent par le même code. `derniere_pos` est la
+/// position de l'image d'avant.
+#[allow(clippy::too_many_arguments)]
+pub fn suivre_vitesse(
+    avg_vel: &mut Vec3<f32>,
+    acc_vel: &mut f32,
+    pos: Vec3<f32>,
+    derniere_pos: Option<Vec3<f32>>,
+    dt: f32,
+    ground_vel: Vec3<f32>,
+    scale: f32,
+    body: Option<&Body>,
+    ori: Quaternion<f32>,
+) {
+    let smoothing = 0.1f32.powf(dt);
+    if let Some(last_pos) = derniere_pos {
+        *avg_vel = smoothing * *avg_vel + (1.0 - smoothing) * (pos - last_pos) / dt;
+    }
+
+    // Can potentially overflow
+    if avg_vel.magnitude_squared() != 0.0 {
+        let rate = match body {
+            // Vehicle wheels can turn backwards, and don't turn if movement is lateral to the
+            // orientation
+            Some(Body::Ship(ship)) if ship.has_wheels() => {
+                (*avg_vel - ground_vel).dot(ori * Vec3::unit_y())
+            },
+            // Humanoid foot cycles are non-linear with velocity and act more like a pendulum:
+            // they tend to reduce stride amplitude instead of frequency
+            Some(Body::Humanoid(_)) => (*avg_vel - ground_vel).magnitude().powf(0.65) * 2.95,
+            _ => (*avg_vel - ground_vel).magnitude(),
+        };
+        *acc_vel += rate * dt / scale;
+    } else {
+        *acc_vel = 0.0;
     }
 }
 

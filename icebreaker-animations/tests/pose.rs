@@ -125,3 +125,44 @@ fn icebreaker_pose_garde_au_bouclier() {
     );
     assert!(gauche > 0.1, "le bouclier n'a pas bougé : {gauche}");
 }
+
+/// AN.8 : la vitesse moyenne et la phase de pas sont celles de
+/// `FigureState::update` (fonction partagée) : la cadence d'un humanoïde n'est
+/// pas celle des autres corps, et l'arrêt remet la phase à zéro.
+#[test]
+fn la_phase_de_pas_suit_la_cadence_du_corps() {
+    use common::comp::{Body, humanoid, quadruped_small};
+    use vek::Quaternion;
+    use voxygen::scene::figure::icebreaker_pose::suivre_vitesse;
+
+    let ori = Quaternion::identity();
+    let (humanoide, autre) = (
+        Body::Humanoid(humanoid::Body::random()),
+        Body::QuadrupedSmall(quadruped_small::Body::random()),
+    );
+    let pas = |body: &Body, pos: Vec3<f32>| {
+        let (mut avg, mut acc) = (Vec3::zero(), 0.0f32);
+        suivre_vitesse(
+            &mut avg,
+            &mut acc,
+            pos,
+            Some(Vec3::zero()),
+            0.1,
+            Vec3::zero(),
+            1.0,
+            Some(body),
+            ori,
+        );
+        (avg, acc)
+    };
+    let (_, acc_h) = pas(&humanoide, Vec3::new(5.0, 0.0, 0.0));
+    let (_, acc_a) = pas(&autre, Vec3::new(5.0, 0.0, 0.0));
+    assert!(acc_h > 0.0 && acc_a > 0.0);
+    assert_ne!(acc_h, acc_a, "la cadence dépend du corps");
+    let (avg, acc) = pas(&humanoide, Vec3::zero());
+    assert_eq!(
+        (avg, acc),
+        (Vec3::zero(), 0.0),
+        "à l'arrêt la phase retombe"
+    );
+}

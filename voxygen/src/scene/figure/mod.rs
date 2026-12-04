@@ -7887,31 +7887,22 @@ impl<S: Skeleton, D: FigureData> FigureState<S, D> {
         // TODO: compute the mount bone only when it is needed
         self.mount_world_pos = pos_with_mount_offset;
 
-        let smoothing = 0.1f32.powf(*dt);
-        if let Some(last_pos) = self.last_pos {
-            self.avg_vel = smoothing * self.avg_vel + (1.0 - smoothing) * (pos - last_pos) / *dt;
-        }
-        self.last_pos = Some(*pos);
-
-        // Can potentially overflow
-        if self.avg_vel.magnitude_squared() != 0.0 {
-            let rate = match body {
-                // Vehicle wheels can turn backwards, and don't turn if movement is lateral to the
-                // orientation
-                Some(Body::Ship(ship)) if ship.has_wheels() => {
-                    (self.avg_vel - *ground_vel).dot(*ori * Vec3::unit_y())
-                },
-                // Humanoid foot cycles are non-linear with velocity and act more like a pendulum:
-                // they tend to reduce stride amplitude instead of frequency
-                Some(Body::Humanoid(_)) => {
-                    (self.avg_vel - *ground_vel).magnitude().powf(0.65) * 2.95
-                },
-                _ => (self.avg_vel - *ground_vel).magnitude(),
-            };
-            self.acc_vel += rate * dt / scale;
-        } else {
-            self.acc_vel = 0.0;
-        }
+        // Icebreaker : la vitesse moyenne lissée et la phase de pas sont
+        // calculées par `icebreaker_pose::suivre_vitesse` (corps déplacé tel
+        // quel), que l'atelier des animations appelle aussi.
+        let meta = &mut **self;
+        icebreaker_pose::suivre_vitesse(
+            &mut meta.avg_vel,
+            &mut meta.acc_vel,
+            *pos,
+            meta.last_pos,
+            *dt,
+            *ground_vel,
+            *scale,
+            body.as_ref(),
+            *ori,
+        );
+        meta.last_pos = Some(*pos);
         self.extra.update(renderer, parameters);
     }
 
