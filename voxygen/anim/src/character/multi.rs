@@ -95,7 +95,9 @@ impl Animation for MultiAction {
                 // ==================================
                 // Icebreaker GU.6 : le slash vertical de la grande épée (jeu de coups, PLAN-GUERRIER.md) :
                 // lame levée au-dessus de la tête en préparation, abattue droit devant pendant la frappe (zone
-                // Bande), sur le modèle de basic_mighty_strike avec moins de torsion du buste.
+                // Bande), sur le modèle de basic_mighty_strike. La lame monte et tombe dans l'axe du corps (`control`
+                // ramené au centre, sans torsion du buste ni roulis), là où la bande touche (Flo, 2026-12-04 ;
+                // test icebreaker-animations/tests/lame_dans_la_zone.rs).
                 Some("icebreaker.coups.grande_epee.vertical") => {
                     let move1 = move1base.powf(0.25) * multi_action_pullback;
                     let move2 = move2base.powf(0.5) * multi_action_pullback;
@@ -109,16 +111,14 @@ impl Animation for MultiAction {
                     );
                     next.hand_r.orientation = Quaternion::rotation_x(0.9 + move1 * 0.5);
                     next.control.position = Vec3::new(
-                        s_a.sc.0 + move1 * -4.0 + move2 * 4.0,
+                        s_a.sc.0 + move1 * 7.5,
                         s_a.sc.1 + move2 * 6.0,
                         s_a.sc.2 + move1 * 14.0 - move2 * 18.0,
                     );
                     next.control.orientation =
-                        Quaternion::rotation_x(s_a.sc.3 + move1 * 1.9 + move2 * -3.0)
-                            * Quaternion::rotation_y(move1 * -0.2 + move2 * 0.2);
+                        Quaternion::rotation_x(s_a.sc.3 + move1 * 1.9 + move2 * -3.0);
                     next.chest.position += Vec3::new(0.0, move1 * -1.0 + move2 * 2.0, 0.0);
-                    next.chest.orientation = Quaternion::rotation_x(move1 * 0.2 + move2 * -0.4)
-                        * Quaternion::rotation_z(move1 * 0.3 + move2 * -0.3);
+                    next.chest.orientation = Quaternion::rotation_x(move1 * 0.2 + move2 * -0.4);
                     next.head.orientation = Quaternion::rotation_x(move1 * 0.1 + move2 * -0.2);
                     next.belt.orientation = Quaternion::rotation_x(move2 * 0.2);
                     next.shorts.orientation = Quaternion::rotation_x(move2 * 0.4);
