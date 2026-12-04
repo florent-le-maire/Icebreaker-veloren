@@ -119,14 +119,16 @@ pub fn modele(peuple: Species, sexe: BodyType, jeu: &str) -> Modele; // AN.3 : v
 pub trait FamilleDeCorps { fn catalogue(&self) -> Catalogue; fn modele(&self, …) -> Modele; fn clip(&self, …) -> Clip; }
 ```
 
-- [ ] **AN.0 — essai (jetable, pas de TDD)**. Dans un bin d'essai de `icebreaker-animations` : (a) charger les os
-  d'un orc homme grande épée en main par `humanoid::Body::bone_meshes` (copier l'appel de `img_export.rs` l. 222-237)
-  et afficher le nombre de voxels par os ; (b) monter le `State` du banc (`character_state.rs`), équiper la grande
-  épée, appuyer `Primary` et afficher à chaque image de 1/60 s la variante d'état et la phase pendant 2 s ; même
-  chose avec la touche 1 sur la hache. Réussi si : la crate compile en dépendant de `veloren-voxygen`, les os sont
-  non vides, on voit `IcebreakerCoups` passer de la préparation à la récupération et une compétence de hache partir.
-  Sinon : noter ce qui bloque dans ce fichier et revenir à l'équipe. Pas de commit du bin d'essai (seulement le
-  constat, une ligne ici).
+- [x] **AN.0 — essai (jetable)** : réussi (2026-12-04). Le crate dépend de la bibliothèque `veloren-voxygen` et
+  charge les os d'un orc grande épée en main hors du rendu (`bone_meshes`, comme `img_export`) ; le banc
+  `State` + `character_behavior` joue les vrais gestes : grande épée clic gauche (`IcebreakerCoups` préparation
+  32 images, frappe 14, récupération 39), hache touche 1 (`ComboMelee2`, plus court au niveau 5), garde tenue,
+  arc tenu (tirs répétés comme en jeu). Pour AN.2 : l'entité doit avoir `ActiveAbilities` (sinon l'arc ne tire
+  pas), `Combo`, `IcebreakerCompetences::nouveau(classe, Acquis::complet(classe, niveau))` (la fiche du lieu
+  d'entraînement : tous les jeux, niveau voulu), la classe du jeu d'armes (archer pour l'arc), `PhysicsState` au
+  sol, l'état `Wielding`, la ressource `EventBus<ChangeStanceEvent>`. Os des humanoïdes : 16, vides sans armure
+  (épaules) ; arme principale à l'indice 12.
+  Le squelette du crate est committé : 9fe7057f34.
 - [ ] **AN.1 — le bloc humanoïde dans `icebreaker_pose.rs`**. Déplacer le corps du bras `Body::Humanoid` de
   `figure/mod.rs` (du calcul de `target_base` au `Lerp::lerp` inclus, et l'avance de `state_time`) dans
   `pas_humanoide`, sans en changer une ligne de logique ; `figure/mod.rs` remplit `ContextePose`, garde le cache du
