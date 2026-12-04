@@ -97,6 +97,9 @@ importante, écrire une note dans `docs/icebreaker/decisions/` (problème, optio
   d'armes (lecture, vitesse 0,1× à 1×, image par image avec les flèches, hitboxes aux couleurs du jeu, phase et état) ;
   lecture seule, rien ne s'y règle. Une animation se corrige dans `voxygen/anim`, puis on relance. `?peuple=&sexe=&jeu=&geste=`
   garde le choix dans l'URL ; `window.atelier` (`allerImage`, `choisir`, `clip`) sert aux captures sans les mains.
+  Règle : le choix d'animation d'un humanoïde (quel geste pour quel état) s'écrit dans
+  `voxygen/src/scene/figure/icebreaker_pose.rs`, jamais directement dans `figure/mod.rs` : sinon le jeu le joue mais
+  l'atelier ne le voit pas. Après un changement : relancer l'atelier (il recompile) et recharger la page.
 - Atelier des forêts (jalon FO, `docs/icebreaker/PLAN-FORET.md`) : `.\icebreaker.ps1 foret` compile le générateur
   `icebreaker-foret` pour le navigateur et sert la page à curseurs sur http://localhost:8099 ; « Enregistrer le preset »
   écrit le profil dans `assets/icebreaker/forets/formes.ron` et committe ; en jeu : `donjon -Site Foret -Profil immense`,
