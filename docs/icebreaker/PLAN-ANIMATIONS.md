@@ -144,12 +144,11 @@ pub trait FamilleDeCorps { fn catalogue(&self) -> Catalogue; fn modele(&self, �
   gestes joués en vraies touches sur le banc, 16 matrices d'os par image (`Banc::os`, même base que
   `FigureState::update`) ; vitesse du peuple appliquée par le jeu lui-même. 5 tests (`tests/clip.rs`). Le jeu
   enchaîne depuis la frappe : pas de récupération entre deux coups enchaînés. 72f5222635.
-- [ ] **AN.3 — catalogue et modèle**. `catalogue()` lit `registre()` : les 7 jeux d'armes avec leurs gestes (clic
-  gauche enchaîné, clic droit maintenu, garde + clic gauche pour l'épée-bouclier, touches 1 à 3 avec les niveaux où
-  `capacite` change, ultimes sous la classe), les 6 peuples, les 2 sexes. `modele()` par `bone_meshes`. Tests :
-  `catalogue_a_les_sept_jeux_et_six_peuples` ; `chaque_geste_du_catalogue_donne_un_clip` (boucle sur tout le
-  catalogue, peuple humain : tout geste rend un clip non vide — c'est le filet contre un geste mal décrit) ;
-  `variantes_3_et_5_listees` (coup brutal : niveaux 1, 3, 5) ; `modele_a_tete_torse_et_arme` (os non vides).
+- [x] **AN.3 — catalogue et modèle** (2026-12-04, agent) : `src/catalogue.rs` (7 jeux, gestes de base tirés du jeu de
+  coups, 4 compétences par jeu avec les niveaux où la capacité change, ultimes sous la classe, 6 peuples, 2 sexes),
+  `src/modele.rs` (voxels colorés par os, `bone_meshes`), trait `FamilleDeCorps` (`src/famille.rs`) ; une compétence
+  ou un ultime est placé sur sa touche avant de jouer. Le banc donne un combo de 1 (l'aura du sceptre en demande).
+  5 tests (`tests/catalogue.rs`), toute la liste jouée en 0,6 s. d547fdad18.
 - [ ] **AN.4 — serveur et hitboxes GU**. `src/bin/atelier-animations.rs` (port 8101, réglage en tête comme
   l'atelier du donjon), `/catalogue`, `/modele?…`, `/clip?…` en JSON, `/` sert `web/animations.html`. Zone GU de
   chaque image depuis `icebreaker-coups` (même calcul que `voxygen/src/scene/icebreaker_coups.rs`, en sortir la
