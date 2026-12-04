@@ -3,7 +3,7 @@
 //! binaire `atelier-animations` ne fait que lire le socket et appeler
 //! `repondre`.
 //!
-//! `GET /` la page ; `GET /catalogue` ; `GET
+//! `GET /` la page, `GET /animations.js` son script ; `GET /catalogue` ; `GET
 //! /modele?famille=&peuple=&sexe=&jeu=` ; `GET /clip?famille=&peuple=&sexe=&
 //! jeu=&geste=[&niveau=]`. Tout en JSON ; requête mal formée ou inconnue : 400
 //! avec un message ; chemin inconnu : 404.
@@ -14,10 +14,13 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 /// La page de l'atelier, relue à chaque requête (on la modifie sans relancer).
 pub const PAGE: &str = "icebreaker-animations/web/animations.html";
+/// Le script de la page, relu lui aussi à chaque requête.
+pub const SCRIPT: &str = "icebreaker-animations/web/animations.js";
 
 const TEXTE: &str = "text/plain; charset=utf-8";
 const JSON: &str = "application/json; charset=utf-8";
 const HTML: &str = "text/html; charset=utf-8";
+const JAVASCRIPT: &str = "text/javascript; charset=utf-8";
 
 /// Ce qu'on renvoie au navigateur.
 #[derive(Clone, Debug)]
@@ -109,7 +112,8 @@ pub fn repondre(familles: &[(&str, &dyn FamilleDeCorps)], methode: &str, cible: 
         return Reponse::texte(405, "seul GET est permis");
     }
     let resultat = catch_unwind(AssertUnwindSafe(|| match chemin {
-        "/" | "/index.html" => Ok(page()),
+        "/" | "/index.html" => Ok(fichier(PAGE, HTML)),
+        "/animations.js" => Ok(fichier(SCRIPT, JAVASCRIPT)),
         "/catalogue" | "/modele" | "/clip" => parametres(requete)
             .map_err(|e| (400, e))
             .and_then(|p| donnees(familles, chemin, &p)),
@@ -122,14 +126,15 @@ pub fn repondre(familles: &[(&str, &dyn FamilleDeCorps)], methode: &str, cible: 
     }
 }
 
-fn page() -> Reponse {
-    match std::fs::read(PAGE) {
+/// Un fichier de la page, servi tel quel.
+fn fichier(chemin: &str, genre: &'static str) -> Reponse {
+    match std::fs::read(chemin) {
         Ok(corps) => Reponse {
             statut: 200,
-            genre: HTML,
+            genre,
             corps,
         },
-        Err(e) => Reponse::texte(404, format!("{PAGE} : {e}")),
+        Err(e) => Reponse::texte(404, format!("{chemin} : {e}")),
     }
 }
 

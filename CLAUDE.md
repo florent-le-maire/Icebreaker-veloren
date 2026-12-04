@@ -92,6 +92,11 @@ importante, écrire une note dans `docs/icebreaker/decisions/` (problème, optio
   http://localhost:8098 le donjon généré en 3D (ou à plat, étage par étage), avec des curseurs ; « Enregistrer le preset » écrit
   le profil dans `assets/icebreaker/donjons/formes.ron` et committe. En jeu : `donjon -Site Genere -Profil <preset>`,
   en campagne `/expedition 2 <preset>`. Le donjon généré est tout sous le sol : on arrive dans l'abri (F.31).
+- Atelier des animations (jalon AN, `docs/icebreaker/PLAN-ANIMATIONS.md`) : `.\icebreaker.ps1 animations` sert sur
+  http://localhost:8101 les gestes de combat joués d'avance par le vrai système du jeu, sur chaque peuple et chaque jeu
+  d'armes (lecture, vitesse 0,1× à 1×, image par image avec les flèches, hitboxes aux couleurs du jeu, phase et état) ;
+  lecture seule, rien ne s'y règle. Une animation se corrige dans `voxygen/anim`, puis on relance. `?peuple=&sexe=&jeu=&geste=`
+  garde le choix dans l'URL ; `window.atelier` (`allerImage`, `choisir`, `clip`) sert aux captures sans les mains.
 - Atelier des forêts (jalon FO, `docs/icebreaker/PLAN-FORET.md`) : `.\icebreaker.ps1 foret` compile le générateur
   `icebreaker-foret` pour le navigateur et sert la page à curseurs sur http://localhost:8099 ; « Enregistrer le preset »
   écrit le profil dans `assets/icebreaker/forets/formes.ron` et committe ; en jeu : `donjon -Site Foret -Profil immense`,

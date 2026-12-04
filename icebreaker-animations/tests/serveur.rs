@@ -89,6 +89,9 @@ fn catalogue_modele_et_clip_en_json() {
     let page = get("/");
     assert_eq!(page.statut, 200);
     assert!(page.genre.starts_with("text/html"));
+    let script = get("/animations.js");
+    assert_eq!(script.statut, 200);
+    assert!(script.genre.starts_with("text/javascript"));
 }
 
 #[test]

@@ -1,12 +1,116 @@
-<!DOCTYPE html>
+<!doctype html>
+<!-- Icebreaker AN.6 : l'atelier des animations (docs/icebreaker/PLAN-ANIMATIONS.md). Ouvert par
+     `.\icebreaker.ps1 animations` (serveur icebreaker-animations/src/bin/atelier-animations.rs, port 8101) : les gestes
+     sont joués d'avance par le vrai système de combat du jeu ; la page ne fait que les lire (rien ne se règle ici).
+     Le script est dans animations.js. -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Atelier des animations</title>
+<style>
+  :root {
+    --fond: #14171c; --panneau: #1c2027; --bord: #2c323c; --texte: #e6e8ec; --discret: #9aa3b0;
+    --accent: #f0be46; --alerte: #ff6b5e;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; background: var(--fond); color: var(--texte); font: 14px/1.4 system-ui, "Segoe UI", sans-serif; }
+  #reglages { width: 300px; flex: none; overflow-y: auto; background: var(--panneau); border-right: 1px solid var(--bord); padding: 14px 14px 30px; }
+  h1 { font-size: 17px; margin: 0 0 2px; }
+  .sous-titre { color: var(--discret); margin: 0 0 14px; font-size: 12.5px; }
+  .ligne { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .ligne > label { flex: none; width: 64px; color: var(--discret); }
+  select, button {
+    background: var(--fond); color: var(--texte); border: 1px solid var(--bord); border-radius: 6px; padding: 6px 8px; font: inherit;
+  }
+  select { flex: 1; min-width: 0; }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.principal { background: var(--accent); color: #1b1505; border-color: var(--accent); font-weight: 600; min-width: 84px; }
+  fieldset { border: 1px solid var(--bord); border-radius: 8px; margin: 12px 0 8px; padding: 8px 10px 6px; }
+  legend { color: var(--discret); font-size: 12.5px; padding: 0 4px; }
+  .legende-ligne { display: flex; align-items: center; gap: 8px; font-size: 12.5px; margin-bottom: 4px; }
+  .legende-ligne i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; flex: none; }
+  .aide { color: var(--discret); font-size: 12px; margin: 10px 0 0; }
+  #scene { flex: 1; position: relative; min-width: 0; display: flex; flex-direction: column; }
+  #vue { flex: 1; position: relative; overflow: hidden; }
+  #vue canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+  #texte { position: absolute; left: 12px; top: 10px; font-size: 13px; text-shadow: 0 1px 2px #000; pointer-events: none; font-variant-numeric: tabular-nums; z-index: 1; }
+  #texte b { color: var(--accent); }
+  #commandes { padding: 10px 12px; border-top: 1px solid var(--bord); background: var(--panneau); }
+  #commandes .ligne { margin-bottom: 6px; }
+  #commandes .ligne > label { width: auto; }
+  input[type=range] { accent-color: var(--accent); }
+  #image { flex: 1; margin: 0; }
+  #phases { display: flex; height: 12px; border-radius: 4px; overflow: hidden; border: 1px solid var(--bord); background: #000; margin: 4px 0 2px; position: relative; }
+  #phases div { height: 100%; }
+  #curseur { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; pointer-events: none; }
+  #etat { padding: 4px 12px 8px; font-size: 12.5px; background: var(--panneau); color: var(--discret); min-height: 22px; }
+  #etat.erreur { color: var(--alerte); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
 </head>
 <body>
-<h1>Atelier des animations</h1>
-<p>L'atelier tourne. La page à trois dimensions arrive avec la tâche AN.6 ; en attendant,
-les points JSON répondent : <a href="/catalogue">/catalogue</a>.</p>
+<aside id="reglages">
+  <h1>Atelier des animations</h1>
+  <p class="sous-titre">Le geste est joué d'avance par le vrai système de combat du jeu : ce qu'on voit ici est ce que le client montre. Rien ne se règle dans la page.</p>
+  <div class="ligne"><label for="famille">Famille</label><select id="famille"></select></div>
+  <div class="ligne"><label for="peuple">Peuple</label><select id="peuple"></select></div>
+  <div class="ligne"><label for="sexe">Sexe</label><select id="sexe"></select></div>
+  <div class="ligne"><label for="jeu">Armes</label><select id="jeu"></select></div>
+  <div class="ligne"><label for="geste">Geste</label><select id="geste"></select></div>
+  <div class="ligne"><label for="hitboxes">Hitboxes</label><input type="checkbox" id="hitboxes" checked></div>
+  <fieldset>
+    <legend>Hitboxes (coups de notre jeu)</legend>
+    <div class="legende-ligne"><i style="background:#ffd91a"></i>préparation</div>
+    <div class="legende-ligne"><i style="background:#ff1a1a"></i>frappe</div>
+    <div class="legende-ligne"><i style="background:#3380ff"></i>récupération</div>
+    <div class="legende-ligne"><i style="background:#1aff4d"></i>garde</div>
+  </fieldset>
+  <fieldset>
+    <legend>Hitboxes (compétences de Veloren)</legend>
+    <div class="legende-ligne"><i style="background:#ff8c1a"></i>mêlée (arc)</div>
+    <div class="legende-ligne"><i style="background:#d94bff"></i>rayon (cône)</div>
+    <div class="legende-ligne"><i style="background:#2fe0e0"></i>projectile (trajectoire)</div>
+  </fieldset>
+  <fieldset>
+    <legend>Barre des phases</legend>
+    <div class="legende-ligne"><i style="background:#ffd91a"></i>préparation</div>
+    <div class="legende-ligne"><i style="background:#ff1a1a"></i>frappe</div>
+    <div class="legende-ligne"><i style="background:#3380ff"></i>récupération</div>
+    <div class="legende-ligne"><i style="background:#1aff4d"></i>garde</div>
+    <div class="legende-ligne"><i style="background:#ff9a3d"></i>charge</div>
+    <div class="legende-ligne"><i style="background:#a070ff"></i>mouvement</div>
+    <div class="legende-ligne"><i style="background:#555c66"></i>sans phase</div>
+  </fieldset>
+  <p class="aide">Souris : tourner, zoom (molette), déplacer (clic droit). Flèches gauche et droite : image précédente et suivante (met en pause). Espace : lecture ou pause. Une animation se corrige dans <code>voxygen/anim</code>, puis on relance le serveur.</p>
+</aside>
+<main id="scene">
+  <div id="vue"><div id="texte"></div></div>
+  <div id="commandes">
+    <div class="ligne">
+      <button id="lecture" class="principal">Pause</button>
+      <button id="precedente" title="Image précédente (flèche gauche)">&lt;</button>
+      <input type="range" id="image" min="0" max="0" step="1" value="0">
+      <button id="suivante" title="Image suivante (flèche droite)">&gt;</button>
+      <label for="vitesse">Vitesse</label>
+      <select id="vitesse" style="flex:none">
+        <option value="0.1">0,1×</option>
+        <option value="0.25">0,25×</option>
+        <option value="0.5">0,5×</option>
+        <option value="1" selected>1×</option>
+      </select>
+    </div>
+    <div id="phases"><div id="curseur"></div></div>
+  </div>
+  <div id="etat"></div>
+</main>
+<script type="module" src="/animations.js"></script>
 </body>
 </html>
