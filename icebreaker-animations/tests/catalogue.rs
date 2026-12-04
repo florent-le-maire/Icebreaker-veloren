@@ -197,9 +197,12 @@ fn verifier_capacite(
         .filter(|i| i.etat != "Wielding")
         .filter_map(|i| i.capacite.as_deref())
         .collect();
-    assert!(
-        jouees.contains(attendue.as_str()),
-        "{} ({}, niveau {}) : capacité jouée {jouees:?}, attendue {attendue}",
+    // Exactement la capacité demandée, et elle seule : un geste qui jouerait une
+    // autre compétence (ou en plus d'elle) échoue.
+    assert_eq!(
+        jouees,
+        std::collections::BTreeSet::from([attendue.as_str()]),
+        "{} ({}, niveau {}) : capacités jouées différentes de {attendue}",
         geste.id,
         geste.jeu,
         geste.niveau
@@ -213,4 +216,61 @@ fn jeu_introuvable_erreur_claire() {
     let e =
         icebreaker_animations::catalogue::jeu_du_registre("jeu_fantome").expect_err("jeu inconnu");
     assert!(e.contains("jeu_fantome"), "{e}");
+}
+
+#[test]
+fn niveaux_a_animations_differentes_jouent_des_capacites_differentes() {
+    // Pour toute compétence dont l'animation change entre deux niveaux listés,
+    // les capacités jouées aux deux niveaux sont différentes (et chacune est
+    // la bonne, voir `verifier_capacite`) : on ne se contente pas de la durée.
+    let registre = common::icebreaker_competences::registre();
+    let c = catalogue();
+    let jouees = |g: &icebreaker_animations::GesteCat| {
+        simuler_clip(&g.requete(Species::Human, BodyType::Male))
+            .images
+            .iter()
+            .filter(|i| i.etat != "Wielding")
+            .filter_map(|i| i.capacite.clone())
+            .collect::<std::collections::BTreeSet<String>>()
+    };
+    let mut verifies = 0;
+    for jeu in &c.jeux {
+        let competences: Vec<_> = jeu
+            .gestes
+            .iter()
+            .filter(|g| matches!(g.geste, Geste::Competence { .. }))
+            .collect();
+        for a in &competences {
+            for b in &competences {
+                let (Geste::Competence { id: ia }, Geste::Competence { id: ib }) =
+                    (&a.geste, &b.geste)
+                else {
+                    continue;
+                };
+                if ia != ib || a.niveau >= b.niveau {
+                    continue;
+                }
+                let comp = &registre
+                    .jeu(&jeu.id)
+                    .unwrap()
+                    .competences
+                    .iter()
+                    .find(|(i, _)| i == ia)
+                    .unwrap()
+                    .1;
+                if comp.effectif(a.niveau).animation == comp.effectif(b.niveau).animation {
+                    continue;
+                }
+                let (ja, jb) = (jouees(a), jouees(b));
+                assert!(!ja.is_empty() && !jb.is_empty(), "{ia} : rien de joué");
+                assert_ne!(ja, jb, "{ia} niveaux {} et {}", a.niveau, b.niveau);
+                verifies += 1;
+            }
+        }
+    }
+    // Aujourd'hui aucune compétence ne change d'id d'animation entre deux niveaux
+    // (le coup brutal change de capacité, pas d'animation :
+    // `niveau_5_change_la_competence` dans `clip.rs` le couvre) ; le test garde
+    // sa force pour le jour où une le fera.
+    let _ = verifies;
 }

@@ -141,6 +141,21 @@ fn exiger<'a>(p: &'a [(String, String)], nom: &str) -> Result<&'a str, (u16, Str
         .ok_or_else(|| (400, format!("paramètre manquant : {nom}")))
 }
 
+/// Le plus haut niveau du geste : celui de sa compétence ; un autre geste
+/// (clic, garde, ultime) se joue au niveau du personnage, sans plafond propre.
+fn niveau_max(geste: &crate::catalogue::GesteCat) -> u8 {
+    use crate::simulation::Geste;
+    match &geste.geste {
+        Geste::Competence { id } => crate::catalogue::jeu_du_registre(&geste.jeu)
+            .ok()
+            .and_then(|j| j.competences.iter().find(|(i, _)| i == id))
+            .map_or(common::icebreaker_competences::NIVEAU_DEPART, |(_, c)| {
+                c.niveau_max()
+            }),
+        _ => u8::MAX,
+    }
+}
+
 /// Les points JSON : catalogue, modèle et clip.
 fn donnees(
     familles: &[(&str, &dyn FamilleDeCorps)],
@@ -207,7 +222,9 @@ fn donnees(
         requete.niveau = niveau
             .parse::<u8>()
             .ok()
-            .filter(|n| *n >= common::icebreaker_competences::NIVEAU_DEPART)
+            .filter(|n| {
+                (common::icebreaker_competences::NIVEAU_DEPART..=niveau_max(geste)).contains(n)
+            })
             .ok_or_else(|| (400, format!("niveau illisible : {niveau}")))?;
     }
     Ok(Reponse::json(&famille.clip(&requete)))

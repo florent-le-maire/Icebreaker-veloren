@@ -13,9 +13,13 @@ workspace = true
 [dependencies]
 # La bibliothèque du client : chargement des modèles (comme voxygen/src/bin/img_export.rs) et choix de la pose.
 voxygen = { package = "veloren-voxygen", path = "../voxygen", default-features = false, features = ["shaderc-from-source", "simd"] }
-anim = { package = "veloren-voxygen-anim", path = "../voxygen/anim" }
-common = { package = "veloren-common", path = "../common" }
-common-state = { package = "veloren-common-state", path = "../common/state" }
+anim = { package = "veloren-voxygen-anim", path = "../voxygen/anim", features = ["plugins"] }
+common = { package = "veloren-common", path = "../common", features = ["plugins"] }
+# Icebreaker : le client, avec `plugins` comme `common-state` (sinon `State::client` change de forme).
+client = { package = "veloren-client", path = "../client", default-features = false, features = ["plugins"] }
+# Icebreaker : toujours avec `plugins`, pour que `State::new` ait la même forme quand un autre crate de
+# l'espace de travail (le serveur) active la fonction.
+common-state = { package = "veloren-common-state", path = "../common/state", features = ["plugins"] }
 common-systems = { package = "veloren-common-systems", path = "../common/systems" }
 common-ecs = { package = "veloren-common-ecs", path = "../common/ecs" }
 specs = { workspace = true }

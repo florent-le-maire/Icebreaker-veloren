@@ -315,6 +315,7 @@ fn monde() -> State {
         MapSizeLg::new(Vec2 { x: 1, y: 1 }).expect("taille de carte"),
         Arc::new(TerrainChunk::water(0)),
         |b| dispatch::<character_behavior::Sys>(b, &[]),
+        common_state::plugin::PluginMgr::default(),
     );
     state
         .ecs_mut()

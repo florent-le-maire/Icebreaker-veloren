@@ -35,6 +35,11 @@ fn requete_inconnue_400() {
         // geste inconnu, niveau illisible
         format!("/clip?{base}&geste=danse&niveau=1"),
         format!("/clip?{base}&geste=clic_gauche&niveau=beaucoup"),
+        // niveau au-dessus du maximum de la compétence, ou zéro
+        format!("/clip?{base}&geste=clic_gauche&niveau=0"),
+        "/clip?famille=humanoides&peuple=human&sexe=male&jeu=hache&geste=competence:coup_brutal:1&\
+         niveau=99"
+            .to_owned(),
         // pourcentage cassé, requête sans sens
         format!("/clip?{base}&geste=%zz&niveau=1"),
         "/modele?=&&==".to_owned(),
