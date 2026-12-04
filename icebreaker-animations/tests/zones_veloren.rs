@@ -3,7 +3,7 @@
 
 use common::{
     comp::{
-        InputKind,
+        CharacterState, InputKind,
         humanoid::{BodyType, Species},
     },
     icebreaker_competences::registre,
@@ -11,7 +11,7 @@ use common::{
 use icebreaker_animations::{
     Clip, Geste, Requete,
     banc::{Banc, Place},
-    simulation::GenreAtelier,
+    simulation::{GenreAtelier, zones},
     simuler_clip,
 };
 
@@ -72,7 +72,10 @@ fn zone_hache_pendant_la_frappe() {
         match range {
             Some(range) => {
                 assert_eq!(melee.len(), 1, "une zone de mêlée pendant la frappe");
-                assert!((portee_xy(&melee[0].segments) - range).abs() < 1e-3);
+                // La règle du jeu (`melee.rs`) : rayon de l'attaquant + échelle * portée
+                // (sans le rayon de la cible, qu'on n'a pas).
+                let portee = banc.corps_complet().max_radius() + range;
+                assert!((portee_xy(&melee[0].segments) - portee).abs() < 1e-3);
             },
             None => assert!(melee.is_empty(), "pas de zone hors frappe"),
         }
@@ -109,4 +112,66 @@ fn arc_donne_une_trajectoire() {
             .0;
         assert!(hauteurs[sommet..].windows(2).all(|w| w[1] <= w[0] + 1e-4));
     }
+}
+
+#[test]
+fn rayon_part_de_l_offset_du_jeu() {
+    // Le rayon de vie du sceptre : le jeu pose un `Beam` ; la zone part du
+    // `beam_offset` de l'état (dans le repère du personnage) et mesure sa portée.
+    let id = "rayon_de_vie";
+    let clip = clip("sceptre", Geste::Competence { id: id.to_owned() });
+    let mut banc = Banc::nouveau_place(
+        Species::Human,
+        BodyType::Male,
+        &registre().jeu("sceptre").unwrap().classe.clone(),
+        "sceptre",
+        1,
+        Some(&Place::Competence(id.to_owned())),
+    );
+    banc.tourner(vek::Vec2::unit_x());
+    let mut vus = 0;
+    for i in 0..clip.images.len() {
+        banc.appuyer(InputKind::Ability(0));
+        if i > 0 {
+            banc.relacher(InputKind::Ability(0));
+        }
+        banc.image();
+        let zones = zones(&banc, &banc.etat());
+        let rayons: Vec<_> = zones
+            .iter()
+            .filter(|z| z.genre == GenreAtelier::Rayon)
+            .collect();
+        let Some(info) = banc.rayon() else {
+            assert!(rayons.is_empty(), "pas de zone hors rayon");
+            continue;
+        };
+        let CharacterState::BasicBeam(etat) = banc.etat() else {
+            panic!("un rayon sans état BasicBeam");
+        };
+        assert_eq!(rayons.len(), 1);
+        let axe = &rayons[0].segments[0];
+        // `beam_offset` est en repère du monde (jeu : rayon * ori.xy, ajouté à
+        // `pos`) ; la zone le veut dans le repère du personnage. Le personnage est
+        // tourné vers +x puis le jeu le ramène vers son regard : l'orientation
+        // n'est pas l'identité, un départ non tourné serait faux.
+        let monde = etat.beam_offset;
+        let attendu = (banc.orientation().inverse() * monde).into_array();
+        for k in 0..3 {
+            assert!(
+                (axe.0[k] - attendu[k]).abs() < 1e-4,
+                "départ = beam_offset dans le repère du personnage : {:?} / {attendu:?}",
+                axe.0
+            );
+        }
+        let longueur = (0..3)
+            .map(|k| (axe.1[k] - axe.0[k]).powi(2))
+            .sum::<f32>()
+            .sqrt();
+        assert!(
+            (longueur - info.portee).abs() < 1e-3,
+            "longueur = portée du Beam"
+        );
+        vus += 1;
+    }
+    assert!(vus > 0, "le jeu a posé un Beam");
 }

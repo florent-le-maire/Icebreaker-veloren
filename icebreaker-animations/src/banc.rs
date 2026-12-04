@@ -232,6 +232,23 @@ impl Banc {
             .push_action(action);
     }
 
+    /// Tourne le personnage vers `dir` (plan horizontal), pour vérifier que les
+    /// zones restent dans son repère.
+    pub fn tourner(&mut self, dir: Vec2<f32>) {
+        let ori = Ori::from(common::util::Dir::new(
+            Vec3::new(dir.x, dir.y, 0.0).normalized(),
+        ));
+        *self
+            .state
+            .ecs()
+            .write_storage::<Ori>()
+            .get_mut(self.entite)
+            .expect("Ori") = ori;
+    }
+
+    /// L'orientation du personnage.
+    pub fn orientation(&self) -> Quaternion<f32> { self.composant::<Ori>().into() }
+
     /// L'état du personnage.
     pub fn etat(&self) -> CharacterState { self.composant::<CharacterState>() }
 
@@ -288,7 +305,8 @@ impl Banc {
         };
         let ori: Quaternion<f32> = self.composant::<Ori>().into();
         Some(InfoRayon {
-            depart: etat.beam_offset,
+            // `beam_offsets` le calcule dans le repère du monde (ori.x, ori.y).
+            depart: ori.inverse() * etat.beam_offset,
             direction: ori.inverse() * *etat.aim_dir,
             portee: rayon.range,
             rayon_depart: rayon.start_radius,

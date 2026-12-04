@@ -119,15 +119,17 @@ fn zone(etat: &CharacterState, corps: &comp::Body) -> Option<Zone> {
 /// Pas, en degrés, entre deux points d'un arc ou d'un anneau.
 const PAS_DEGRES: f32 = 10.0;
 
-/// L'arc de la mêlée de Veloren posée par le jeu : portée `range`, demi-angle
+/// L'arc de la mêlée de Veloren posée par le jeu : la portée du jeu est
+/// `rayon de l'attaquant + échelle * range` (`melee.rs`), demi-angle
 /// `max_angle` autour du regard, à mi-corps. Le jeu y ajoute le rayon de la
-/// cible (`atan(rad_b / dist)`), propre à chaque cible : pas montré.
+/// cible (`rad_b`, `atan(rad_b / dist)`), propre à chaque cible : pas montré.
 fn zone_melee(melee: InfoMelee, corps: &comp::Body) -> Zone {
+    let portee = ECHELLE * (corps.max_radius() + melee.range);
     let demi = melee.max_angle.to_degrees();
     let n = ((2.0 * demi / PAS_DEGRES).ceil() as usize).max(1);
     let point = |deg: f32| {
         let r = deg.to_radians();
-        [melee.range * r.sin(), melee.range * r.cos(), 0.0]
+        [portee * r.sin(), portee * r.cos(), 0.0]
     };
     let mut segments = vec![([0.0; 3], point(-demi)), ([0.0; 3], point(demi))];
     for i in 0..n {
@@ -187,7 +189,7 @@ fn zone_tir(tir: &Tir) -> Zone {
 }
 
 /// Toutes les zones de l'image que le banc vient de jouer.
-fn zones(banc: &Banc, etat: &CharacterState) -> Vec<Zone> {
+pub fn zones(banc: &Banc, etat: &CharacterState) -> Vec<Zone> {
     let corps = banc.corps_complet();
     let mut zones: Vec<Zone> = zone(etat, &corps).into_iter().collect();
     // Une mêlée à zone GU est déjà montrée ci-dessus.
