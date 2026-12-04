@@ -25,27 +25,32 @@
     background: var(--fond); color: var(--texte); border: 1px solid var(--bord); border-radius: 6px; padding: 6px 8px; font: inherit;
   }
   select { flex: 1; min-width: 0; }
+  #reglages { overflow-x: hidden; }
   button { cursor: pointer; }
   button:hover { border-color: var(--accent); }
   button.principal { background: var(--accent); color: #1b1505; border-color: var(--accent); font-weight: 600; min-width: 84px; }
-  fieldset { border: 1px solid var(--bord); border-radius: 8px; margin: 12px 0 8px; padding: 8px 10px 6px; }
+  fieldset { min-width: 0; border: 1px solid var(--bord); border-radius: 8px; margin: 12px 0 8px; padding: 8px 10px 6px; }
   legend { color: var(--discret); font-size: 12.5px; padding: 0 4px; }
   .legende-ligne { display: flex; align-items: center; gap: 8px; font-size: 12.5px; margin-bottom: 4px; }
   .legende-ligne i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; flex: none; }
   .aide { color: var(--discret); font-size: 12px; margin: 10px 0 0; }
+  #vues { flex: 1; display: flex; min-height: 0; }
+  #vues > .vue { border-left: 1px solid var(--bord); }
+  #vues > .vue:first-child { border-left: 0; }
   #scene { flex: 1; position: relative; min-width: 0; display: flex; flex-direction: column; }
-  #vue { flex: 1; position: relative; overflow: hidden; }
-  #vue canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
-  #texte { position: absolute; left: 12px; top: 10px; font-size: 13px; text-shadow: 0 1px 2px #000; pointer-events: none; font-variant-numeric: tabular-nums; z-index: 1; }
-  #texte b { color: var(--accent); }
+  .vue { flex: 1; position: relative; overflow: hidden; min-width: 0; }
+  .cache { display: none !important; }
+  .vue canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+  .texte { position: absolute; left: 12px; top: 10px; font-size: 13px; text-shadow: 0 1px 2px #000; pointer-events: none; font-variant-numeric: tabular-nums; z-index: 1; }
+  .texte b { color: var(--accent); }
   #commandes { padding: 10px 12px; border-top: 1px solid var(--bord); background: var(--panneau); }
   #commandes .ligne { margin-bottom: 6px; }
   #commandes .ligne > label { width: auto; }
   input[type=range] { accent-color: var(--accent); }
   #image { flex: 1; margin: 0; }
-  #phases { display: flex; height: 12px; border-radius: 4px; overflow: hidden; border: 1px solid var(--bord); background: #000; margin: 4px 0 2px; position: relative; }
-  #phases div { height: 100%; }
-  #curseur { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; pointer-events: none; }
+  .phases { display: flex; height: 12px; border-radius: 4px; overflow: hidden; border: 1px solid var(--bord); background: #000; margin: 4px 0 2px; position: relative; }
+  .phases div { height: 100%; }
+  .curseur { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; pointer-events: none; }
   #etat { padding: 4px 12px 8px; font-size: 12.5px; background: var(--panneau); color: var(--discret); min-height: 22px; }
   #etat.erreur { color: var(--alerte); }
 </style>
@@ -66,6 +71,15 @@
   <div class="ligne"><label for="jeu">Armes</label><select id="jeu"></select></div>
   <div class="ligne"><label for="geste">Geste</label><select id="geste"></select></div>
   <div class="ligne"><label for="hitboxes">Hitboxes</label><input type="checkbox" id="hitboxes" checked></div>
+  <div class="ligne"><label for="comparer">Comparer</label><input type="checkbox" id="comparer"></div>
+  <fieldset id="b_reglages" class="cache">
+    <legend>Seconde vue (à droite)</legend>
+    <div class="ligne"><label for="b_famille">Famille</label><select id="b_famille"></select></div>
+    <div class="ligne"><label for="b_peuple">Peuple</label><select id="b_peuple"></select></div>
+    <div class="ligne"><label for="b_sexe">Sexe</label><select id="b_sexe"></select></div>
+    <div class="ligne"><label for="b_jeu">Armes</label><select id="b_jeu"></select></div>
+    <div class="ligne"><label for="b_geste">Geste</label><select id="b_geste"></select></div>
+  </fieldset>
   <fieldset>
     <legend>Hitboxes (coups de notre jeu)</legend>
     <div class="legende-ligne"><i style="background:#ffd91a"></i>préparation</div>
@@ -92,7 +106,10 @@
   <p class="aide">Souris : tourner, zoom (molette), déplacer (clic droit). Flèches gauche et droite : image précédente et suivante (met en pause). Espace : lecture ou pause. Une animation se corrige dans <code>voxygen/anim</code>, puis on relance le serveur.</p>
 </aside>
 <main id="scene">
-  <div id="vue"><div id="texte"></div></div>
+  <div id="vues">
+    <div class="vue" id="vue"><div class="texte" id="texte"></div></div>
+    <div class="vue cache" id="b_vue"><div class="texte" id="b_texte"></div></div>
+  </div>
   <div id="commandes">
     <div class="ligne">
       <button id="lecture" class="principal">Pause</button>
@@ -107,7 +124,8 @@
         <option value="1" selected>1×</option>
       </select>
     </div>
-    <div id="phases"><div id="curseur"></div></div>
+    <div class="phases" id="phases"><div class="curseur" id="curseur"></div></div>
+    <div class="phases cache" id="b_phases"><div class="curseur" id="b_curseur"></div></div>
   </div>
   <div id="etat"></div>
 </main>
