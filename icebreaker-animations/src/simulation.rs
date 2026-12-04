@@ -1,0 +1,209 @@
+//! `simuler_clip` : un geste joué en vraies entrées sur le banc, image par
+//! image, jusqu'au retour à `Wielding` (plafond 10 s).
+
+use crate::banc::{Banc, IMAGES_PAR_SECONDE};
+use anim::MAX_BONE_COUNT;
+use common::{
+    comp::{
+        CharacterState, InputKind,
+        humanoid::{BodyType, Species},
+    },
+    icebreaker_competences::{TOUCHE_ULTIME, registre},
+    states::utils::StageSection,
+};
+
+/// Plafond d'un clip, en secondes.
+const PLAFOND_SECONDES: u32 = 10;
+/// Temps de garde tenue avant de pousser, en images (la garde est montée).
+const IMAGES_DE_GARDE: u32 = 30;
+
+/// Ce que le joueur fait de ses touches.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Geste {
+    /// `coups` clics sur `touche`, chacun donné une fois le précédent frappé.
+    Enchainement { touche: InputKind, coups: u8 },
+    /// `touche` tenue `secondes`, puis relâchée.
+    Maintenu { touche: InputKind, secondes: f32 },
+    /// Garde (clic droit) tenue, puis `touche` pour pousser, puis tout relâché.
+    GardePuis { touche: InputKind },
+    /// La touche de compétence d'arme `touche` (0 ou 1), un appui.
+    Competence { touche: usize },
+    /// La touche d'ultime, un appui.
+    Ultime,
+}
+
+/// Ce qu'on veut voir jouer.
+#[derive(Clone, Debug)]
+pub struct Requete {
+    pub peuple: Species,
+    pub sexe: BodyType,
+    /// L'id du jeu d'armes (`jeux_armes/<id>.ron`), dont la classe est déduite.
+    pub jeu: String,
+    pub geste: Geste,
+    pub niveau: u8,
+}
+
+/// Une image du clip.
+#[derive(Clone, Debug)]
+pub struct Image {
+    /// Les matrices des 16 os, colonne par colonne (celles du client).
+    pub os: [[f32; 16]; MAX_BONE_COUNT],
+    /// La phase du coup (préparation, frappe, récupération...), si l'état en a.
+    pub phase: Option<StageSection>,
+    /// Le nom de l'état du personnage (`IcebreakerCoups`, `ComboMelee2`...).
+    pub etat: String,
+}
+
+/// Le geste joué, à `images_par_seconde`.
+#[derive(Clone, Debug)]
+pub struct Clip {
+    pub images_par_seconde: u32,
+    pub images: Vec<Image>,
+}
+
+/// Le nom de la variante d'un état.
+fn nom_etat(etat: &CharacterState) -> String {
+    format!("{etat:?}")
+        .chars()
+        .take_while(|c| c.is_alphanumeric())
+        .collect()
+}
+
+/// Les touches à appuyer ou relâcher à chaque image, selon le geste.
+struct Joueur {
+    geste: Geste,
+    /// Images passées depuis le début.
+    image: u32,
+    /// Coups commencés (entrées en préparation), pour l'enchaînement.
+    commences: u8,
+    /// Une touche a été appuyée l'image d'avant : on la relâche.
+    a_relacher: Vec<InputKind>,
+    /// Nombre de coups commencés au dernier appui d'enchaînement.
+    appui_pour: Option<u8>,
+    en_preparation: bool,
+}
+
+impl Joueur {
+    fn new(geste: Geste) -> Self {
+        Self {
+            geste,
+            image: 0,
+            commences: 0,
+            a_relacher: Vec::new(),
+            appui_pour: None,
+            en_preparation: false,
+        }
+    }
+
+    /// Les entrées de la prochaine image, vu l'état de la dernière.
+    fn entrees(&mut self, banc: &mut Banc) {
+        for touche in self.a_relacher.drain(..) {
+            banc.relacher(touche);
+        }
+        let etat = banc.etat();
+        let phase = etat.stage_section();
+        let i = self.image;
+        match self.geste {
+            Geste::Enchainement { touche, coups } => {
+                let prep = phase == Some(StageSection::Buildup);
+                if prep && !self.en_preparation {
+                    self.commences += 1;
+                }
+                self.en_preparation = prep;
+                // Premier clic tout de suite ; les suivants quand le coup en
+                // cours a frappé (ou récupère) : c'est là qu'on enchaîne.
+                let frappe = matches!(phase, Some(StageSection::Action | StageSection::Recover));
+                let pret = i == 0 || frappe;
+                if self.commences < coups
+                    && pret
+                    && self.appui_pour != Some(self.commences)
+                    && (i == 0 || self.commences > 0)
+                {
+                    self.appui_pour = Some(self.commences);
+                    banc.appuyer(touche);
+                    self.a_relacher.push(touche);
+                }
+            },
+            Geste::Maintenu { touche, secondes } => {
+                if i == 0 {
+                    banc.appuyer(touche);
+                }
+                if i == (secondes * IMAGES_PAR_SECONDE as f32).round() as u32 {
+                    banc.relacher(touche);
+                }
+            },
+            Geste::GardePuis { touche } => {
+                if i == 0 {
+                    banc.appuyer(InputKind::Secondary);
+                } else if i == IMAGES_DE_GARDE {
+                    banc.appuyer(touche);
+                } else if i == IMAGES_DE_GARDE + 1 {
+                    banc.relacher(touche);
+                    banc.relacher(InputKind::Secondary);
+                }
+            },
+            Geste::Competence { touche } => self.un_appui(banc, InputKind::Ability(touche)),
+            Geste::Ultime => self.un_appui(banc, InputKind::Ability(TOUCHE_ULTIME)),
+        }
+        self.image += 1;
+    }
+
+    fn un_appui(&mut self, banc: &mut Banc, touche: InputKind) {
+        if self.image == 0 {
+            banc.appuyer(touche);
+            self.a_relacher.push(touche);
+        }
+    }
+
+    /// Le geste est donné en entier (il n'y a plus de touche à venir).
+    fn fini(&self) -> bool {
+        match self.geste {
+            Geste::Enchainement { coups, .. } => self.commences >= coups,
+            Geste::Maintenu { secondes, .. } => {
+                self.image > (secondes * IMAGES_PAR_SECONDE as f32).round() as u32
+            },
+            Geste::GardePuis { .. } => self.image > IMAGES_DE_GARDE + 1,
+            Geste::Competence { .. } | Geste::Ultime => self.image > 0,
+        }
+    }
+}
+
+/// Joue la requête avec le vrai système de combat et rend toutes les images.
+pub fn simuler_clip(requete: &Requete) -> Clip {
+    let classe = registre()
+        .jeu(&requete.jeu)
+        .unwrap_or_else(|| panic!("jeu d'armes inconnu : {}", requete.jeu))
+        .classe
+        .clone();
+    let mut banc = Banc::nouveau(
+        requete.peuple,
+        requete.sexe,
+        &classe,
+        &requete.jeu,
+        requete.niveau,
+    );
+    let plafond = PLAFOND_SECONDES * IMAGES_PAR_SECONDE;
+    let mut joueur = Joueur::new(requete.geste);
+    let mut images = Vec::new();
+    // Le geste a commencé quand l'état a quitté `Wielding` au moins une fois.
+    let mut commence = false;
+    while (images.len() as u32) < plafond {
+        joueur.entrees(&mut banc);
+        banc.image();
+        let etat = banc.etat();
+        let attente = matches!(etat, CharacterState::Wielding(_));
+        commence |= !attente;
+        images.push(Image {
+            os: banc.os(),
+            phase: etat.stage_section(),
+            etat: nom_etat(&etat),
+        });
+        if commence && attente && joueur.fini() {
+            break;
+        }
+    }
+    Clip {
+        images_par_seconde: IMAGES_PAR_SECONDE,
+        images,
+    }
+}

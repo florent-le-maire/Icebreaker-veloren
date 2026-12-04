@@ -4,7 +4,7 @@
 //! d'une image, et on passe l'image dans le choix de pose du client
 //! (`icebreaker_pose`).
 
-use anim::character::SkeletonAttr;
+use anim::{FigureBoneData, MAX_BONE_COUNT, character::SkeletonAttr};
 use common::{
     SkillSetBuilder,
     comp::{
@@ -25,7 +25,7 @@ use common_systems::character_behavior;
 use rand::SeedableRng;
 use specs::{Builder, Entity, WorldExt};
 use std::{num::NonZeroU64, sync::Arc, time::Duration};
-use vek::{Quaternion, Vec2, Vec3};
+use vek::{Mat4, Quaternion, Vec2, Vec3};
 use voxygen::scene::figure::icebreaker_pose::{self, ContextePose, EtatPose};
 
 /// Images par seconde du banc (celles du client à 60 Hz).
@@ -129,6 +129,28 @@ impl Banc {
 
     /// L'état du personnage.
     pub fn etat(&self) -> CharacterState { self.composant::<CharacterState>() }
+
+    /// Les 16 matrices d'os de l'image, colonne par colonne : la base du client
+    /// (`FigureState::update` : orientation * échelle), puis
+    /// `compute_matrices`; ce sont celles du tampon que le client envoie à
+    /// la carte graphique.
+    pub fn os(&self) -> [[f32; 16]; MAX_BONE_COUNT] {
+        let ori: Quaternion<f32> = self.composant::<Ori>().into();
+        let base = Mat4::from(ori) * Mat4::scaling_3d(Vec3::broadcast(1.0));
+        let body = match self.composant::<comp::Body>() {
+            comp::Body::Humanoid(body) => body,
+            autre => panic!("le banc ne joue que des humanoïdes : {autre:?}"),
+        };
+        let mut tampon = [FigureBoneData::default(); MAX_BONE_COUNT];
+        anim::compute_matrices(&self.pose.skeleton, base, &mut tampon, body);
+        tampon.map(|os| {
+            let mut plat = [0.0; 16];
+            for (i, v) in os.0.iter().flatten().enumerate() {
+                plat[i] = *v;
+            }
+            plat
+        })
+    }
 
     fn composant<C: specs::Component + Clone>(&self) -> C {
         self.state

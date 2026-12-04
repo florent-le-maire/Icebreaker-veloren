@@ -8,3 +8,6 @@
 //! montre ce que le jeu jouera.
 
 pub mod banc;
+pub mod simulation;
+
+pub use simulation::{Clip, Geste, Image, Requete, simuler_clip};
