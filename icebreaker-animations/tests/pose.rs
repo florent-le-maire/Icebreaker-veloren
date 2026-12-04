@@ -29,9 +29,7 @@ fn positions(banc: &Banc) -> Vec<Vec3<f32>> {
 /// Arme sortie, sans rien toucher, le temps que la pose se pose.
 fn arme_sortie(jeu: &str) -> Banc {
     let mut banc = Banc::nouveau(Species::Orc, BodyType::Male, "guerrier", jeu, 1);
-    for _ in 0..40 {
-        banc.image();
-    }
+    banc.mettre_en_place();
     banc
 }
 

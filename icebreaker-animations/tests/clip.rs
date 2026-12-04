@@ -177,3 +177,49 @@ fn zone_presente_pendant_la_frappe_gu() {
             .all(|z| !matches!(z.genre, GenreAtelier::Gu(_)))
     );
 }
+
+/// Distance entre deux jeux de matrices d'os (somme des écarts).
+fn distance(a: &[[f32; 16]], b: &[[f32; 16]]) -> f32 {
+    a.iter()
+        .zip(b)
+        .flat_map(|(x, y)| x.iter().zip(y).map(|(p, q)| (p - q).abs()))
+        .sum()
+}
+
+#[test]
+fn le_clip_part_de_la_pose_arme_sortie() {
+    // Revue finale AN, point 2 : avant le premier appui le personnage a pris sa
+    // pose arme sortie ; l'image 0 n'est pas celle d'un squelette à l'origine.
+    use icebreaker_animations::banc::Banc;
+    let clip = trois_coups(Species::Orc);
+    let mut sortie = Banc::nouveau(Species::Orc, BodyType::Male, "guerrier", "grande_epee", 1);
+    let repos = sortie.os();
+    sortie.mettre_en_place();
+    let depart = &clip.images[0].os;
+    let ecart_sortie = distance(depart, &sortie.os());
+    let ecart_repos = distance(depart, &repos);
+    println!("sortie {ecart_sortie}, repos {ecart_repos}");
+    assert!(
+        ecart_sortie * 3.0 < ecart_repos,
+        "image 0 plus près de la pose arme sortie ({ecart_sortie}) que du squelette par défaut \
+         ({ecart_repos})"
+    );
+}
+
+#[test]
+fn le_clip_garde_le_retour_en_garde() {
+    // Revue finale AN, point 5 : le clip ne s'arrête pas à la première image
+    // `Wielding`, il montre aussi le lissage qui ramène la pose en garde.
+    use icebreaker_animations::simulation::IMAGES_APRES_RETOUR;
+    let clip = trois_coups(Species::Human);
+    let finales = clip
+        .images
+        .iter()
+        .rev()
+        .take_while(|i| i.etat == "Wielding")
+        .count();
+    assert!(
+        finales > IMAGES_APRES_RETOUR as usize,
+        "{finales} images de retour en garde"
+    );
+}

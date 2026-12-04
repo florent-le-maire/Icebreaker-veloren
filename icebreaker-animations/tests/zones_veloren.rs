@@ -34,51 +34,68 @@ fn portee_xy(segments: &[([f32; 3], [f32; 3])]) -> f32 {
         .fold(0.0, f32::max)
 }
 
+/// Les images du clip qui portent une zone de mêlée de Veloren.
+fn images_de_melee(clip: &Clip) -> Vec<(usize, &icebreaker_animations::Zone)> {
+    clip.images
+        .iter()
+        .enumerate()
+        .filter_map(|(n, i)| {
+            i.zones
+                .iter()
+                .find(|z| z.genre == GenreAtelier::Melee)
+                .map(|z| (n, z))
+        })
+        .collect()
+}
+
 #[test]
 fn zone_hache_pendant_la_frappe() {
-    let id = "coup_brutal";
-    let geste = Geste::Competence { id: id.to_owned() };
-    let clip = clip("hache", geste);
-    // Le `Melee` que le jeu pose sur l'entité, image par image, avec le même
-    // geste joué à la main sur un banc.
-    let classe = registre().jeu("hache").unwrap().classe.clone();
-    let mut banc = Banc::nouveau_place(
+    // Ce que `simuler_clip` a joué, pas un geste rejoué à la main : le coup
+    // brutal (non soutenu) pose un `Melee` ; la zone est dessinée tant qu'il
+    // vit, mais `melee.rs` ne la teste qu'à sa première image (`applied &&
+    // !sustained` la saute ensuite).
+    let clip = clip("hache", Geste::Competence {
+        id: "coup_brutal".to_owned(),
+    });
+    let melee = images_de_melee(&clip);
+    assert!(!melee.is_empty(), "le jeu a posé un Melee");
+    let testees: Vec<usize> = melee
+        .iter()
+        .filter(|(_, z)| z.testee)
+        .map(|(n, _)| *n)
+        .collect();
+    assert_eq!(
+        testees,
+        vec![melee[0].0],
+        "une seule image testée : la première du Melee"
+    );
+    // La portée dessinée est celle du Melee du jeu : rayon du corps + portée,
+    // la même à chaque image du coup.
+    let rayon_corps = common::comp::Body::Humanoid(icebreaker_animations::banc::corps(
         Species::Human,
         BodyType::Male,
-        &classe,
-        "hache",
-        1,
-        Some(&Place::Competence(id.to_owned())),
-    );
-    let mut portees = Vec::new();
-    for i in 0..clip.images.len() {
-        banc.appuyer(InputKind::Ability(0));
-        if i > 0 {
-            banc.relacher(InputKind::Ability(0));
-        }
-        banc.image();
-        portees.push(banc.melee().map(|m| m.range));
-    }
-    assert!(
-        portees.iter().any(Option::is_some),
-        "le jeu a posé un Melee"
-    );
-    for (image, range) in clip.images.iter().zip(&portees) {
-        let melee: Vec<_> = image
-            .zones
-            .iter()
-            .filter(|z| z.genre == GenreAtelier::Melee)
-            .collect();
-        match range {
-            Some(range) => {
-                assert_eq!(melee.len(), 1, "une zone de mêlée pendant la frappe");
-                // La règle du jeu (`melee.rs`) : rayon de l'attaquant + échelle * portée
-                // (sans le rayon de la cible, qu'on n'a pas).
-                let portee = banc.corps_complet().max_radius() + range;
-                assert!((portee_xy(&melee[0].segments) - portee).abs() < 1e-3);
-            },
-            None => assert!(melee.is_empty(), "pas de zone hors frappe"),
-        }
+    ))
+    .max_radius();
+    let portees: Vec<f32> = melee.iter().map(|(_, z)| portee_xy(&z.segments)).collect();
+    assert!(portees.iter().all(|p| *p > rayon_corps));
+    assert!(portees.windows(2).all(|w| (w[0] - w[1]).abs() < 1e-3));
+}
+
+#[test]
+fn la_zone_n_est_testee_qu_une_fois_meme_apres_un_second_coup() {
+    // Un second `Melee` (autre coup) est testé à son tour : une image testée
+    // par apparition du `Melee`, jamais deux de suite.
+    let clip = clip("hache", Geste::Maintenu {
+        touche: InputKind::Primary,
+        secondes: 2.0,
+    });
+    let melee = images_de_melee(&clip);
+    assert!(!melee.is_empty());
+    for paire in melee.windows(2) {
+        assert!(
+            !(paire[0].1.testee && paire[1].1.testee && paire[1].0 == paire[0].0 + 1),
+            "deux images testées de suite"
+        );
     }
 }
 
@@ -136,7 +153,7 @@ fn rayon_part_de_l_offset_du_jeu() {
             banc.relacher(InputKind::Ability(0));
         }
         banc.image();
-        let zones = zones(&banc, &banc.etat());
+        let zones = zones(&banc, &banc.etat(), true);
         let rayons: Vec<_> = zones
             .iter()
             .filter(|z| z.genre == GenreAtelier::Rayon)
@@ -174,4 +191,26 @@ fn rayon_part_de_l_offset_du_jeu() {
         vus += 1;
     }
     assert!(vus > 0, "le jeu a posé un Beam");
+}
+
+#[test]
+fn la_trajectoire_reste_apres_le_tir() {
+    // Revue finale AN, point 4 : la trajectoire n'est pas visible à la seule
+    // image du tir (1/60 s) ; elle reste, la même, jusqu'à la fin de sa vie.
+    let clip = clip("arc", Geste::Maintenu {
+        touche: InputKind::Primary,
+        secondes: 1.0,
+    });
+    let avec_tir: Vec<usize> = clip
+        .images
+        .iter()
+        .enumerate()
+        .filter(|(_, i)| i.zones.iter().any(|z| z.genre == GenreAtelier::Projectile))
+        .map(|(n, _)| n)
+        .collect();
+    assert!(avec_tir.len() > 1, "la trajectoire dure plus d'une image");
+    assert!(
+        avec_tir.windows(2).all(|w| w[1] == w[0] + 1),
+        "sans trou : {avec_tir:?}"
+    );
 }

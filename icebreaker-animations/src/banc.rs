@@ -8,9 +8,10 @@ use anim::{FigureBoneData, MAX_BONE_COUNT, character::SkeletonAttr};
 use common::{
     SkillSetBuilder,
     comp::{
-        self, ActiveAbilities, CharacterActivity, CharacterState, Combo, ControlAction, Controller,
-        Energy, InputKind, Inventory, Item, Last, Ori, PhysicsState, Poise, Pos, Stats, Vel,
-        inventory::loadout_builder::LoadoutBuilder, item::MaterialStatManifest, tool::AbilityMap,
+        self, ActiveAbilities, CapsulePrism, CharacterActivity, CharacterState, Collider, Combo,
+        ControlAction, Controller, Energy, InputKind, Inventory, Item, Last, Ori, PhysicsState,
+        Poise, Pos, Stats, Vel, inventory::loadout_builder::LoadoutBuilder,
+        item::MaterialStatManifest, tool::AbilityMap,
     },
     consts::GRAVITY,
     event::{ChangeStanceEvent, EventBus, ShootEvent},
@@ -19,12 +20,17 @@ use common::{
     icebreaker_fantome,
     resources::{DeltaTime, GameMode, Time},
     shared_server_config::ServerConstants,
-    terrain::{Block, BlockKind, MapSizeLg, TerrainChunk},
+    terrain::{
+        Block, BlockKind, MapSizeLg, SpriteKind, TerrainChunk, TerrainChunkMeta, TerrainGrid,
+    },
     uid::Uid,
 };
-use common_ecs::dispatch;
+use common_ecs::{System, dispatch};
 use common_state::State;
-use common_systems::{character_behavior, phys::integrate_forces};
+use common_systems::{
+    character_behavior,
+    phys::{self, integrate_forces},
+};
 use rand::SeedableRng;
 use specs::{Builder, Entity, WorldExt};
 use std::{num::NonZeroU64, sync::Arc, time::Duration};
@@ -83,6 +89,10 @@ pub fn inventaire(jeu: &str) -> Inventory {
     Inventory::with_loadout_humanoid(loadout)
 }
 
+/// Images non enregistrées jouées avant un geste pour que le personnage ait
+/// pris sa pose arme sortie (la pose se lisse vers sa cible à chaque image).
+pub const IMAGES_DE_MISE_EN_PLACE: u32 = 40;
+
 /// Un humanoïde, arme sortie, et sa pose image après image.
 pub struct Banc {
     state: State,
@@ -96,6 +106,8 @@ pub struct Banc {
     pub dt_lerp: Option<f32>,
     /// Les tirs émis par la dernière image.
     tirs: Vec<Tir>,
+    /// La position de l'image précédente, pour la vitesse moyenne lissée.
+    derniere_pos: Option<Vec3<f32>>,
 }
 
 /// Ce que le jeu a posé sur l'entité pour une attaque de mêlée de Veloren.
@@ -106,6 +118,9 @@ pub struct InfoMelee {
     pub max_angle: f32,
     /// Le coup porte une zone de notre jeu de coups (déjà montrée par AN.4).
     pub zone_gu: bool,
+    /// Le coup est soutenu : le jeu le teste à chaque image de sa vie
+    /// (`Melee::sustained`).
+    pub soutenu: bool,
 }
 
 /// Ce que le jeu a posé sur l'entité pour un rayon, dans le repère du
@@ -123,6 +138,9 @@ pub struct InfoRayon {
 /// le calcul de physique du jeu.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Tir {
+    /// Durée de vie du projectile, en secondes (plafonnée comme la
+    /// trajectoire).
+    pub duree: f32,
     /// Les points de la trajectoire, du départ vers la chute ou la fin de vie.
     pub points: Vec<Vec3<f32>>,
 }
@@ -159,9 +177,15 @@ impl Banc {
     ) -> Self {
         let mut state = monde();
         let body = comp::Body::Humanoid(corps(peuple, sexe));
+        let (p0, p1, radius) = body.sausage();
+        let capsule = CapsulePrism {
+            p0,
+            p1,
+            radius,
+            z_min: 0.0,
+            z_max: body.height(),
+        };
         let inventaire = inventaire(jeu);
-        let mut physics = PhysicsState::default();
-        physics.on_ground = Some(Block::new(BlockKind::Rock, vek::Rgb::zero()));
         let mut acquis = Acquis::complet(classe, niveau);
         match place {
             Some(Place::Competence(id)) => {
@@ -183,7 +207,11 @@ impl Banc {
             .create_entity()
             .with(attente.clone())
             .with(CharacterActivity::default())
-            .with(Pos(Vec3::zero()))
+            .with(Pos(Vec3::new(
+                CENTRE_DU_MONDE,
+                CENTRE_DU_MONDE,
+                HAUTEUR_DU_SOL as f32,
+            )))
             .with(Vel::default())
             .with(Ori::default())
             .with(body.mass())
@@ -193,7 +221,8 @@ impl Banc {
             .with(Controller::default())
             .with(Poise::new(body))
             .with(SkillSetBuilder::default().build())
-            .with(physics)
+            .with(Collider::CapsulePrism(capsule))
+            .with(PhysicsState::default())
             .with(Stats::empty(body))
             .with(Uid(NonZeroU64::new(1).unwrap()))
             .with(inventaire)
@@ -208,10 +237,19 @@ impl Banc {
             pose: EtatPose::repos(false, 0.0),
             dt_lerp: None,
             tirs: Vec::new(),
+            derniere_pos: None,
         };
         let inventaire = banc.composant::<Inventory>();
         banc.pose = EtatPose::repos(false, icebreaker_pose::back_carry_offset(Some(&inventaire)));
         banc
+    }
+
+    /// Joue `IMAGES_DE_MISE_EN_PLACE` images sans toucher à rien : le
+    /// personnage prend sa pose arme sortie et la physique le pose au sol.
+    pub fn mettre_en_place(&mut self) {
+        for _ in 0..IMAGES_DE_MISE_EN_PLACE {
+            self.image();
+        }
     }
 
     /// Appuie `touche` (elle reste enfoncée jusqu'à `relacher`).
@@ -248,6 +286,12 @@ impl Banc {
 
     /// L'orientation du personnage.
     pub fn orientation(&self) -> Quaternion<f32> { self.composant::<Ori>().into() }
+
+    /// La vitesse du personnage (relative au sol : le sol du banc est fixe).
+    pub fn vitesse(&self) -> Vec3<f32> { self.composant::<Vel>().0 }
+
+    /// Le personnage touche le sol, selon la physique du jeu.
+    pub fn au_sol(&self) -> bool { self.composant::<PhysicsState>().on_ground.is_some() }
 
     /// L'état du personnage.
     pub fn etat(&self) -> CharacterState { self.composant::<CharacterState>() }
@@ -291,6 +335,7 @@ impl Banc {
             range: m.range,
             max_angle: m.max_angle,
             zone_gu: m.icebreaker_zone.is_some(),
+            soutenu: m.sustained,
         })
     }
 
@@ -394,7 +439,7 @@ impl Banc {
                         points.push(relatif(pos));
                     }
                 }
-                Tir { points }
+                Tir { duree, points }
             })
             .collect();
     }
@@ -448,21 +493,49 @@ impl Banc {
         };
         let rate = icebreaker_pose::pas_humanoide(&mut self.pose, &ctx, &SkeletonAttr::from(&body));
         self.pose.finir_image(ori, dt, rate, 1.0);
+        self.pose
+            .suivre_vitesse(pos, self.derniere_pos, dt, physics.ground_vel, 1.0);
+        self.derniere_pos = Some(pos);
     }
 }
 
-/// Un monde d'un tronçon, avec le seul système qui fait avancer les états des
-/// personnages.
+/// Hauteur du sol plein du banc : tout ce qui est sous cette cote est de la
+/// roche.
+const HAUTEUR_DU_SOL: i32 = 64;
+/// Le personnage se tient au milieu du monde de 2 x 2 tronçons (32 blocs de
+/// côté).
+const CENTRE_DU_MONDE: f32 = 32.0;
+
+/// Un monde de 2 x 2 tronçons au sol plein, avec les deux systèmes du jeu qui
+/// font vivre un personnage : le combat (`character_behavior`) puis la
+/// physique (`phys`), qui donne le sol, le frottement et la gravité.
 fn monde() -> State {
     let pools = State::pools(GameMode::Server);
+    let sol = Arc::new(TerrainChunk::new(
+        HAUTEUR_DU_SOL,
+        Block::new(BlockKind::Rock, vek::Rgb::zero()),
+        Block::air(SpriteKind::Empty),
+        TerrainChunkMeta::void(),
+    ));
     let mut state = State::new(
         GameMode::Server,
         pools,
         MapSizeLg::new(Vec2 { x: 1, y: 1 }).expect("taille de carte"),
-        Arc::new(TerrainChunk::water(0)),
-        |b| dispatch::<character_behavior::Sys>(b, &[]),
+        sol.clone(),
+        |b| {
+            dispatch::<character_behavior::Sys>(b, &[]);
+            dispatch::<phys::Sys>(b, &[&character_behavior::Sys::sys_name()]);
+        },
         common_state::plugin::PluginMgr::default(),
     );
+    for x in 0..2 {
+        for y in 0..2 {
+            state
+                .ecs()
+                .write_resource::<TerrainGrid>()
+                .insert(Vec2::new(x, y), sol.clone());
+        }
+    }
     state
         .ecs_mut()
         .insert(MaterialStatManifest::load().cloned());

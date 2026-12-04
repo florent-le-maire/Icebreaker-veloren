@@ -19,6 +19,9 @@ use voxygen::scene::icebreaker_coups::{GenreZone, zone_du_coup};
 const PLAFOND_SECONDES: u32 = 10;
 /// Temps de garde tenue avant de pousser, en images (la garde est montée).
 const IMAGES_DE_GARDE: u32 = 30;
+/// Images gardées après le retour en `Wielding`, pour voir le lissage du client
+/// ramener la pose en garde.
+pub const IMAGES_APRES_RETOUR: u32 = 20;
 
 /// Ce que le joueur fait de ses touches.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -57,6 +60,11 @@ pub struct Zone {
     /// Le point du personnage où la zone s'accroche : le milieu du corps pour
     /// un coup, ses pieds pour un rayon ou un projectile.
     pub centre: [f32; 3],
+    /// Le jeu teste cette zone à cette image. Une mêlée de Veloren n'est testée
+    /// qu'à la première image de son `Melee` (sauf coup soutenu : `melee.rs`
+    /// saute la zone une fois `applied`) ; les autres images ne sont que
+    /// dessinées.
+    pub testee: bool,
 }
 
 /// Ce que montre une zone : celles de notre jeu de coups (genre du client,
@@ -113,6 +121,7 @@ fn zone(etat: &CharacterState, corps: &comp::Body) -> Option<Zone> {
             .map(|(a, b)| ((a * ECHELLE).into_array(), (b * ECHELLE).into_array()))
             .collect(),
         centre: [0.0, 0.0, 0.5 * corps.height() * ECHELLE],
+        testee: true,
     })
 }
 
@@ -123,7 +132,7 @@ const PAS_DEGRES: f32 = 10.0;
 /// `rayon de l'attaquant + échelle * range` (`melee.rs`), demi-angle
 /// `max_angle` autour du regard, à mi-corps. Le jeu y ajoute le rayon de la
 /// cible (`rad_b`, `atan(rad_b / dist)`), propre à chaque cible : pas montré.
-fn zone_melee(melee: InfoMelee, corps: &comp::Body) -> Zone {
+fn zone_melee(melee: InfoMelee, corps: &comp::Body, testee: bool) -> Zone {
     let portee = ECHELLE * (corps.max_radius() + melee.range);
     let demi = melee.max_angle.to_degrees();
     let n = ((2.0 * demi / PAS_DEGRES).ceil() as usize).max(1);
@@ -141,6 +150,7 @@ fn zone_melee(melee: InfoMelee, corps: &comp::Body) -> Zone {
         genre: GenreAtelier::Melee,
         segments,
         centre: [0.0, 0.0, 0.5 * corps.height() * ECHELLE],
+        testee,
     }
 }
 
@@ -172,6 +182,7 @@ fn zone_rayon(rayon: InfoRayon) -> Zone {
         genre: GenreAtelier::Rayon,
         segments,
         centre: [0.0; 3],
+        testee: true,
     }
 }
 
@@ -185,18 +196,21 @@ fn zone_tir(tir: &Tir) -> Zone {
             .map(|w| (w[0].into_array(), w[1].into_array()))
             .collect(),
         centre: [0.0; 3],
+        testee: true,
     }
 }
 
-/// Toutes les zones de l'image que le banc vient de jouer.
-pub fn zones(banc: &Banc, etat: &CharacterState) -> Vec<Zone> {
+/// Toutes les zones de l'image que le banc vient de jouer ; `melee_nouveau` :
+/// le `Melee` de l'image vient d'apparaître (le jeu ne le teste qu'alors, sauf
+/// coup soutenu).
+pub fn zones(banc: &Banc, etat: &CharacterState, melee_nouveau: bool) -> Vec<Zone> {
     let corps = banc.corps_complet();
     let mut zones: Vec<Zone> = zone(etat, &corps).into_iter().collect();
     // Une mêlée à zone GU est déjà montrée ci-dessus.
     zones.extend(
         banc.melee()
             .filter(|m| !m.zone_gu)
-            .map(|m| zone_melee(m, &corps)),
+            .map(|m| zone_melee(m, &corps, melee_nouveau || m.soutenu)),
     );
     zones.extend(banc.rayon().map(zone_rayon));
     zones.extend(banc.tirs().iter().map(zone_tir));
@@ -330,26 +344,48 @@ pub fn simuler_clip(requete: &Requete) -> Clip {
         requete.niveau,
         place.as_ref(),
     );
+    // Avant le premier appui, la pose arme sortie (images non enregistrées).
+    banc.mettre_en_place();
     let plafond = PLAFOND_SECONDES * IMAGES_PAR_SECONDE;
     let mut joueur = Joueur::new(requete.geste.clone());
     let mut images = Vec::new();
     // Le geste a commencé quand l'état a quitté `Wielding` au moins une fois.
     let mut commence = false;
+    // Image où le geste est fini et le personnage de retour en garde.
+    let mut retour: Option<usize> = None;
+    // Un `Melee` était posé à l'image d'avant ?
+    let mut melee_avant = false;
+    // Les trajectoires de tirs encore en vol : (dernière image, zone).
+    let mut en_vol: Vec<(usize, Zone)> = Vec::new();
     while (images.len() as u32) < plafond {
         joueur.entrees(&mut banc);
         banc.image();
         let etat = banc.etat();
         let attente = matches!(etat, CharacterState::Wielding(_));
         commence |= !attente;
+        let numero = images.len();
+        let melee = banc.melee().is_some();
+        let mut zones = zones(&banc, &etat, melee && !melee_avant);
+        melee_avant = melee;
+        // Un tir reste dessiné de son image jusqu'à la fin de sa vie.
+        en_vol.retain(|(fin, _)| *fin >= numero);
+        zones.extend(en_vol.iter().map(|(_, z)| z.clone()));
+        for tir in banc.tirs() {
+            let vie = (tir.duree * IMAGES_PAR_SECONDE as f32) as usize;
+            en_vol.push((numero + vie, zone_tir(tir)));
+        }
         images.push(Image {
             os: banc.os(),
             phase: etat.stage_section(),
             etat: nom_etat(&etat),
             capacite: banc.capacite(),
-            zones: zones(&banc, &etat),
+            zones,
         });
         if commence && attente && joueur.fini() {
-            break;
+            let depuis = *retour.get_or_insert(numero);
+            if numero - depuis >= IMAGES_APRES_RETOUR as usize {
+                break;
+            }
         }
     }
     Clip {

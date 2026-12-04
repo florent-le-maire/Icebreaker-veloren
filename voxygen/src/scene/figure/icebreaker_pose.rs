@@ -119,7 +119,36 @@ impl EtatPose {
         self.last_ori = Lerp::lerp(self.last_ori, ori, 15.0 * dt).normalized();
         self.state_time += avance_temps(dt, state_animation_rate, scale);
     }
+
+    /// Icebreaker : la vitesse moyenne lissée et la phase de pas d'un
+    /// humanoïde, comme la fin de `FigureState::update` (`avg_vel`,
+    /// `acc_vel`) ; `derniere_pos` est la position de l'image d'avant.
+    pub fn suivre_vitesse(
+        &mut self,
+        pos: Vec3<f32>,
+        derniere_pos: Option<Vec3<f32>>,
+        dt: f32,
+        ground_vel: Vec3<f32>,
+        scale: f32,
+    ) {
+        let smoothing = 0.1f32.powf(dt);
+        if let Some(derniere_pos) = derniere_pos {
+            self.avg_vel = smoothing * self.avg_vel + (1.0 - smoothing) * (pos - derniere_pos) / dt;
+        }
+        if self.avg_vel.magnitude_squared() != 0.0 {
+            let rate = (self.avg_vel - ground_vel).magnitude().powf(0.65) * 2.95;
+            self.acc_vel += rate * dt / scale;
+        } else {
+            self.acc_vel = 0.0;
+        }
+    }
 }
+
+/// Icebreaker : le carré de la vitesse (relative au sol) au-dessus duquel le
+/// choix de pose considère le personnage en mouvement (course au lieu
+/// d'arrêt), nommé pour que l'atelier des animations le lise au lieu de le
+/// recopier.
+pub const SEUIL_MOUVEMENT_CARRE: f32 = 0.1;
 
 /// De combien le temps d'état avance à une image (`FigureState::update`).
 pub fn avance_temps(dt: f32, state_animation_rate: f32, scale: f32) -> f32 {
@@ -277,8 +306,8 @@ pub fn pas_humanoide(
 
     let target_base = match (
         physics.on_ground.is_some(),
-        rel_vel.magnitude_squared() > 0.1, // Moving
-        physics.in_liquid().is_some(),     // In water
+        rel_vel.magnitude_squared() > SEUIL_MOUVEMENT_CARRE, // Moving
+        physics.in_liquid().is_some(),                       // In water
         is_riding,
         physics.skating_active,
     ) {
