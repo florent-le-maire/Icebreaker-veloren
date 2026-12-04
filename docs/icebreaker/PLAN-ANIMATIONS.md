@@ -161,10 +161,12 @@ pub trait FamilleDeCorps { fn catalogue(&self) -> Catalogue; fn modele(&self, �
   angle. Tests : `zone_hache_pendant_la_frappe` ; `arc_donne_une_trajectoire`. Fait : zones lues sur l'entité
   (`Melee`, `Beam`, `ShootEvent`), trajectoire par `integrate_forces` du jeu (rendue publique). Arc sans le rayon de
   la cible ; cône du rayon en lignes droites (le jeu teste une courbe). 2ded5c6b4a, d570086c5c.
-- [ ] **AN.6 — la page**. `icebreaker-animations/web/animations.html` + `.js` : listes, lecture, pause, vitesse
+- [x] **AN.6 — la page**. `icebreaker-animations/web/animations.html` + `.js` : listes, lecture, pause, vitesse
   0,1× à 1×, image par image (flèches), caméra orbitale, os en cubes de voxels (un `InstancedMesh` par os), phase et
   état écrits, hitboxes aux couleurs du jeu. Pas de TDD ; vérifier par captures Edge headless (mémoire `page-web-cdp`)
-  sur 3 armes × 2 peuples. Lignes dans `CLAUDE.md` (Commandes) et `docs/icebreaker/README.md`.
+  sur 3 armes × 2 peuples. Lignes dans `CLAUDE.md` (Commandes) et `docs/icebreaker/README.md`. Fait : captures
+  orc/elfe × grande épée, épée-bouclier, arc en frappe, sans erreur de console ; le niveau est dans la liste des
+  gestes. Non vu : lecture en temps réel, zones de mêlée et de rayon à l'écran, raccourcis clavier. 9ef65df7f7.
 - [ ] **AN.7 — côte à côte et wiki**. Deux vues synchronisées (même temps), page `docs/icebreaker/wiki/animations.md`
   avec captures. Comparaison finale avec le vrai client (voir Vérification).
 - Plus tard (idée, `IDEES.md`) : créatures par famille de corps, boss.
