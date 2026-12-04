@@ -167,8 +167,10 @@ pub trait FamilleDeCorps { fn catalogue(&self) -> Catalogue; fn modele(&self, �
   sur 3 armes × 2 peuples. Lignes dans `CLAUDE.md` (Commandes) et `docs/icebreaker/README.md`. Fait : captures
   orc/elfe × grande épée, épée-bouclier, arc en frappe, sans erreur de console ; le niveau est dans la liste des
   gestes. Non vu : lecture en temps réel, zones de mêlée et de rayon à l'écran, raccourcis clavier. 9ef65df7f7.
-- [ ] **AN.7 — côte à côte et wiki**. Deux vues synchronisées (même temps), page `docs/icebreaker/wiki/animations.md`
-  avec captures. Comparaison finale avec le vrai client (voir Vérification).
+- [x] **AN.7 — côte à côte et wiki**. Deux vues synchronisées (même temps), page `docs/icebreaker/wiki/animations.md`
+  avec captures. Comparaison finale avec le vrai client (voir Vérification). Fait : case « Comparer » (même temps,
+  même caméra), page wiki et 4 captures. Vrai client (hache, touche 1) : pose voisine, mais angles et tenues
+  différents, comparaison faible ; lecture en temps réel de la seconde vue non regardée. 59a66d4f4d.
 - Plus tard (idée, `IDEES.md`) : créatures par famille de corps, boss.
 
 ## Points à surveiller en revue
