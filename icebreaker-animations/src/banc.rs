@@ -12,16 +12,19 @@ use common::{
         Energy, InputKind, Inventory, Item, Last, Ori, PhysicsState, Poise, Pos, Stats, Vel,
         inventory::loadout_builder::LoadoutBuilder, item::MaterialStatManifest, tool::AbilityMap,
     },
-    event::{ChangeStanceEvent, EventBus},
+    consts::GRAVITY,
+    event::{ChangeStanceEvent, EventBus, ShootEvent},
+    icebreaker_combat::IcebreakerCombat,
     icebreaker_competences::{Acquis, IcebreakerCompetences, registre},
-    resources::{GameMode, Time},
+    icebreaker_fantome,
+    resources::{DeltaTime, GameMode, Time},
     shared_server_config::ServerConstants,
     terrain::{Block, BlockKind, MapSizeLg, TerrainChunk},
     uid::Uid,
 };
 use common_ecs::dispatch;
 use common_state::State;
-use common_systems::character_behavior;
+use common_systems::{character_behavior, phys::integrate_forces};
 use rand::SeedableRng;
 use specs::{Builder, Entity, WorldExt};
 use std::{num::NonZeroU64, sync::Arc, time::Duration};
@@ -91,7 +94,43 @@ pub struct Banc {
     /// Part du chemin vers la pose cible faite à chaque image ; `None` : celle
     /// du client, `(15 * dt).min(1)`.
     pub dt_lerp: Option<f32>,
+    /// Les tirs émis par la dernière image.
+    tirs: Vec<Tir>,
 }
+
+/// Ce que le jeu a posé sur l'entité pour une attaque de mêlée de Veloren.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct InfoMelee {
+    pub range: f32,
+    /// Demi-angle du cône, en radians (le jeu compare l'angle au regard).
+    pub max_angle: f32,
+    /// Le coup porte une zone de notre jeu de coups (déjà montrée par AN.4).
+    pub zone_gu: bool,
+}
+
+/// Ce que le jeu a posé sur l'entité pour un rayon, dans le repère du
+/// personnage (origine aux pieds, regard = +y).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct InfoRayon {
+    pub depart: Vec3<f32>,
+    pub direction: Vec3<f32>,
+    pub portee: f32,
+    pub rayon_depart: f32,
+    pub rayon_fin: f32,
+}
+
+/// Un projectile tiré (le `ShootEvent` du jeu), sa trajectoire déjà tracée par
+/// le calcul de physique du jeu.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Tir {
+    /// Les points de la trajectoire, du départ vers la chute ou la fin de vie.
+    pub points: Vec<Vec3<f32>>,
+}
+
+/// Durée maximale d'une trajectoire tracée, en secondes.
+const DUREE_MAX_TRAJECTOIRE: f32 = 3.0;
+/// Un point de la trajectoire toutes les `PAS_ECHANTILLON` images de physique.
+const PAS_ECHANTILLON: u32 = 6;
 
 impl Banc {
     /// Un personnage de `peuple` et `sexe`, tenant les armes du jeu d'armes
@@ -168,6 +207,7 @@ impl Banc {
             dernier: Last(attente),
             pose: EtatPose::repos(false, 0.0),
             dt_lerp: None,
+            tirs: Vec::new(),
         };
         let inventaire = banc.composant::<Inventory>();
         banc.pose = EtatPose::repos(false, icebreaker_pose::back_carry_offset(Some(&inventaire)));
@@ -227,6 +267,38 @@ impl Banc {
         icebreaker_pose::ability_id(&self.etat(), Some(&inventaire)).map(str::to_owned)
     }
 
+    /// L'attaque de mêlée de Veloren que l'état a posée (composant `Melee`).
+    pub fn melee(&self) -> Option<InfoMelee> {
+        let melees = self.state.ecs().read_storage::<comp::Melee>();
+        melees.get(self.entite).map(|m| InfoMelee {
+            range: m.range,
+            max_angle: m.max_angle,
+            zone_gu: m.icebreaker_zone.is_some(),
+        })
+    }
+
+    /// Le rayon que l'état a posé (composant `Beam`), avec le départ et la
+    /// direction que le système des rayons lui donne (`beam_offset`,
+    /// `aim_dir`).
+    pub fn rayon(&self) -> Option<InfoRayon> {
+        let rayons = self.state.ecs().read_storage::<comp::Beam>();
+        let rayon = rayons.get(self.entite)?;
+        let CharacterState::BasicBeam(etat) = self.etat() else {
+            return None;
+        };
+        let ori: Quaternion<f32> = self.composant::<Ori>().into();
+        Some(InfoRayon {
+            depart: etat.beam_offset,
+            direction: ori.inverse() * *etat.aim_dir,
+            portee: rayon.range,
+            rayon_depart: rayon.start_radius,
+            rayon_fin: rayon.end_radius,
+        })
+    }
+
+    /// Les tirs émis par la dernière image, trajectoire comprise.
+    pub fn tirs(&self) -> &[Tir] { &self.tirs }
+
     fn composant<C: specs::Component + Clone>(&self) -> C {
         self.state
             .ecs()
@@ -250,7 +322,63 @@ impl Banc {
             },
             |_, _| {},
         );
+        self.ramasser_tirs();
         self.poser(dt);
+    }
+
+    /// Prend les `ShootEvent` émis par l'image et trace leur trajectoire : la
+    /// vitesse de départ du serveur (`handle_shoot`), puis la gravité et la
+    /// traînée du jeu (`integrate_forces`) tant que le projectile vit.
+    fn ramasser_tirs(&mut self) {
+        let evenements: Vec<ShootEvent> = self
+            .state
+            .ecs()
+            .read_resource::<EventBus<ShootEvent>>()
+            .recv_all()
+            .collect();
+        let ori: Quaternion<f32> = self.composant::<Ori>().into();
+        let origine = self.composant::<Pos>().0;
+        self.tirs = evenements
+            .into_iter()
+            .map(|e| {
+                let vitesse = IcebreakerCombat::vitesse_projectile_actuelle(
+                    *e.dir * e.speed,
+                    e.source_vel.map_or(Vec3::zero(), |v| v.0),
+                );
+                let duree = e
+                    .projectile
+                    .time_left
+                    .as_secs_f32()
+                    .min(DUREE_MAX_TRAJECTOIRE);
+                let dt = DeltaTime(1.0 / IMAGES_PAR_SECONDE as f32);
+                let (masse, densite) = (e.body.mass(), e.body.density());
+                let air = comp::Fluid::Air {
+                    vel: Vel::zero(),
+                    elevation: 0.0,
+                };
+                let gravite = icebreaker_fantome::gravite(&e.body, GRAVITY);
+                let (mut pos, mut vel) = (e.pos.0, Vel(vitesse));
+                let relatif = |p: Vec3<f32>| ori.inverse() * (p - origine);
+                let mut points = vec![relatif(pos)];
+                for pas in 1..=((duree * IMAGES_PAR_SECONDE as f32) as u32) {
+                    vel = integrate_forces(
+                        &dt,
+                        vel,
+                        (&e.body, None),
+                        &densite,
+                        &masse,
+                        &air,
+                        gravite,
+                        None,
+                    );
+                    pos += vel.0 * dt.0;
+                    if pas % PAS_ECHANTILLON == 0 {
+                        points.push(relatif(pos));
+                    }
+                }
+                Tir { points }
+            })
+            .collect();
     }
 
     fn poser(&mut self, dt: f32) {
@@ -326,5 +454,7 @@ fn monde() -> State {
     state
         .ecs_mut()
         .insert(EventBus::<ChangeStanceEvent>::default());
+    // Les tirs émis par les états : on les relit après chaque image.
+    state.ecs_mut().insert(EventBus::<ShootEvent>::default());
     state
 }

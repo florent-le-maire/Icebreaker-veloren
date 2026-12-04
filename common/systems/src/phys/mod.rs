@@ -46,7 +46,8 @@ fn fluid_density(height: f32, fluid: &Fluid) -> Density {
     Density(fluid.density().0 * immersion + AIR_DENSITY * (1.0 - immersion))
 }
 
-fn integrate_forces(
+// Icebreaker AN.5 : publique, pour que l'atelier des animations trace les trajectoires avec le calcul du jeu.
+pub fn integrate_forces(
     dt: &DeltaTime,
     mut vel: Vel,
     (body, wings): (&Body, Option<&Wings>),

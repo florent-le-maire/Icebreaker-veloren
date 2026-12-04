@@ -90,3 +90,25 @@ fn catalogue_modele_et_clip_en_json() {
     assert_eq!(page.statut, 200);
     assert!(page.genre.starts_with("text/html"));
 }
+
+#[test]
+fn zone_de_melee_dans_le_json() {
+    // La page (AN.6) dessine les zones : le genre et les segments sont dans le
+    // JSON.
+    let clip = json(
+        "/clip?famille=humanoides&peuple=human&sexe=male&jeu=hache&geste=competence:coup_brutal:1&\
+         niveau=1",
+    );
+    let zones: Vec<_> = clip["images"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|i| i["zones"].as_array().unwrap())
+        .collect();
+    assert!(zones.iter().any(|z| z["genre"] == "Melee"));
+    assert!(
+        zones
+            .iter()
+            .all(|z| !z["segments"].as_array().unwrap().is_empty())
+    );
+}

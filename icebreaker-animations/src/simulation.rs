@@ -1,7 +1,7 @@
 //! `simuler_clip` : un geste joué en vraies entrées sur le banc, image par
 //! image, jusqu'au retour à `Wielding` (plafond 10 s).
 
-use crate::banc::{Banc, IMAGES_PAR_SECONDE, Place};
+use crate::banc::{Banc, IMAGES_PAR_SECONDE, InfoMelee, InfoRayon, Place, Tir};
 use anim::MAX_BONE_COUNT;
 use common::{
     comp::{
@@ -12,6 +12,7 @@ use common::{
     states::utils::StageSection,
 };
 use serde::Serialize;
+use vek::Vec3;
 use voxygen::scene::icebreaker_coups::{GenreZone, zone_du_coup};
 
 /// Plafond d'un clip, en secondes.
@@ -50,11 +51,26 @@ pub struct Requete {
 /// hitboxes ».
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Zone {
-    pub genre: GenreZone,
-    /// Les segments (début, fin), à l'échelle du corps.
+    pub genre: GenreAtelier,
+    /// Les segments (début, fin), relatifs à `centre`, à l'échelle du corps.
     pub segments: Vec<([f32; 3], [f32; 3])>,
-    /// Le point du personnage où la zone s'accroche : le milieu de son corps.
+    /// Le point du personnage où la zone s'accroche : le milieu du corps pour
+    /// un coup, ses pieds pour un rayon ou un projectile.
     pub centre: [f32; 3],
+}
+
+/// Ce que montre une zone : celles de notre jeu de coups (genre du client,
+/// inchangé) et, côté atelier, celles des compétences de Veloren.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+pub enum GenreAtelier {
+    /// Une zone du jeu de coups GU (couleur selon la phase).
+    Gu(GenreZone),
+    /// L'arc de mêlée d'une compétence de Veloren (portée et demi-angle).
+    Melee,
+    /// Le cône d'un rayon.
+    Rayon,
+    /// La trajectoire d'un projectile tiré.
+    Projectile,
 }
 
 /// Une image du clip.
@@ -68,8 +84,9 @@ pub struct Image {
     pub etat: String,
     /// L'id de capacité de l'état (ce qui choisit la variante d'animation).
     pub capacite: Option<String>,
-    /// La zone du coup en cours, si c'est un coup de notre jeu de coups.
-    pub zone: Option<Zone>,
+    /// Les zones de l'image : celle du coup en cours (jeu de coups ou mêlée de
+    /// Veloren), le cône d'un rayon, les trajectoires des tirs de l'image.
+    pub zones: Vec<Zone>,
 }
 
 /// Le geste joué, à `images_par_seconde`.
@@ -90,13 +107,98 @@ fn zone(etat: &CharacterState, corps: &comp::Body) -> Option<Zone> {
     };
     let (segments, genre) = zone_du_coup(s, corps)?;
     Some(Zone {
-        genre,
+        genre: GenreAtelier::Gu(genre),
         segments: segments
             .into_iter()
             .map(|(a, b)| ((a * ECHELLE).into_array(), (b * ECHELLE).into_array()))
             .collect(),
         centre: [0.0, 0.0, 0.5 * corps.height() * ECHELLE],
     })
+}
+
+/// Pas, en degrés, entre deux points d'un arc ou d'un anneau.
+const PAS_DEGRES: f32 = 10.0;
+
+/// L'arc de la mêlée de Veloren posée par le jeu : portée `range`, demi-angle
+/// `max_angle` autour du regard, à mi-corps. Le jeu y ajoute le rayon de la
+/// cible (`atan(rad_b / dist)`), propre à chaque cible : pas montré.
+fn zone_melee(melee: InfoMelee, corps: &comp::Body) -> Zone {
+    let demi = melee.max_angle.to_degrees();
+    let n = ((2.0 * demi / PAS_DEGRES).ceil() as usize).max(1);
+    let point = |deg: f32| {
+        let r = deg.to_radians();
+        [melee.range * r.sin(), melee.range * r.cos(), 0.0]
+    };
+    let mut segments = vec![([0.0; 3], point(-demi)), ([0.0; 3], point(demi))];
+    for i in 0..n {
+        let a = -demi + 2.0 * demi * i as f32 / n as f32;
+        let b = -demi + 2.0 * demi * (i + 1) as f32 / n as f32;
+        segments.push((point(a), point(b)));
+    }
+    Zone {
+        genre: GenreAtelier::Melee,
+        segments,
+        centre: [0.0, 0.0, 0.5 * corps.height() * ECHELLE],
+    }
+}
+
+/// Le cône d'un rayon : l'axe, quatre arêtes et l'anneau du bout.
+fn zone_rayon(rayon: InfoRayon) -> Zone {
+    let axe = rayon.direction.normalized();
+    let haut = if axe.z.abs() > 0.99 {
+        Vec3::unit_y()
+    } else {
+        Vec3::unit_z()
+    };
+    let droite = axe.cross(haut).normalized();
+    let haut = droite.cross(axe).normalized();
+    let fin = rayon.depart + axe * rayon.portee;
+    let mut segments = vec![(rayon.depart.into_array(), fin.into_array())];
+    for dir in [haut, -haut, droite, -droite] {
+        segments.push((
+            (rayon.depart + dir * rayon.rayon_depart).into_array(),
+            (fin + dir * rayon.rayon_fin).into_array(),
+        ));
+    }
+    let n = (360.0 / PAS_DEGRES) as usize;
+    let anneau = |i: usize| {
+        let r = (i as f32 * PAS_DEGRES).to_radians();
+        (fin + (droite * r.cos() + haut * r.sin()) * rayon.rayon_fin).into_array()
+    };
+    segments.extend((0..n).map(|i| (anneau(i), anneau(i + 1))));
+    Zone {
+        genre: GenreAtelier::Rayon,
+        segments,
+        centre: [0.0; 3],
+    }
+}
+
+/// La trajectoire d'un tir, de proche en proche.
+fn zone_tir(tir: &Tir) -> Zone {
+    Zone {
+        genre: GenreAtelier::Projectile,
+        segments: tir
+            .points
+            .windows(2)
+            .map(|w| (w[0].into_array(), w[1].into_array()))
+            .collect(),
+        centre: [0.0; 3],
+    }
+}
+
+/// Toutes les zones de l'image que le banc vient de jouer.
+fn zones(banc: &Banc, etat: &CharacterState) -> Vec<Zone> {
+    let corps = banc.corps_complet();
+    let mut zones: Vec<Zone> = zone(etat, &corps).into_iter().collect();
+    // Une mêlée à zone GU est déjà montrée ci-dessus.
+    zones.extend(
+        banc.melee()
+            .filter(|m| !m.zone_gu)
+            .map(|m| zone_melee(m, &corps)),
+    );
+    zones.extend(banc.rayon().map(zone_rayon));
+    zones.extend(banc.tirs().iter().map(zone_tir));
+    zones
 }
 
 /// Le nom de la variante d'un état.
@@ -242,7 +344,7 @@ pub fn simuler_clip(requete: &Requete) -> Clip {
             phase: etat.stage_section(),
             etat: nom_etat(&etat),
             capacite: banc.capacite(),
-            zone: zone(&etat, &banc.corps_complet()),
+            zones: zones(&banc, &etat),
         });
         if commence && attente && joueur.fini() {
             break;

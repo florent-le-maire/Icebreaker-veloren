@@ -123,9 +123,10 @@ fn zone_presente_pendant_la_frappe_gu() {
     // Un slash de grande épée (notre jeu de coups) : les images en frappe ont
     // la zone du jeu (genre Frappe, des segments), celles hors coup n'en ont
     // pas, et la zone suit la phase (préparation avant, récupération après).
+    use icebreaker_animations::simulation::GenreAtelier;
     use voxygen::scene::icebreaker_coups::GenreZone;
     let clip = trois_coups(Species::Human);
-    let genre = |i: &icebreaker_animations::Image| i.zone.as_ref().map(|z| z.genre);
+    let genre = |i: &icebreaker_animations::Image| i.zones.first().map(|z| z.genre);
     let frappes: Vec<_> = clip
         .images
         .iter()
@@ -133,8 +134,9 @@ fn zone_presente_pendant_la_frappe_gu() {
         .collect();
     assert!(!frappes.is_empty());
     for image in &frappes {
-        let zone = image.zone.as_ref().expect("zone pendant la frappe");
-        assert_eq!(zone.genre, GenreZone::Frappe);
+        assert_eq!(image.zones.len(), 1);
+        let zone = &image.zones[0];
+        assert_eq!(zone.genre, GenreAtelier::Gu(GenreZone::Frappe));
         assert!(!zone.segments.is_empty());
         assert!(zone.centre[2] > 0.0, "le centre est à mi-corps");
     }
@@ -142,22 +144,22 @@ fn zone_presente_pendant_la_frappe_gu() {
         clip.images
             .iter()
             .filter(|i| i.phase == Some(StageSection::Buildup))
-            .all(|i| genre(i) == Some(GenreZone::Preparation))
+            .all(|i| genre(i) == Some(GenreAtelier::Gu(GenreZone::Preparation)))
     );
     assert!(
         clip.images
             .iter()
             .filter(|i| i.phase == Some(StageSection::Recover))
-            .all(|i| genre(i) == Some(GenreZone::Recuperation))
+            .all(|i| genre(i) == Some(GenreAtelier::Gu(GenreZone::Recuperation)))
     );
     // Hors d'un coup (l'arme au repos), aucune zone.
     assert!(
         clip.images
             .iter()
             .filter(|i| i.etat == "Wielding")
-            .all(|i| i.zone.is_none())
+            .all(|i| i.zones.is_empty())
     );
-    // Une arme de Veloren n'a pas de zone GU.
+    // Une arme de Veloren n'a pas de zone GU (sa mêlée : `zones_veloren.rs`).
     let hache = simuler_clip(&requete(
         Species::Human,
         "hache",
@@ -167,5 +169,11 @@ fn zone_presente_pendant_la_frappe_gu() {
         },
         1,
     ));
-    assert!(hache.images.iter().all(|i| i.zone.is_none()));
+    assert!(
+        hache
+            .images
+            .iter()
+            .flat_map(|i| &i.zones)
+            .all(|z| !matches!(z.genre, GenreAtelier::Gu(_)))
+    );
 }
