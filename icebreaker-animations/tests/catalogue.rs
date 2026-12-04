@@ -115,6 +115,7 @@ fn chaque_geste_du_catalogue_donne_un_clip() {
             geste.id,
             geste.jeu
         );
+        verifier_capacite(&c, geste, &clip);
         joues += 1;
     }
     assert!(joues > 30, "catalogue trop court : {joues} gestes");
@@ -166,4 +167,50 @@ fn catalogue_et_modele_se_servent_en_json() {
     assert!(json.contains("coup_brutal"));
     let m = modele(Species::Orc, BodyType::Female, "epee_bouclier");
     assert!(serde_json::to_string(&m).unwrap().contains("voxels"));
+}
+
+/// Pour une compétence ou un ultime : l'id de capacité de l'état joué est celui
+/// de la compétence demandée, à ce niveau (l'animation que le jeu choisira).
+fn verifier_capacite(
+    c: &icebreaker_animations::Catalogue,
+    geste: &icebreaker_animations::GesteCat,
+    clip: &icebreaker_animations::Clip,
+) {
+    let registre = common::icebreaker_competences::registre();
+    let attendue = match &geste.geste {
+        Geste::Competence { id } => registre
+            .jeu(&geste.jeu)
+            .and_then(|j| j.competences.iter().find(|(i, _)| i == id))
+            .map(|(_, comp)| comp.effectif(geste.niveau).animation.to_owned()),
+        Geste::Ultime { id } => c
+            .classes
+            .iter()
+            .flat_map(|k| registre.ultimes_de(&k.id))
+            .find(|(i, _)| i == id)
+            .map(|(_, comp)| comp.effectif(geste.niveau).animation.to_owned()),
+        _ => return,
+    }
+    .unwrap_or_else(|| panic!("{} : compétence introuvable dans le registre", geste.id));
+    let jouees: std::collections::BTreeSet<&str> = clip
+        .images
+        .iter()
+        .filter(|i| i.etat != "Wielding")
+        .filter_map(|i| i.capacite.as_deref())
+        .collect();
+    assert!(
+        jouees.contains(attendue.as_str()),
+        "{} ({}, niveau {}) : capacité jouée {jouees:?}, attendue {attendue}",
+        geste.id,
+        geste.jeu,
+        geste.niveau
+    );
+}
+
+#[test]
+fn jeu_introuvable_erreur_claire() {
+    // Un jeu d'armes d'une compétence absent du registre ne disparaît pas en
+    // silence : l'erreur le nomme.
+    let e =
+        icebreaker_animations::catalogue::jeu_du_registre("jeu_fantome").expect_err("jeu inconnu");
+    assert!(e.contains("jeu_fantome"), "{e}");
 }

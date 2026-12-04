@@ -117,3 +117,55 @@ fn niveau_5_change_la_competence() {
     };
     assert_ne!(signature(&n1), signature(&n5));
 }
+
+#[test]
+fn zone_presente_pendant_la_frappe_gu() {
+    // Un slash de grande épée (notre jeu de coups) : les images en frappe ont
+    // la zone du jeu (genre Frappe, des segments), celles hors coup n'en ont
+    // pas, et la zone suit la phase (préparation avant, récupération après).
+    use voxygen::scene::icebreaker_coups::GenreZone;
+    let clip = trois_coups(Species::Human);
+    let genre = |i: &icebreaker_animations::Image| i.zone.as_ref().map(|z| z.genre);
+    let frappes: Vec<_> = clip
+        .images
+        .iter()
+        .filter(|i| i.phase == Some(StageSection::Action))
+        .collect();
+    assert!(!frappes.is_empty());
+    for image in &frappes {
+        let zone = image.zone.as_ref().expect("zone pendant la frappe");
+        assert_eq!(zone.genre, GenreZone::Frappe);
+        assert!(!zone.segments.is_empty());
+        assert!(zone.centre[2] > 0.0, "le centre est à mi-corps");
+    }
+    assert!(
+        clip.images
+            .iter()
+            .filter(|i| i.phase == Some(StageSection::Buildup))
+            .all(|i| genre(i) == Some(GenreZone::Preparation))
+    );
+    assert!(
+        clip.images
+            .iter()
+            .filter(|i| i.phase == Some(StageSection::Recover))
+            .all(|i| genre(i) == Some(GenreZone::Recuperation))
+    );
+    // Hors d'un coup (l'arme au repos), aucune zone.
+    assert!(
+        clip.images
+            .iter()
+            .filter(|i| i.etat == "Wielding")
+            .all(|i| i.zone.is_none())
+    );
+    // Une arme de Veloren n'a pas de zone GU.
+    let hache = simuler_clip(&requete(
+        Species::Human,
+        "hache",
+        Geste::Maintenu {
+            touche: InputKind::Primary,
+            secondes: 1.0,
+        },
+        1,
+    ));
+    assert!(hache.images.iter().all(|i| i.zone.is_none()));
+}

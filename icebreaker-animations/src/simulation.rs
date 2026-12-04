@@ -5,13 +5,14 @@ use crate::banc::{Banc, IMAGES_PAR_SECONDE, Place};
 use anim::MAX_BONE_COUNT;
 use common::{
     comp::{
-        CharacterState, InputKind,
+        self, CharacterState, InputKind,
         humanoid::{BodyType, Species},
     },
     icebreaker_competences::{TOUCHE_ULTIME, registre},
     states::utils::StageSection,
 };
 use serde::Serialize;
+use voxygen::scene::icebreaker_coups::{GenreZone, zone_du_coup};
 
 /// Plafond d'un clip, en secondes.
 const PLAFOND_SECONDES: u32 = 10;
@@ -44,8 +45,20 @@ pub struct Requete {
     pub niveau: u8,
 }
 
+/// La zone d'un coup de notre jeu de coups à cette image, dans le repère du
+/// personnage (regard = +y), telle que le jeu la dessine avec « Afficher les
+/// hitboxes ».
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Zone {
+    pub genre: GenreZone,
+    /// Les segments (début, fin), à l'échelle du corps.
+    pub segments: Vec<([f32; 3], [f32; 3])>,
+    /// Le point du personnage où la zone s'accroche : le milieu de son corps.
+    pub centre: [f32; 3],
+}
+
 /// Une image du clip.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 pub struct Image {
     /// Les matrices des 16 os, colonne par colonne (celles du client).
     pub os: [[f32; 16]; MAX_BONE_COUNT],
@@ -53,13 +66,37 @@ pub struct Image {
     pub phase: Option<StageSection>,
     /// Le nom de l'état du personnage (`IcebreakerCoups`, `ComboMelee2`...).
     pub etat: String,
+    /// L'id de capacité de l'état (ce qui choisit la variante d'animation).
+    pub capacite: Option<String>,
+    /// La zone du coup en cours, si c'est un coup de notre jeu de coups.
+    pub zone: Option<Zone>,
 }
 
 /// Le geste joué, à `images_par_seconde`.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 pub struct Clip {
     pub images_par_seconde: u32,
     pub images: Vec<Image>,
+}
+
+/// L'échelle du personnage du banc.
+const ECHELLE: f32 = 1.0;
+
+/// La zone de l'état `etat` du corps `corps`, avec le même calcul que le jeu
+/// (`zone_du_coup`) et le même point d'accroche (`maintenir_zones`).
+fn zone(etat: &CharacterState, corps: &comp::Body) -> Option<Zone> {
+    let CharacterState::IcebreakerCoups(s) = etat else {
+        return None;
+    };
+    let (segments, genre) = zone_du_coup(s, corps)?;
+    Some(Zone {
+        genre,
+        segments: segments
+            .into_iter()
+            .map(|(a, b)| ((a * ECHELLE).into_array(), (b * ECHELLE).into_array()))
+            .collect(),
+        centre: [0.0, 0.0, 0.5 * corps.height() * ECHELLE],
+    })
 }
 
 /// Le nom de la variante d'un état.
@@ -204,6 +241,8 @@ pub fn simuler_clip(requete: &Requete) -> Clip {
             os: banc.os(),
             phase: etat.stage_section(),
             etat: nom_etat(&etat),
+            capacite: banc.capacite(),
+            zone: zone(&etat, &banc.corps_complet()),
         });
         if commence && attente && joueur.fini() {
             break;

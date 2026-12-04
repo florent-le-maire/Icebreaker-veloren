@@ -14,7 +14,7 @@ use common::{
         InputKind,
         humanoid::{ALL_BODY_TYPES, ALL_SPECIES, BodyType, Species},
     },
-    icebreaker_competences::{Competence, NIVEAU_DEPART, Sorte, registre},
+    icebreaker_competences::{Competence, JeuArmes, NIVEAU_DEPART, Sorte, registre},
     icebreaker_jeu_coups,
 };
 use serde::Serialize;
@@ -178,6 +178,13 @@ fn gestes_de_base(jeu: &str) -> Vec<GesteCat> {
     gestes
 }
 
+/// Le jeu d'armes `id` du registre, ou une erreur qui le nomme.
+pub fn jeu_du_registre(id: &str) -> Result<&'static JeuArmes, String> {
+    registre()
+        .jeu(id)
+        .ok_or_else(|| format!("jeu d'armes introuvable dans le registre : {id}"))
+}
+
 /// Les jeux d'armes du registre, avec leurs gestes.
 fn jeux() -> Vec<JeuCat> {
     let registre = registre();
@@ -190,7 +197,7 @@ fn jeux() -> Vec<JeuCat> {
         })
         .collect();
     ids.into_iter()
-        .filter_map(|id| Some((id, registre.jeu(id)?)))
+        .map(|id| (id, jeu_du_registre(id).unwrap_or_else(|e| panic!("{e}"))))
         .map(|(id, jeu)| {
             let mut gestes = gestes_de_base(id);
             for (competence_id, competence) in &jeu.competences {
@@ -232,7 +239,7 @@ fn classes(jeux: &[JeuCat]) -> Vec<ClasseCat> {
             let jeu = registre
                 .jeu_par_defaut(classe)
                 .map(|(id, _)| id.to_owned())
-                .unwrap_or_default();
+                .unwrap_or_else(|| panic!("classe sans jeu d'armes dans le registre : {classe}"));
             let ultimes = registre
                 .ultimes_de(classe)
                 .iter()

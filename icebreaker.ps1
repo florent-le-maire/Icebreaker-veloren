@@ -21,6 +21,8 @@
 #                                             les salles du donjon au bloc près avec les objets de Veloren)
 #   .\icebreaker.ps1 donjon-atelier          (atelier du donjon, F.34 : http://localhost:8098, le plan du donjon
 #                                             généré étage par étage, des curseurs, les presets de formes.ron)
+#   .\icebreaker.ps1 animations              (atelier des animations, jalon AN : http://localhost:8101, les gestes
+#                                             de combat joués par le vrai système, hitboxes comprises)
 #   .\icebreaker.ps1 canyon                  (atelier des canyons, jalon CY : http://localhost:8100, le canyon en
 #                                             3D, des curseurs, les presets de canyons\formes.ron)
 #   .\icebreaker.ps1 equilibrage             (réécrit docs\icebreaker\equilibrage.xlsx, la vue d'ensemble de
@@ -33,7 +35,7 @@
 # Dans le jeu : Multijoueur, serveur « localhost:<port> », n'importe quel pseudo.
 param(
     [Parameter(Mandatory = $true, Position = 0)]
-    [ValidateSet("campagne", "village", "donjon", "route", "entrainement", "mod", "caverne", "salles", "donjon-atelier", "foret", "canyon", "equilibrage")]
+    [ValidateSet("campagne", "village", "donjon", "route", "entrainement", "mod", "caverne", "salles", "donjon-atelier", "animations", "foret", "canyon", "equilibrage")]
     [string]$Lieu,
     # Site autour duquel le lieu est généré (par défaut : Gnarling au donjon, Town au village).
     [string]$Site,
@@ -179,6 +181,18 @@ if ($Lieu -eq "donjon-atelier") {
     $atelier = Start-Process "$repo\target\debug\atelier-donjon.exe" -WorkingDirectory $repo -NoNewWindow -PassThru
     Start-Sleep -Seconds 2
     Start-Process "http://localhost:8098"
+    $atelier | Wait-Process
+    exit 0
+}
+
+# Icebreaker AN.4 : l'atelier des animations (PLAN-ANIMATIONS.md) : le serveur calcule les gestes avec le vrai
+# système de combat et sert la page.
+if ($Lieu -eq "animations") {
+    cargo build -p icebreaker-animations --bin atelier-animations
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    $atelier = Start-Process "$repo\target\debug\atelier-animations.exe" -WorkingDirectory $repo -NoNewWindow -PassThru
+    Start-Sleep -Seconds 2
+    Start-Process "http://localhost:8101"
     $atelier | Wait-Process
     exit 0
 }

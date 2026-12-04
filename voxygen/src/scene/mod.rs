@@ -1,8 +1,8 @@
 pub mod camera;
 pub mod debug;
 pub mod figure;
-// Icebreaker : voir les zones de nos coups (jalon GU).
-mod icebreaker_coups;
+// Icebreaker : voir les zones de nos coups (jalon GU) ; public pour l'atelier des animations (AN.4).
+pub mod icebreaker_coups;
 pub mod lod;
 pub mod math;
 pub mod particle;

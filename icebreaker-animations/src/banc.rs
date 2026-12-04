@@ -217,6 +217,16 @@ impl Banc {
         })
     }
 
+    /// Le corps du personnage (humanoïde, toujours).
+    pub fn corps_complet(&self) -> comp::Body { self.composant::<comp::Body>() }
+
+    /// L'id de capacité de l'état en cours, celui dont les animations tirent
+    /// leur variante (le même calcul que le client).
+    pub fn capacite(&self) -> Option<String> {
+        let inventaire = self.composant::<Inventory>();
+        icebreaker_pose::ability_id(&self.etat(), Some(&inventaire)).map(str::to_owned)
+    }
+
     fn composant<C: specs::Component + Clone>(&self) -> C {
         self.state
             .ecs()
