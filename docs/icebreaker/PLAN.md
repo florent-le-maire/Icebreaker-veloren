@@ -393,7 +393,7 @@ tâche pour ce qui casse.
   la grande épée monte derrière la tête, y reste pendant la charge, s'abat droit devant dans la bande rouge. GU.12 :
   les deux premiers slashes de l'épée-bouclier passent à plat (gauche→droite, puis retour).
   Slash vertical et attaque lourde dans l'axe du corps (2026-12-04, vu à l'atelier seulement) : la lame tombe
-  dans la bande rouge, les deux mains sur la poignée.
+  dans la bande rouge, les deux mains sur la poignée, levée assez haut pour ne plus traverser la tête.
 - [ ] CY (canyon, 2026-12-01, `PLAN-CANYON.md`) : `.\icebreaker.ps1 donjon -Site Canyon -Profil gorge` puis `grand` :
   la vue depuis le plateau, les strates, l'eau ; descendre à pied jusqu'au chef par un lacet (les marches se montent
   sans sauter), traverser un pont de corde, une arche et un tunnel (noir ?), passer le gué ; les orcs des camps et

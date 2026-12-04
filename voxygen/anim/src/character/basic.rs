@@ -618,6 +618,14 @@ impl Animation for BasicAction {
                 let charge = chargebase.min(1.0) * pullback;
                 let tension = (chargebase * 20.0).sin() * charge;
                 let abat = move2base.powf(0.5) * pullback;
+                // La lame monte vite et ne rejoint l'axe qu'une fois haute : sinon elle passe dans la
+                // tête (Flo, 2026-12-04).
+                let monte = move1base.powf(0.25) * pullback;
+                let centre = move1base * pullback;
+                // À la frappe, la lame bascule devant avant que les mains descendent : elle passe devant le
+                // front.
+                let avance = move2base.powf(0.25) * pullback;
+                let descend = move2base * pullback;
                 next.hand_l.position = Vec3::new(s_a.shl.0, s_a.shl.1, s_a.shl.2);
                 next.hand_l.orientation =
                     Quaternion::rotation_x(s_a.shl.3) * Quaternion::rotation_y(s_a.shl.4);
@@ -625,9 +633,9 @@ impl Animation for BasicAction {
                     Vec3::new(-s_a.sc.0 + 6.0 + leve * -12.0, -4.0 + leve * 3.0, -2.0);
                 next.hand_r.orientation = Quaternion::rotation_x(0.9 + leve * 0.5);
                 next.control.position = Vec3::new(
-                    s_a.sc.0 + leve * 7.5,
-                    s_a.sc.1 + leve * -2.0 + charge * -2.0 + abat * 10.0,
-                    s_a.sc.2 + leve * 16.0 + charge * 2.0 - abat * 22.0,
+                    s_a.sc.0 + centre * 7.5,
+                    s_a.sc.1 + leve * -2.0 + charge * -2.0 + avance * 10.0,
+                    s_a.sc.2 + monte * 27.0 + charge * 2.0 - descend * 33.0,
                 );
                 next.control.orientation = Quaternion::rotation_x(
                     s_a.sc.3 + leve * 2.2 + charge * 0.5 + abat * -3.6 + tension / 50.0,

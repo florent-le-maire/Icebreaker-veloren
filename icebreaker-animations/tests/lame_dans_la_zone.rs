@@ -124,3 +124,93 @@ fn attaque_lourde_dans_la_bande() {
         verifier("attaque lourde", &c, peuple);
     }
 }
+
+/// L'indice de la tête parmi les os (ordre de `CharacterSkeleton`).
+const TETE: usize = 0;
+
+/// Règle (Flo, 2026-12-04) : en levant la lame au-dessus de la tête puis en
+/// l'abattant, l'épée ne traverse pas la tête du personnage. Compte, du début
+/// de la préparation du dernier coup à la fin de sa frappe, les voxels de
+/// l'arme qui tombent dans un voxel de la tête.
+fn verifier_tete(nom: &str, clip: &Clip, peuple: Species) {
+    let m = modele(peuple, BodyType::Male, "grande_epee");
+    let (arme, tete) = (&m.os[ARME], &m.os[TETE]);
+    assert!(!tete.voxels.is_empty(), "la tête a un modèle");
+    let voxels: Vec<Vec3<f32>> = arme
+        .voxels
+        .iter()
+        .map(|v| Vec3::from(v.pos).map(|c: i32| c as f32 + 0.5) + Vec3::from(arme.decalage))
+        .collect();
+    let pleins: std::collections::HashSet<[i32; 3]> = tete.voxels.iter().map(|v| v.pos).collect();
+    let dec = Vec3::from(tete.decalage);
+    // Le dernier coup : de sa dernière préparation à la fin de sa frappe.
+    let fin = clip
+        .images
+        .iter()
+        .rposition(|i| i.phase == Some(StageSection::Action))
+        .expect("une frappe");
+    let mut debut = fin;
+    // (un coup enchaîné part de la frappe du précédent, sans récupération)
+    let precedent_fini = |i: usize| {
+        let (avant, ici) = (&clip.images[i - 1], &clip.images[i]);
+        avant.phase == Some(StageSection::Recover)
+            || avant.etat != "IcebreakerCoups"
+            || (avant.phase == Some(StageSection::Action) && ici.phase == Some(StageSection::Buildup))
+    };
+    while debut > 0 && !precedent_fini(debut) {
+        debut -= 1;
+    }
+    // Les deux premières images du coup sont encore lissées depuis la fin du coup précédent (slash
+    // horizontal, qui n'est pas l'objet de ce test) : on part de la troisième.
+    let debut = debut + 2;
+    let mut pire = (0, 0);
+    for (n, image) in clip.images[debut..=fin].iter().enumerate() {
+        let vers_tete = Mat4::from_col_array(image.os[TETE]).inverted();
+        let dedans = voxels_arme(image, &voxels)
+            .iter()
+            .filter(|p| {
+                let q = (vers_tete * Vec4::from_point(**p)).xyz() - dec;
+                pleins.contains(&[q.x.floor() as i32, q.y.floor() as i32, q.z.floor() as i32])
+            })
+            .count();
+        if std::env::var("ICEBREAKER_DIAG").is_ok() {
+            eprintln!("{nom} tête {n:3} {:?} : {dedans} voxels dans la tête", image.phase);
+            for (v, p) in voxels.iter().zip(voxels_arme(image, &voxels)) {
+                let q = (vers_tete * Vec4::from_point(p)).xyz() - dec;
+                if pleins.contains(&[q.x.floor() as i32, q.y.floor() as i32, q.z.floor() as i32]) {
+                    eprintln!("    arme {v:?} -> tête {q:?}");
+                }
+            }
+        }
+        if dedans > pire.1 {
+            pire = (n, dedans);
+        }
+    }
+    assert_eq!(
+        pire.1, 0,
+        "{nom} {peuple:?} : l'épée traverse la tête ({} voxels à l'image {} du coup)",
+        pire.1, pire.0
+    );
+}
+
+#[test]
+fn slash_vertical_au_dessus_de_la_tete() {
+    for peuple in [Species::Human, Species::Orc, Species::Dwarf, Species::Elf] {
+        let c = clip(peuple, Geste::Enchainement {
+            touche: InputKind::Primary,
+            coups: 3,
+        });
+        verifier_tete("slash vertical", &c, peuple);
+    }
+}
+
+#[test]
+fn attaque_lourde_au_dessus_de_la_tete() {
+    for peuple in [Species::Human, Species::Orc, Species::Dwarf, Species::Elf] {
+        let c = clip(peuple, Geste::Maintenu {
+            touche: InputKind::Secondary,
+            secondes: 1.2,
+        });
+        verifier_tete("attaque lourde", &c, peuple);
+    }
+}

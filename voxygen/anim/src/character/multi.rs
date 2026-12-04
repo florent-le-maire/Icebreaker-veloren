@@ -101,6 +101,14 @@ impl Animation for MultiAction {
                 Some("icebreaker.coups.grande_epee.vertical") => {
                     let move1 = move1base.powf(0.25) * multi_action_pullback;
                     let move2 = move2base.powf(0.5) * multi_action_pullback;
+                    // La lame monte vite et ne rejoint l'axe qu'une fois haute : sinon elle passe dans la
+                    // tête (Flo, 2026-12-04).
+                    let monte = move1base.powf(0.12) * multi_action_pullback;
+                    let centre = move1base.powf(0.6) * multi_action_pullback;
+                    // À la frappe, la lame bascule devant avant que les mains descendent : elle passe devant le
+                    // front.
+                    let avance = move2base.powf(0.25) * multi_action_pullback;
+                    let descend = move2base * multi_action_pullback;
                     next.hand_l.position = Vec3::new(s_a.shl.0, s_a.shl.1, s_a.shl.2);
                     next.hand_l.orientation =
                         Quaternion::rotation_x(s_a.shl.3) * Quaternion::rotation_y(s_a.shl.4);
@@ -111,9 +119,9 @@ impl Animation for MultiAction {
                     );
                     next.hand_r.orientation = Quaternion::rotation_x(0.9 + move1 * 0.5);
                     next.control.position = Vec3::new(
-                        s_a.sc.0 + move1 * 7.5,
-                        s_a.sc.1 + move2 * 6.0,
-                        s_a.sc.2 + move1 * 14.0 - move2 * 18.0,
+                        s_a.sc.0 + centre * 7.5,
+                        s_a.sc.1 + avance * 6.0,
+                        s_a.sc.2 + monte * 25.0 - descend * 29.0,
                     );
                     next.control.orientation =
                         Quaternion::rotation_x(s_a.sc.3 + move1 * 1.9 + move2 * -3.0);
