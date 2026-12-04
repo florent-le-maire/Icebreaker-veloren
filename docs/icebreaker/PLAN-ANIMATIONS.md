@@ -149,12 +149,13 @@ pub trait FamilleDeCorps { fn catalogue(&self) -> Catalogue; fn modele(&self, �
   `src/modele.rs` (voxels colorés par os, `bone_meshes`), trait `FamilleDeCorps` (`src/famille.rs`) ; une compétence
   ou un ultime est placé sur sa touche avant de jouer. Le banc donne un combo de 1 (l'aura du sceptre en demande).
   5 tests (`tests/catalogue.rs`), toute la liste jouée en 0,6 s. d547fdad18.
-- [ ] **AN.4 — serveur et hitboxes GU**. `src/bin/atelier-animations.rs` (port 8101, réglage en tête comme
+- [x] **AN.4 — serveur et hitboxes GU**. `src/bin/atelier-animations.rs` (port 8101, réglage en tête comme
   l'atelier du donjon), `/catalogue`, `/modele?…`, `/clip?…` en JSON, `/` sert `web/animations.html`. Zone GU de
   chaque image depuis `icebreaker-coups` (même calcul que `voxygen/src/scene/icebreaker_coups.rs`, en sortir la
   fonction si elle n'y est pas déjà pure). Commande `animations` dans `icebreaker.ps1` (ValidateSet + bloc comme
   `donjon-atelier`). Tests : `zone_presente_pendant_la_frappe_gu` ; requête HTTP mal formée → 400, pas de panique
-  (`requete_inconnue_400`).
+  (`requete_inconnue_400`). Fait : `/catalogue`, `/modele`, `/clip` (zone GU, capacité jouée), niveau borné ;
+  la feature `plugins` est toujours active (State::new). Page minimale ; vraie page en AN.6. 0da8dd17e9, e2bd7c8f5b.
 - [ ] **AN.5 — hitboxes des compétences de Veloren**. Mêlée : portée et angle du `MeleeConstructor` de l'état
   courant, posés comme le fait le système de mêlée ; projectiles : trajectoire au lancement ; rayons : longueur et
   angle. Tests : `zone_hache_pendant_la_frappe` ; `arc_donne_une_trajectoire`.
