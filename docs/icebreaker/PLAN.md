@@ -368,6 +368,9 @@ tâche pour ce qui casse.
   `voxygen/src/scene/figure/icebreaker_pose.rs` sans changer la logique (vérifié au caractère près) : au lieu
   d'entraînement, rien ne doit avoir bougé : marcher, courir, sauter, nager, s'asseoir ; grande épée (trois
   slashes, attaque lourde), épée-bouclier (garde, poussée), hache touche 1, arc, bâton ; fouiller un coffre, le sac.
+- [ ] AN.6-AN.7 (2026-12-04, `PLAN-ANIMATIONS.md`) : atelier des animations (`.\icebreaker.ps1 animations`,
+  http://localhost:8101) : regarder la lecture en temps réel, les deux vues de « Comparer », les zones de mêlée et de
+  rayon ; comparer hache touche 1 avec le vrai client sous le même angle (la capture du wiki est de profil / de dos).
 
 - [ ] CY.10 (2026-12-02, `PLAN-CANYON.md`) : au fond du canyon de nuit, plus de brouillard noir ; dans la forêt, plus
   de mur de brume à bord net ni de terrain lointain qui dépasse du sol.

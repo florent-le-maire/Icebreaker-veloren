@@ -171,6 +171,14 @@ pub trait FamilleDeCorps { fn catalogue(&self) -> Catalogue; fn modele(&self, �
   avec captures. Comparaison finale avec le vrai client (voir Vérification). Fait : case « Comparer » (même temps,
   même caméra), page wiki et 4 captures. Vrai client (hache, touche 1) : pose voisine, mais angles et tenues
   différents, comparaison faible ; lecture en temps réel de la seconde vue non regardée. 59a66d4f4d.
+  Revue finale : physique du jeu sur le banc, clip qui part arme sortie, seule l'image testée d'une mêlée en vif,
+  trajectoire gardée, retour en garde montré (66d50f54c9, 7191f254ed).
+- [ ] **AN.8 — restes de la revue finale** (attend l'accord de l'équipe). (1) `EtatPose::suivre_vitesse` recopie la
+  formule `avg_vel`/`acc_vel` de `FigureState::update` : en faire une fonction pure de `icebreaker_pose.rs` que le jeu
+  appelle aussi. (2) Coups enchaînés de Veloren (`ComboMelee2`) : le 2e coup remplace le `Melee` sans le retirer, la
+  zone n'y est jamais « testée » ; prendre le signal du jeu (faire tourner `melee::Sys` sur le banc) ; test : une
+  image testée par coup. (3) Capsule du banc : `body.collider()` au lieu d'une copie. Mineurs : `tests/physique.rs`
+  sans `mettre_en_place()`, tests `jouer`/rayon qui partent en l'air.
 - Plus tard (idée, `IDEES.md`) : créatures par famille de corps, boss.
 
 ## Points à surveiller en revue
