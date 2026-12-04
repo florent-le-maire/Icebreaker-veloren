@@ -43,6 +43,7 @@ changée.
   couleur de la phase. Pour les compétences de Veloren : orange pour la mêlée, violet pour un rayon, bleu clair pour la
   trajectoire d'un projectile.
 - La case « Hitboxes » les montre ou les cache.
+- Une zone de mêlée de Veloren est vive à l'image où le jeu la teste, pâle aux images où elle n'est que dessinée.
 - Souris : tourner autour du personnage, molette pour zoomer, clic droit pour déplacer.
 
 ![Le coup brutal de la hache, avec sa zone de mêlée](images/animations-hache.png)
@@ -62,7 +63,9 @@ Pour vérifier que l'atelier dit vrai, le coup brutal de la hache a été joué 
 
 ![Le jeu et l'atelier, coup brutal de la hache, au début de l'élan](images/animations-comparaison.png)
 
-La hache est levée haut derrière la tête à deux mains dans les deux images ; les angles de caméra, la tenue du personnage (armure dans le jeu, tenue par défaut dans l'atelier) et l'instant exact ne sont pas identiques, donc la ressemblance est celle de la pose, pas du pixel.
+Le jeu est vu de profil, l'atelier de dos : les deux images ne sont donc pas à comparer au pixel. Le personnage du jeu porte une armure, celui de l'atelier la tenue par défaut, et l'instant n'est pas exactement le même. Ce qui se compare, c'est le geste : la hache levée haut à deux mains dans les deux cas. On ne dit pas que la pose est identique.
+
+Le banc n'a pas d'ennemi. Les compétences qui dépendent d'un ennemi au contact montrent donc leur branche « sans ennemi » (par exemple le bond arrière au niveau 1).
 
 ## Corriger une animation
 
@@ -71,7 +74,7 @@ L'animation vit dans `voxygen/anim` (les poses) et dans les réglages de coups. 
 
 ## Ce que l'atelier ne montre pas encore
 
-- L'arc de mêlée ne tient pas compte de la taille de la cible.
+- L'arc de mêlée ne tient pas compte de la taille de la cible. Il est dessiné pendant toute la vie du coup, mais le jeu ne le teste qu'à la première image (sauf coup soutenu) : cette image est en couleur vive, les suivantes en pâle.
 - Le cône d'un rayon est dessiné en lignes droites ; le jeu, lui, teste une courbe.
 - Une seule tenue par défaut.
 - Pas d'effets : ni particules, ni son.

@@ -186,7 +186,7 @@ pub trait FamilleDeCorps { fn catalogue(&self) -> Catalogue; fn modele(&self, �
 
 ## Vérification
 
-- `cargo test -p icebreaker-animations` et `cargo test -p veloren-voxygen icebreaker_pose`.
+- `cargo test -p icebreaker-animations` (les tests `icebreaker_pose_*` sont dans `icebreaker-animations/tests/pose.rs`, pas dans voxygen) et `cargo check -p veloren-voxygen`.
 - `.\icebreaker.ps1 animations`, http://localhost:8101 : chaque arme sur deux peuples ; captures Edge headless.
 - Comparaison avec le jeu : `.\icebreaker.ps1 entrainement`, même arme et même geste, captures du vrai client sans les
   mains (`ICEBREAKER_AUTO_*`, `touche 1`) à côté de l'image de l'atelier au même instant.

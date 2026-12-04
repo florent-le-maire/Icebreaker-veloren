@@ -8,6 +8,8 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 // ---- Couleurs (celles du client pour les coups de notre jeu : voxygen/src/scene/icebreaker_coups.rs) ----
 const COULEUR_GU = { Preparation: 0xffd91a, Frappe: 0xff1a1a, Recuperation: 0x3380ff, Garde: 0x1aff4d };
+// Part de la couleur gardée pour une zone dessinée mais non testée par le jeu à cette image.
+const FACTEUR_PALE = 0.3;
 const COULEUR_VELOREN = { Melee: 0xff8c1a, Rayon: 0xd94bff, Projectile: 0x2fe0e0 };
 const COULEUR_PHASE = {
   Buildup: 0xffd91a, Action: 0xff1a1a, Recover: 0x3380ff, Charge: 0xff9a3d, Movement: 0xa070ff,
@@ -224,6 +226,8 @@ function poserImage(v, n) {
     for (const z of im.zones) {
       const genre = z.genre.Gu ? COULEUR_GU[z.genre.Gu] : COULEUR_VELOREN[z.genre];
       c.setHex(genre ?? 0xffffff);
+      // Une zone que le jeu ne teste pas à cette image (mêlée déjà appliquée) : pâle.
+      if (z.testee === false) c.multiplyScalar(FACTEUR_PALE);
       for (const [a, b] of z.segments) {
         if (nSeg >= MAX_SEGMENTS) {
           tronque = true;
