@@ -1,0 +1,23 @@
+# Icebreaker : l'atelier des animations (docs/icebreaker/PLAN-ANIMATIONS.md, jalon AN). Joue les animations du jeu
+# (le vrai système de combat, le vrai code d'animation, les vrais modèles) et les sert à une page three.js.
+[package]
+name = "icebreaker-animations"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+# La bibliothèque du client : chargement des modèles (comme voxygen/src/bin/img_export.rs) et choix de la pose.
+voxygen = { package = "veloren-voxygen", path = "../voxygen", default-features = false, features = ["shaderc-from-source", "simd"] }
+anim = { package = "veloren-voxygen-anim", path = "../voxygen/anim" }
+common = { package = "veloren-common", path = "../common" }
+common-state = { package = "veloren-common-state", path = "../common/state" }
+common-systems = { package = "veloren-common-systems", path = "../common/systems" }
+common-ecs = { package = "veloren-common-ecs", path = "../common/ecs" }
+specs = { workspace = true }
+vek = { workspace = true }
+rand = { workspace = true }

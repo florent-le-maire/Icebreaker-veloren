@@ -45,6 +45,8 @@ members = [
     "icebreaker-orchestrateur",
     # Icebreaker : le jeu de coups de mêlée (docs/icebreaker/PLAN-GUERRIER.md, décision 0027)
     "icebreaker-coups",
+    # Icebreaker : l'atelier des animations (docs/icebreaker/PLAN-ANIMATIONS.md)
+    "icebreaker-animations",
 ]
 
 ### PACKAGE ###
