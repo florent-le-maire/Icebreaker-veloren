@@ -156,7 +156,7 @@ pub trait FamilleDeCorps { fn catalogue(&self) -> Catalogue; fn modele(&self, �
   `donjon-atelier`). Tests : `zone_presente_pendant_la_frappe_gu` ; requête HTTP mal formée → 400, pas de panique
   (`requete_inconnue_400`). Fait : `/catalogue`, `/modele`, `/clip` (zone GU, capacité jouée), niveau borné ;
   la feature `plugins` est toujours active (State::new). Page minimale ; vraie page en AN.6. 0da8dd17e9, e2bd7c8f5b.
-- [ ] **AN.5 — hitboxes des compétences de Veloren**. Mêlée : portée et angle du `MeleeConstructor` de l'état
+- [x] **AN.5 — hitboxes des compétences de Veloren**. Mêlée : portée et angle du `MeleeConstructor` de l'état
   courant, posés comme le fait le système de mêlée ; projectiles : trajectoire au lancement ; rayons : longueur et
   angle. Tests : `zone_hache_pendant_la_frappe` ; `arc_donne_une_trajectoire`.
 - [ ] **AN.6 — la page**. `icebreaker-animations/web/animations.html` + `.js` : listes, lecture, pause, vitesse
